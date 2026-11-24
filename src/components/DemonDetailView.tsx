@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CheckCircle, Video, Clock, Trash2, Pencil, Heart } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Video, Clock, Trash2, Pencil, Heart, BadgeCheck, Copy, Plus, X, Layers } from 'lucide-react';
 import LevelTagChips from '@/components/LevelTagChips';
 import { useLanguage } from '@/components/LanguageContext';
 import { useToast } from '@/components/GlobalToast';
@@ -39,7 +39,75 @@ export default function DemonDetailView({
   const [currentPage, setCurrentPage] = useState(1);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [variants, setVariants] = useState<any[]>(level.variants || []);
+  const [addingVariant, setAddingVariant] = useState(false);
+  const [variantGdId, setVariantGdId] = useState('');
+  const [variantLabel, setVariantLabel] = useState('LDM');
+  const [savingVariant, setSavingVariant] = useState(false);
   const isStaff = currentUser?.role === 'ADMIN' || currentUser?.role === 'MODERATOR';
+
+  useEffect(() => {
+    setVariants(level.variants || []);
+  }, [level.variants]);
+
+  const handleAddVariant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const idStr = variantGdId.trim();
+    if (!/^\d+$/.test(idStr)) {
+      showToast('Vui lòng nhập GD Level ID hợp lệ.', 'error');
+      return;
+    }
+    setSavingVariant(true);
+    try {
+      const res = await fetch('/api/admin/level-variants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          levelId: level.id,
+          gdLevelId: Number(idStr),
+          label: variantLabel.trim() || 'LDM',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Lỗi liên kết bản phụ.', 'error');
+        return;
+      }
+      setVariants((prev) => [...prev, data.variant]);
+      setVariantGdId('');
+      setVariantLabel('LDM');
+      setAddingVariant(false);
+      showToast(
+        data.mergedStubRecords > 0
+          ? `Đã liên kết & gộp kỷ lục của ${data.mergedStubRecords} người chơi.`
+          : 'Đã liên kết bản phụ thành công.',
+        'success'
+      );
+      router.refresh();
+    } catch {
+      showToast('Lỗi kết nối máy chủ.', 'error');
+    } finally {
+      setSavingVariant(false);
+    }
+  };
+
+  const handleDeleteVariant = (variantId: string) => {
+    showConfirm('Gỡ liên kết bản phụ này?', async () => {
+      try {
+        const res = await fetch(`/api/admin/level-variants/${variantId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Lỗi gỡ liên kết.', 'error');
+          return;
+        }
+        setVariants((prev) => prev.filter((v) => v.id !== variantId));
+        showToast('Đã gỡ liên kết bản phụ.', 'success');
+        router.refresh();
+      } catch {
+        showToast('Lỗi kết nối máy chủ.', 'error');
+      }
+    });
+  };
 
   useEffect(() => {
     const userStr = localStorage.getItem('gdvnc_user');
@@ -67,131 +135,280 @@ export default function DemonDetailView({
 
   return (
     <>
-      <div className="max-w-4xl mx-auto pb-24 space-y-6">
+      <div className="w-full max-w-[1440px] mx-auto pb-20 space-y-5">
         <Link href={level.isChallenge ? '/challenges' : '/levels'} className="inline-flex items-center gap-1.5 text-xs font-bold ui-dim hover:opacity-100 transition-opacity">
           <ArrowLeft className="w-4 h-4" />
           {t('levelslist.back')}
         </Link>
 
-        <div className="relative rounded-3xl overflow-hidden shadow-xl aspect-video bg-black flex items-center justify-center">
-          {level.youtubeId ? (
-            <iframe
-              src={`https://www.youtube.com/embed/${level.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${level.youtubeId}`}
-              className="w-full h-full border-0 absolute inset-0"
-              allow="autoplay; encrypted-media"
-              allowFullScreen
-            />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-red-500/20 to-purple-500/20 flex flex-col items-center justify-center text-center p-6">
-              <Video className="w-12 h-12 mb-4 opacity-30" />
-              <h2 className="text-xl font-bold ui-dim">{t('levelslist.no_showcase')}</h2>
-            </div>
-          )}
-
-          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none" />
-
-          <div className="absolute bottom-0 left-0 right-0 p-8 flex flex-col gap-2 pointer-events-none">
-            <div className="flex items-center gap-3">
-              <span className="px-3 py-1.5 rounded-xl text-xs font-black bg-white text-black shadow-lg">
-                {level.placement != null ? `#${level.placement}` : 'Unranked'}
-              </span>
-              {level.isVN && (
-                <span className="px-3 py-1.5 rounded-xl text-xs font-black bg-red-600 text-white shadow-lg">
-                  VN {level.vnPlacement != null ? `#${level.vnPlacement}` : '—'}
-                </span>
-              )}
-              <LevelTagChips level={level} contrast="onDark" />
-              <DifficultyRatingIcon
-                difficultyFace={level.difficultyFace}
-                ratingType={level.ratingType}
-                className="w-10 h-10 drop-shadow-lg"
-              />
-              <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-500/80 text-white backdrop-blur-md shadow-lg">
-                {level.minPercent && level.minPercent < 100
-                  ? t('levelslist.points_range', {
-                      min: awardedPpForProgress(level.minPercent, level.minPercent, level.basePp).toFixed(2),
-                      req: level.minPercent,
-                      max: Number(level.basePp).toFixed(2),
-                    })
-                  : `${level.basePp} ${t('leaderboard.points')}`}
-              </span>
-            </div>
-            <h1 className="text-4xl sm:text-6xl font-black text-white drop-shadow-2xl tracking-tight">
-              {level.name}
-            </h1>
-            <p className="text-sm sm:text-base text-white/80 font-medium">
-              {t('levelslist.created_by')} <span className="text-white font-bold">{level.creatorName || t('common.unknown')}</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="space-y-4 md:col-span-1">
-            <div className="ui-card p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
-                <h3 className="font-bold ui-title text-sm">{t('levelslist.info')}</h3>
-                {isStaff && (
-                  <button
-                    type="button"
-                    onClick={() => setEditOpen(true)}
-                    className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 ui-dim hover:text-sky-500 cursor-pointer"
-                    title={t('levelslist.edit_level')}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <div className="text-[10px] uppercase font-bold ui-dim">{t('levelslist.level_id')}</div>
-                  <div className="font-semibold text-sm ui-title">{level.gdLevelId}</div>
+        {/* Split Hero: Video (left 7/12) + Level Profile Card (right 5/12) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-7 flex flex-col">
+            <div className="relative rounded-2xl overflow-hidden border aspect-video w-full h-full bg-black flex items-center justify-center" style={{ borderColor: 'var(--border-ui)' }}>
+              {level.youtubeId ? (
+                <iframe
+                  src={`https://www.youtube.com/embed/${level.youtubeId}`}
+                  className="w-full h-full border-0 absolute inset-0"
+                  allow="encrypted-media"
+                  allowFullScreen
+                />
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-br from-red-500/10 to-purple-500/10 flex flex-col items-center justify-center text-center p-6">
+                  <Video className="w-12 h-12 mb-4 opacity-30 text-white" />
+                  <h2 className="text-lg font-bold text-white/60">{t('levelslist.no_showcase')}</h2>
                 </div>
-                <div>
-                  <div className="text-[10px] uppercase font-bold ui-dim mb-2">{t('levelslist.difficulty')}</div>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col">
+            <div className="ui-card p-5 flex-1 flex flex-col justify-between gap-4">
+              <div className="space-y-4">
+                {/* Top badges + Staff edit button */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="px-2.5 py-1 rounded-lg text-xs font-black border"
+                      style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                    >
+                      {level.placement != null ? `#${level.placement}` : 'Unranked'}
+                    </span>
+                    {level.isVN && (
+                      <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-red-600 text-white">
+                        VN {level.vnPlacement != null ? `#${level.vnPlacement}` : '—'}
+                      </span>
+                    )}
+                    <LevelTagChips level={level} hideVN={Boolean(level.isVN)} />
+                  </div>
+                  {isStaff && (
+                    <button
+                      type="button"
+                      onClick={() => setEditOpen(true)}
+                      className="p-1.5 rounded-lg border hover:opacity-80 ui-dim cursor-pointer shrink-0"
+                      style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
+                      title={t('levelslist.edit_level')}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Icon + Level Title + Creator */}
+                <div className="flex items-center gap-3.5">
                   <DifficultyRatingIcon
                     difficultyFace={level.difficultyFace}
                     ratingType={level.ratingType}
-                    className="w-20 h-20"
+                    className="w-14 h-14 shrink-0"
                   />
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase font-bold ui-dim">{t('leaderboard.points')}</div>
-                  <div className="font-semibold text-sm ui-title" style={{ color: 'var(--accent)' }}>
-                    {level.minPercent && level.minPercent < 100
-                      ? t('levelslist.points_range', {
-                          min: awardedPpForProgress(level.minPercent, level.minPercent, level.basePp).toFixed(2),
-                          req: level.minPercent,
-                          max: Number(level.basePp).toFixed(2),
-                        })
-                      : `${Number(level.basePp).toFixed(2)} ${t('leaderboard.points')}`}
+                  <div className="min-w-0">
+                    <h1 className="text-2xl sm:text-3xl font-black ui-title tracking-tight leading-tight break-words">
+                      {level.name}
+                    </h1>
+                    <div className="mt-1 text-xs ui-dim font-medium flex items-center gap-1.5 flex-wrap">
+                      <span>{t('levelslist.created_by')}</span>
+                      {level.verifiedCreator ? (
+                        <Link
+                          href={`/profile/${level.verifiedCreator.username}`}
+                          className="inline-flex items-center gap-1 font-bold ui-title hover:underline"
+                        >
+                          <UserDisplayName
+                            user={level.verifiedCreator}
+                            fallbackName={level.creatorName || level.verifiedCreator.gdUsername || level.verifiedCreator.username}
+                            linkClan={false}
+                          />
+                          <BadgeCheck className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                        </Link>
+                      ) : (
+                        <span className="font-bold ui-title">{level.creatorName || t('common.unknown')}</span>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div>
-                  <div className="text-[10px] uppercase font-bold ui-dim">{t('levelslist.description')}</div>
-                  <div className="text-xs ui-dim mt-1 line-clamp-4 italic">
-                    {level.description || t('levelslist.no_description')}
+
+                {/* 2x2 Stat Grid */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="text-[10px] uppercase font-bold ui-dim">{t('leaderboard.points')} (100%)</div>
+                    <div className="text-base font-black font-mono mt-0.5" style={{ color: 'var(--accent)' }}>
+                      {Number(level.basePp).toFixed(2)} Pt
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                    {level.minPercent && level.minPercent < 100 ? (
+                      <>
+                        <div className="text-[10px] uppercase font-bold ui-dim">Điểm tối thiểu ({level.minPercent}%)</div>
+                        <div className="text-base font-black font-mono ui-title mt-0.5">
+                          {awardedPpForProgress(level.minPercent, level.minPercent, level.basePp).toFixed(2)} Pt
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-[10px] uppercase font-bold ui-dim">Chế độ</div>
+                        <div className="text-sm font-black ui-title mt-1">
+                          {level.isChallenge ? 'Challenge' : level.mode}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="p-2.5 rounded-xl border flex items-center justify-between gap-2" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="min-w-0">
+                      <div className="text-[10px] uppercase font-bold ui-dim">{t('levelslist.level_id')}</div>
+                      <div className="text-sm font-bold font-mono ui-title mt-0.5 truncate">{level.gdLevelId}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(String(level.gdLevelId));
+                        showToast(`Đã copy ID ${level.gdLevelId}`, 'success');
+                      }}
+                      className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 ui-dim cursor-pointer shrink-0"
+                      title="Copy GD Level ID"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="text-[10px] uppercase font-bold ui-dim">{t('levelslist.min_percent')}</div>
+                    <div className="text-sm font-black mt-0.5 text-red-500">
+                      {level.minPercent || 100}%
+                    </div>
                   </div>
                 </div>
-                <div>
-                  <div className="text-[10px] uppercase font-bold ui-dim">{t('levelslist.min_percent')}</div>
-                  <div className="font-semibold text-sm text-red-500">{t('levelslist.min_percent_val', { n: level.minPercent })}</div>
-                </div>
+
+                {/* Variants (LDM / Copy) */}
+                {(variants.length > 0 || isStaff) && (
+                  <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <div className="text-[10px] uppercase font-bold ui-dim flex items-center gap-1">
+                        <Layers className="w-3 h-3" />
+                        Bản khác (LDM / Copy)
+                      </div>
+                      {isStaff && !addingVariant && (
+                        <button
+                          type="button"
+                          onClick={() => setAddingVariant(true)}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border cursor-pointer hover:opacity-80"
+                          style={{ borderColor: 'var(--border-ui)', color: 'var(--accent)' }}
+                        >
+                          <Plus className="w-3 h-3" /> Thêm
+                        </button>
+                      )}
+                    </div>
+
+                    {variants.length === 0 ? (
+                      <div className="text-[11px] ui-dim italic">Chưa có bản phụ liên kết.</div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {variants.map((v: any) => (
+                          <div
+                            key={v.id}
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs"
+                            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
+                          >
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/15 text-sky-500 border border-sky-500/25">
+                              {v.label || 'LDM'}
+                            </span>
+                            <span className="font-mono font-bold ui-title">{v.gdLevelId}</span>
+                            {v.name && (
+                              <span className="text-[11px] ui-dim max-w-[120px] truncate" title={v.name}>
+                                · {v.name}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(String(v.gdLevelId));
+                                showToast(`Đã copy ID ${v.gdLevelId}`, 'success');
+                              }}
+                              className="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/5 ui-dim cursor-pointer"
+                              title="Copy GD Level ID"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                            {isStaff && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteVariant(v.id)}
+                                className="p-0.5 rounded hover:bg-red-500/10 text-red-500 cursor-pointer"
+                                title="Gỡ liên kết"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isStaff && addingVariant && (
+                      <form onSubmit={handleAddVariant} className="mt-2 p-2.5 rounded-lg border space-y-2" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="GD Level ID (LDM)"
+                            value={variantGdId}
+                            onChange={(e) => setVariantGdId(e.target.value)}
+                            className="flex-1 min-w-0 px-2 py-1 rounded text-xs ui-input font-mono"
+                            required
+                          />
+                          <input
+                            type="text"
+                            placeholder="Nhãn (LDM)"
+                            value={variantLabel}
+                            onChange={(e) => setVariantLabel(e.target.value)}
+                            className="w-20 px-2 py-1 rounded text-xs ui-input"
+                          />
+                        </div>
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setAddingVariant(false)}
+                            className="px-2 py-1 rounded text-[11px] font-semibold ui-dim border cursor-pointer"
+                            style={{ borderColor: 'var(--border-ui)' }}
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={savingVariant}
+                            className="px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                          >
+                            {savingVariant ? 'Đang lưu...' : 'Liên kết'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                {level.description && (
+                  <p className="text-xs ui-dim italic line-clamp-3 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {level.description}
+                  </p>
+                )}
               </div>
 
               <Link
                 href={`/submit?levelId=${level.id}`}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50" style={{ backgroundColor: 'var(--accent)' }}
+                className="w-full px-4 py-2.5 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: 'var(--accent)' }}
               >
                 {t('levelslist.submit_record')}
               </Link>
             </div>
           </div>
+        </div>
 
-          <div className="md:col-span-2 space-y-4">
-            <h3 className="font-black text-lg ui-title flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-emerald-500" />
-              {t('levelslist.victors_list', { n: records.length })}
-            </h3>
+        {/* Full-width Victors Table */}
+        <div className="space-y-3">
+          <h3 className="font-black text-base sm:text-lg ui-title flex items-center gap-2">
+            <CheckCircle className="w-5 h-5 text-emerald-500" />
+            {t('levelslist.victors_list', { n: records.length })}
+          </h3>
 
             <div className="ui-card overflow-hidden">
               {records.length === 0 ? (
@@ -338,7 +555,6 @@ export default function DemonDetailView({
                 </button>
               </div>
             )}
-          </div>
         </div>
       </div>
 

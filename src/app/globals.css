@@ -58,40 +58,59 @@
   --badge-red-text: #fca5a5;
 }
 
-/* 1. SKY THEME (Default) */
+/* 1. CLASSIC PORTAL THEME (Default - sky) */
 :root, [data-theme="sky"] {
-  --bg-page: #f1f5f9;
+  --bg-page: #eaecef;
   --bg-card: #ffffff;
-  --bg-subtle: #f8fafc;
-  --border-ui: #cbd5e1;
-  --border-subtle: #e2e8f0;
-  
-  --text-title: #0f172a;
-  --text-body: #334155;
-  --text-dim: #64748b;
+  --bg-subtle: #f4f5f7;
+  --border-ui: #c9cfd6;
+  --border-subtle: #dfe3e8;
 
-  --accent: #0284c7;
-  --accent-hover: #0369a1;
-  --accent-bg: #e0f2fe;
-  --accent-text: #0369a1;
+  --text-title: #111317;
+  --text-body: #2c313a;
+  --text-dim: #5c6470;
+
+  --accent: #1d6fdc;
+  --accent-hover: #1558b5;
+  --accent-bg: #e6f0fc;
+  --accent-text: #1558b5;
   --accent-fg: #ffffff;
 }
 .dark[data-theme="sky"], .dark {
-  --bg-page: #0b1120;
-  --bg-card: #1e293b;
-  --bg-subtle: #162032;
-  --border-ui: #334155;
-  --border-subtle: #1e293b;
-  
-  --text-title: #f8fafc;
-  --text-body: #cbd5e1;
-  --text-dim: #94a3b8;
+  --bg-page: #111214;
+  --bg-card: #191b1f;
+  --bg-subtle: #141619;
+  --border-ui: #2c3038;
+  --border-subtle: #22252c;
 
-  --accent: #38bdf8;
-  --accent-hover: #0ea5e9;
-  --accent-bg: #0369a1;
-  --accent-text: #e0f2fe;
+  --text-title: #f1f3f5;
+  --text-body: #ced4da;
+  --text-dim: #868e96;
+
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-bg: #172554;
+  --accent-text: #bfdbfe;
   --accent-fg: #ffffff;
+}
+
+/* Classic Crisp Geometry for Default Theme */
+[data-theme="sky"] .ui-card {
+  border-radius: 6px;
+  box-shadow: none;
+}
+[data-theme="sky"] .rounded-3xl {
+  border-radius: 6px;
+}
+[data-theme="sky"] .rounded-2xl {
+  border-radius: 6px;
+}
+[data-theme="sky"] .rounded-xl {
+  border-radius: 4px;
+}
+[data-theme="sky"] .shadow-xl,
+[data-theme="sky"] .shadow-2xl {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
 /* 2. RGB THEME (was mint) — accent cycle is painted in ThemeProvider */

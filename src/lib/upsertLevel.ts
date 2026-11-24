@@ -1,7 +1,7 @@
 import { fetchGdLevel } from '@/lib/boomlings';
 import prisma from '@/lib/prisma';
 import { LevelMode, Prisma, RecordStatus } from '@prisma/client';
-import { calculateBasePp, calculateLevelBasePp } from '@/lib/ScoringEngine';
+import { calculateBasePp, calculateLevelBasePp, normalizeMinPercent } from '@/lib/ScoringEngine';
 import { recalculateUserPp as recalcUserPp } from '@/lib/recordUtils';
 import { schedulePersistLocalListSnapshot } from '@/lib/listSnapshot';
 import { formatDifficultyLabel, mapDifficultyFace, mapRatingType, pickGdCreatorName, pickGdLevelName } from '@/lib/gdDifficulty';
@@ -372,6 +372,7 @@ export async function getOrCreateStubLevel(input: {
     mode: input.isPlatformer ? LevelMode.PLATFORMER : LevelMode.CLASSIC,
     difficulty: 'Unrated',
     basePp: 0,
+    minPercent: 100,
     placement: null as number | null,
   };
   try {
@@ -509,7 +510,7 @@ export async function upsertLevelFromForm(input: {
     description,
     youtubeId: youtubeId ?? existingLevel?.youtubeId ?? null,
     placement: targetPlacement,
-    minPercent: input.minPercent ? parseInt(String(input.minPercent), 10) : (existingLevel?.minPercent ?? 100),
+    minPercent: normalizeMinPercent(input.minPercent, existingLevel ? normalizeMinPercent(existingLevel.minPercent, 100) : 100),
     basePp: finalPp,
     mode: pMode,
     isVN: isVnLevel,

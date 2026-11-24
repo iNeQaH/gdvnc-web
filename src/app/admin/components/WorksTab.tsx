@@ -10,8 +10,11 @@ import {
   Play,
   Check,
   ChevronDown,
-  Heart
+  Heart,
+  Pencil,
+  Loader2
 } from 'lucide-react';
+import { DifficultyRatingIcon } from '@/components/DifficultyRatingIcon';
 import BadgeIcon from '@/components/BadgeIcon';
 import { useLanguage } from '@/components/LanguageContext';
 import { useToast } from '@/components/GlobalToast';
@@ -140,6 +143,104 @@ export default function WorksTab({
   const [loadingWorks, setLoadingWorks] = useState(true);
   const [workReviewData, setWorkReviewData] = useState<Record<string, { badgeIds?: string[], cpAwarded?: string, rejectReason?: string }>>({});
   const [badgePickerWorkId, setBadgePickerWorkId] = useState<string | null>(null);
+  const [editingRequest, setEditingRequest] = useState<{ kind: 'work' | 'sub'; item: any } | null>(null);
+  const [editForm, setEditForm] = useState({
+    gdLevelId: '',
+    levelName: '',
+    username: '',
+    videoUrl: '',
+    description: '',
+    minPercent: '100',
+    placement: '',
+    vnPlacement: '',
+    mode: 'CLASSIC',
+    isVN: false,
+    isChallenge: false,
+    difficultyFace: 10,
+    ratingType: 'NONE',
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [fetchingEditGd, setFetchingEditGd] = useState(false);
+
+  const openEditRequest = (kind: 'work' | 'sub', item: any) => {
+    setEditingRequest({ kind, item });
+    setEditForm({
+      gdLevelId: item.gdLevelId != null ? String(item.gdLevelId) : '',
+      levelName: item.levelName || item.linkedLevel?.name || '',
+      username: item.username || item.user?.gdUsername || item.user?.username || '',
+      videoUrl: item.videoUrl || '',
+      description: item.description || '',
+      minPercent: item.minPercent != null ? String(item.minPercent) : '100',
+      placement: item.placement != null ? String(item.placement) : '',
+      vnPlacement: item.vnPlacement != null ? String(item.vnPlacement) : '',
+      mode: item.mode || 'CLASSIC',
+      isVN: Boolean(item.isVN),
+      isChallenge: Boolean(item.isChallenge),
+      difficultyFace: typeof item.difficultyFace === 'number' ? item.difficultyFace : 10,
+      ratingType: item.ratingType || 'NONE',
+    });
+  };
+
+  const fetchEditGdInfo = async () => {
+    const id = editForm.gdLevelId.trim();
+    if (!/^\d+$/.test(id)) {
+      showToast('Nhập GD Level ID hợp lệ để lấy thông tin.', 'error');
+      return;
+    }
+    setFetchingEditGd(true);
+    try {
+      const res = await fetch(`/api/gd/level/${id}`);
+      const data = await res.json();
+      if (data.success && data.level) {
+        setEditForm((prev) => ({
+          ...prev,
+          levelName: data.level.name || prev.levelName,
+          difficultyFace: data.level.difficultyFace > 0 ? data.level.difficultyFace : prev.difficultyFace,
+          ratingType: data.level.ratingType && data.level.ratingType !== 'NONE' ? data.level.ratingType : prev.ratingType,
+          mode: data.level.isPlatformer ? 'PLATFORMER' : prev.mode,
+        }));
+        showToast('Đã cập nhật thông tin từ GD server.', 'success');
+      } else {
+        showToast(data.error || 'Không lấy được thông tin level.', 'error');
+      }
+    } catch {
+      showToast('Lỗi kết nối GD server.', 'error');
+    } finally {
+      setFetchingEditGd(false);
+    }
+  };
+
+  const saveEditRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRequest) return;
+    setSavingEdit(true);
+    try {
+      const endpoint =
+        editingRequest.kind === 'work'
+          ? `/api/admin/works/${editingRequest.item.id}`
+          : `/api/admin/level-submissions/${editingRequest.item.id}`;
+      const res = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'EDIT',
+          ...editForm,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Lỗi lưu chỉnh sửa.', 'error');
+        return;
+      }
+      showToast('Đã lưu chỉnh sửa request (không gửi thông báo).', 'success');
+      setEditingRequest(null);
+      await Promise.all([fetchWorks(workFilter, workPage), fetchLevelSubs(levelSubFilter, levelSubPage)]);
+    } catch {
+      showToast('Lỗi kết nối server.', 'error');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   
 const [pendingLevelSubs, setPendingLevelSubs] = useState<any[]>([]);
@@ -459,7 +560,20 @@ const confirmWorkReviews = async () => {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <ReviewStatusBadge status={work.status} t={t} />
+                      <div className="flex items-center gap-1.5">
+                        {work.status === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={() => openEditRequest('work', work)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border hover:opacity-80 cursor-pointer"
+                            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                            title="Chỉnh sửa thông tin level của request trước khi duyệt"
+                          >
+                            <Pencil className="w-3 h-3" /> Sửa
+                          </button>
+                        )}
+                        <ReviewStatusBadge status={work.status} t={t} />
+                      </div>
                       <ReviewerLine item={work} t={t} />
                     </div>
                   </div>
@@ -620,7 +734,20 @@ const confirmWorkReviews = async () => {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <ReviewStatusBadge status={sub.status} t={t} />
+                      <div className="flex items-center gap-1.5">
+                        {sub.status === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={() => openEditRequest('sub', sub)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border hover:opacity-80 cursor-pointer"
+                            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                            title="Chỉnh sửa thông tin level của request trước khi duyệt"
+                          >
+                            <Pencil className="w-3 h-3" /> Sửa
+                          </button>
+                        )}
+                        <ReviewStatusBadge status={sub.status} t={t} />
+                      </div>
                       <ReviewerLine item={sub} t={t} />
                     </div>
                   </div>
@@ -690,6 +817,224 @@ const confirmWorkReviews = async () => {
               setBadgePickerWorkId(null);
             }}
           />
+
+          {editingRequest && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+              <form
+                onSubmit={saveEditRequest}
+                className="w-full max-w-lg rounded-2xl border shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+                style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
+              >
+                <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <div>
+                    <h3 className="font-extrabold text-sm ui-title">
+                      Chỉnh sửa thông tin Request ({editingRequest.kind === 'work' ? 'Tác phẩm' : 'Submit Level'})
+                    </h3>
+                    <p className="text-[11px] ui-dim">Lưu âm thầm vào request trước khi duyệt, không gửi thông báo cho người nộp.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingRequest(null)}
+                    className="p-1.5 rounded-lg border cursor-pointer"
+                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <label className="font-bold ui-title">GD Level ID</label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={editForm.gdLevelId}
+                        onChange={(e) => setEditForm({ ...editForm, gdLevelId: e.target.value })}
+                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg ui-input font-mono"
+                        placeholder="ID level..."
+                      />
+                      <button
+                        type="button"
+                        onClick={fetchEditGdInfo}
+                        disabled={fetchingEditGd}
+                        className="px-2.5 py-1.5 rounded-lg border font-bold cursor-pointer disabled:opacity-50"
+                        style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                      >
+                        {fetchingEditGd ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'GD'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold ui-title">Mode</label>
+                    <select
+                      value={editForm.mode}
+                      onChange={(e) => setEditForm({ ...editForm, mode: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                    >
+                      <option value="CLASSIC">CLASSIC</option>
+                      <option value="PLATFORMER">PLATFORMER</option>
+                    </select>
+                  </div>
+
+                  {editingRequest.kind === 'work' && (
+                    <>
+                      <div className="space-y-1">
+                        <label className="font-bold ui-title">Tên Level</label>
+                        <input
+                          type="text"
+                          value={editForm.levelName}
+                          onChange={(e) => setEditForm({ ...editForm, levelName: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="font-bold ui-title">Creator (GD Username)</label>
+                        <input
+                          type="text"
+                          value={editForm.username}
+                          onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="font-bold ui-title">Video URL (YouTube)</label>
+                    <input
+                      type="text"
+                      value={editForm.videoUrl}
+                      onChange={(e) => setEditForm({ ...editForm, videoUrl: e.target.value })}
+                      placeholder="https://youtube.com/..."
+                      className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold ui-title">Tiến độ tối thiểu (%)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={editForm.minPercent}
+                      onChange={(e) => setEditForm({ ...editForm, minPercent: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold ui-title">Placement (Top)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="Để trống nếu Unranked"
+                      value={editForm.placement}
+                      onChange={(e) => setEditForm({ ...editForm, placement: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold ui-title">VN Placement</label>
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="Để trống nếu không có"
+                      value={editForm.vnPlacement}
+                      onChange={(e) => setEditForm({ ...editForm, vnPlacement: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold ui-title">Rating</label>
+                    <select
+                      value={editForm.ratingType}
+                      onChange={(e) => setEditForm({ ...editForm, ratingType: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg ui-input"
+                    >
+                      <option value="NONE">NONE</option>
+                      <option value="RATE">RATE</option>
+                      <option value="FEATURE">FEATURE</option>
+                      <option value="EPIC">EPIC</option>
+                      <option value="LEGENDARY">LEGENDARY</option>
+                      <option value="MYTHIC">MYTHIC</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="font-bold ui-title flex items-center gap-2">
+                      Độ khó (Face: {editForm.difficultyFace})
+                      <DifficultyRatingIcon
+                        difficultyFace={editForm.difficultyFace}
+                        ratingType={editForm.ratingType}
+                        className="w-6 h-6"
+                      />
+                    </label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={14}
+                      value={editForm.difficultyFace}
+                      onChange={(e) => setEditForm({ ...editForm, difficultyFace: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-4 sm:col-span-2 pt-1">
+                    <label className="inline-flex items-center gap-2 font-bold ui-title cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.isVN}
+                        onChange={(e) => setEditForm({ ...editForm, isVN: e.target.checked })}
+                      />
+                      VN Level
+                    </label>
+                    <label className="inline-flex items-center gap-2 font-bold ui-title cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.isChallenge}
+                        onChange={(e) => setEditForm({ ...editForm, isChallenge: e.target.checked })}
+                      />
+                      Challenge
+                    </label>
+                  </div>
+
+                  {editingRequest.kind === 'work' && (
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="font-bold ui-title">Mô tả</label>
+                      <textarea
+                        rows={3}
+                        value={editForm.description}
+                        onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-lg ui-input resize-y"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <button
+                    type="button"
+                    onClick={() => setEditingRequest(null)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold border ui-dim cursor-pointer"
+                    style={{ borderColor: 'var(--border-ui)' }}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                  >
+                    {savingEdit ? 'Đang lưu...' : 'Lưu request'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
   );
 }

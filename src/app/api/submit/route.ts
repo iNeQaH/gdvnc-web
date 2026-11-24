@@ -9,6 +9,7 @@ import { estimateDataUrlBytes } from '@/lib/profileEmbed';
 import { storeDataUrlAsImage } from '@/lib/workImages';
 import { isAllowedImageRef } from '@/lib/uploadthing';
 import { getOrCreateStubLevel } from '@/lib/upsertLevel';
+import { normalizeMinPercent } from '@/lib/ScoringEngine';
 import {
   parseSubmitFps,
   parseSubmitGdLevelId,
@@ -65,12 +66,19 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'FPS không hợp lệ.' }, { status: 400 });
       }
 
-      const level = await getOrCreateStubLevel({
-        gdLevelId: parsedGdId,
-        name: clipText(levelName, 120) || 'Unknown Level',
-        creatorName: clipText(creatorName, 80) || 'Unknown',
-        isPlatformer: !!isPlatformer,
+      const variant = await prisma.levelVariant.findUnique({
+        where: { gdLevelId: parsedGdId },
+        include: { level: true },
       });
+
+      const level = variant?.level
+        ? variant.level
+        : await getOrCreateStubLevel({
+            gdLevelId: parsedGdId,
+            name: clipText(levelName, 120) || 'Unknown Level',
+            creatorName: clipText(creatorName, 80) || 'Unknown',
+            isPlatformer: !!isPlatformer,
+          });
 
       const duplicate = await prisma.record.findFirst({
         where: { userId, levelId: level.id, status: RecordStatus.PENDING },
@@ -158,7 +166,7 @@ export async function POST(req: Request) {
           videoUrl: isHttpsUrl(data.videoUrl) ? clipText(data.videoUrl, 500) : null,
           imageUrl: storedImage,
           description: description || null,
-          minPercent: data.minPercent ? parseInt(String(data.minPercent), 10) : 100,
+          minPercent: normalizeMinPercent(data.minPercent, 100),
           placement: data.placement ? parseInt(String(data.placement), 10) : null,
           vnPlacement: data.vnPlacement ? parseInt(String(data.vnPlacement), 10) : null,
           mode: data.mode === 'PLATFORMER' ? 'PLATFORMER' : 'CLASSIC',
@@ -192,7 +200,7 @@ export async function POST(req: Request) {
           userId,
           gdLevelId: parsedLevelGdId,
           videoUrl: isHttpsUrl(videoUrl) ? clipText(videoUrl, 500) : null,
-          minPercent: minPercent ? parseInt(String(minPercent), 10) : 100,
+          minPercent: normalizeMinPercent(minPercent, 100),
           placement: placement ? parseInt(String(placement), 10) : null,
           vnPlacement: vnPlacement ? parseInt(String(vnPlacement), 10) : null,
           mode: mode || 'CLASSIC',

@@ -50,17 +50,27 @@ export function calculateLevelBasePp(
 }
 
 /**
+ * Normalize minPercent to an integer in [1, 100], defaulting to 100 when empty/invalid.
+ */
+export function normalizeMinPercent(value: unknown, fallback = 100): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 1 || n > 100) return fallback;
+  return Math.round(n);
+}
+
+/**
  * Awards points for a classic record by progress.
  * At minPercent: 10% of basePp. At 100%: full basePp. Linear in between.
- * Minimum awarded points for a qualifying record is UNRANKED_MIN_PP (1).
+ * Levels with basePp <= 0 (e.g. unlinked LDM/stub levels) always award 0 points.
  */
 export function awardedPpForProgress(
   progress: number | null | undefined,
   minPercent: number | null | undefined,
   basePp: number
 ): number {
+  if (!Number.isFinite(basePp) || basePp <= 0) return 0;
   const p = progress ?? 0;
-  const req = Math.min(100, Math.max(1, minPercent || 100));
+  const req = normalizeMinPercent(minPercent, 100);
   if (p < req) return 0;
   const effectiveBasePp = Math.max(UNRANKED_MIN_PP, basePp);
   if (p >= 100 || req >= 100) return Number(effectiveBasePp.toFixed(2));

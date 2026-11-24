@@ -29,6 +29,7 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'HomePost' AND column_name IN ('id', 'likedUserIds'))
         OR (table_name = 'SepayTransaction' AND column_name = 'id')
         OR (table_name = 'WeeklyActivityRecap' AND column_name IN ('id', 'allPlayers'))
+        OR (table_name = 'LevelVariant' AND column_name = 'id')
       )
   `;
   return new Set(rows.map((row) => `${row.table_name}.${row.column_name}`));
@@ -397,6 +398,23 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+  }
+  if (!have.has('LevelVariant.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "LevelVariant" (
+        "id" TEXT NOT NULL,
+        "levelId" TEXT NOT NULL,
+        "gdLevelId" INTEGER NOT NULL,
+        "name" TEXT,
+        "label" TEXT NOT NULL DEFAULT 'LDM',
+        "createdById" TEXT,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "LevelVariant_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "LevelVariant_levelId_fkey" FOREIGN KEY ("levelId") REFERENCES "Level"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
+    `);
+    await db.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "LevelVariant_gdLevelId_key" ON "LevelVariant"("gdLevelId")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelVariant_levelId_idx" ON "LevelVariant"("levelId")`);
   }
   if (!have.has('HomePost.id')) {
     await db.$executeRawUnsafe(`

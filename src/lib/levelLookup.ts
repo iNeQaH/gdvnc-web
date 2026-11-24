@@ -4,40 +4,56 @@ import { isAllDigitsId, UUID_RE } from '@/lib/levelUrl';
 import { RecordStatus } from '@prisma/client';
 import { dedupeRecordsByUser } from '@/lib/recordUtils';
 
+const publicUserSelect = {
+  id: true,
+  username: true,
+  displayName: true,
+  gdUsername: true,
+  avatarUrl: true,
+  classicPp: true,
+  platformerPp: true,
+  gdVerified: true,
+  supporterUntil: true,
+  nameColor: true,
+  nameGradient: true,
+  nameGlow: true,
+  nameFont: true,
+  clanMember: {
+    select: {
+      role: true,
+      clan: {
+        select: {
+          name: true,
+          tag: true,
+          color: true,
+          colorGradient: true,
+          slug: true,
+          isSuspended: true,
+        },
+      },
+    },
+  },
+} as const;
+
 const levelInclude = {
+  creator: {
+    select: publicUserSelect,
+  },
+  variants: {
+    orderBy: { createdAt: 'asc' as const },
+    select: {
+      id: true,
+      gdLevelId: true,
+      name: true,
+      label: true,
+      createdAt: true,
+    },
+  },
   records: {
     where: { status: RecordStatus.APPROVED },
     include: {
       user: {
-        select: {
-          id: true,
-          username: true,
-          gdUsername: true,
-          avatarUrl: true,
-          classicPp: true,
-          platformerPp: true,
-          gdVerified: true,
-          supporterUntil: true,
-          nameColor: true,
-          nameGradient: true,
-          nameGlow: true,
-          nameFont: true,
-          clanMember: {
-            select: {
-              role: true,
-              clan: {
-                select: {
-                  name: true,
-                  tag: true,
-                  color: true,
-                  colorGradient: true,
-                  slug: true,
-                  isSuspended: true,
-                },
-              },
-            },
-          },
-        },
+        select: publicUserSelect,
       },
     },
     orderBy: [
@@ -70,7 +86,23 @@ export async function resolvePublicLevel(id: string) {
       include: levelInclude,
     });
     if (!level) notFound();
-    return refreshDifficultyFromGd(level);
+    const refreshed = await refreshDifficultyFromGd(level);
+
+    let verifiedCreator = refreshed.creator?.gdVerified ? refreshed.creator : null;
+    if (!verifiedCreator && refreshed.creatorName && !/^unknown$/i.test(refreshed.creatorName.trim())) {
+      verifiedCreator = await prisma.user.findFirst({
+        where: {
+          gdVerified: true,
+          gdUsername: { equals: refreshed.creatorName.trim(), mode: 'insensitive' },
+        },
+        select: publicUserSelect,
+      });
+    }
+
+    return {
+      ...refreshed,
+      verifiedCreator,
+    };
   }
 
   if (UUID_RE.test(id)) {

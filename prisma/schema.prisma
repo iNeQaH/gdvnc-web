@@ -177,6 +177,7 @@ model Level {
   description   String?    @db.Text
 
   records       Record[]
+  variants      LevelVariant[]
   hardestClassicFor  User[] @relation("UserHardestClassic")
   hardestPlatformerFor User[] @relation("UserHardestPlatformer")
   hardestChallengeFor User[] @relation("UserHardestChallenge")
@@ -194,6 +195,19 @@ model Level {
   @@index([creatorId])
   @@index([mode, isChallenge, placement])
   @@index([isVN, isChallenge, vnPlacement])
+}
+
+model LevelVariant {
+  id          String   @id @default(uuid())
+  levelId     String
+  level       Level    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  gdLevelId   Int      @unique
+  name        String?
+  label       String   @default("LDM")
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([levelId])
 }
 
 model Record {

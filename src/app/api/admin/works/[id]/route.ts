@@ -3,12 +3,14 @@ import { publicApiError } from '@/lib/apiError';
 import { requireAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { RecordStatus } from '@prisma/client';
+import { RecordStatus, LevelMode } from '@prisma/client';
 import { upsertLevelFromForm } from '@/lib/upsertLevel';
 import { purgeWorkImages } from '@/lib/workImages';
 import { clipReviewNote, notifyWithNote } from '@/lib/reviewNote';
 import { gdNamesEqual } from '@/lib/gdName';
 import { resolveStaffReviewerId } from '@/lib/reviewerDisplay';
+import { normalizeMinPercent } from '@/lib/ScoringEngine';
+import { clipText, isHttpsUrl } from '@/lib/validate';
 
 async function finalizeWorkImages(workId: string, imageUrl: string | null | undefined) {
   await purgeWorkImages(imageUrl);
@@ -27,11 +29,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   try {
     const { id } = await params;
-    const { action, rejectReason, badgeId, cpAwarded, reviewerId: bodyReviewerId } = await req.json();
+    const body = await req.json();
+    const { action, rejectReason, badgeId, cpAwarded, reviewerId: bodyReviewerId } = body;
     const note = clipReviewNote(rejectReason);
-    const reviewerId = await resolveStaffReviewerId(admin, bodyReviewerId);
 
-    if (!['APPROVE', 'REJECT'].includes(action)) {
+    if (!['APPROVE', 'REJECT', 'EDIT'].includes(action)) {
       return NextResponse.json({ error: 'Hành động không hợp lệ.' }, { status: 400 });
     }
 
@@ -63,6 +65,42 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (work.status !== RecordStatus.PENDING) {
       return NextResponse.json({ error: 'Submit này đã được xử lý.' }, { status: 400 });
     }
+
+    if (action === 'EDIT') {
+      const parseOptionalInt = (v: unknown) => {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number.parseInt(String(v), 10);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      };
+      const rawGdId = body.gdLevelId !== undefined && body.gdLevelId !== '' && body.gdLevelId !== null
+        ? Number.parseInt(String(body.gdLevelId), 10)
+        : null;
+      const nextGdId = rawGdId !== null && Number.isFinite(rawGdId) && rawGdId > 0 ? rawGdId : null;
+      const nextFace = body.difficultyFace !== undefined ? Number.parseInt(String(body.difficultyFace), 10) : work.difficultyFace;
+
+      const updated = await prisma.creatorWork.update({
+        where: { id },
+        data: {
+          gdLevelId: body.gdLevelId !== undefined ? nextGdId : work.gdLevelId,
+          levelName: body.levelName !== undefined ? (clipText(body.levelName, 120) || work.levelName) : work.levelName,
+          username: body.username !== undefined ? (clipText(body.username, 80) || work.username) : work.username,
+          videoUrl: body.videoUrl !== undefined ? (isHttpsUrl(body.videoUrl) ? clipText(body.videoUrl, 500) : null) : work.videoUrl,
+          description: body.description !== undefined ? (clipText(body.description, 4000) || null) : undefined,
+          minPercent: body.minPercent !== undefined ? normalizeMinPercent(body.minPercent, 100) : work.minPercent,
+          placement: body.placement !== undefined ? parseOptionalInt(body.placement) : work.placement,
+          vnPlacement: body.vnPlacement !== undefined ? parseOptionalInt(body.vnPlacement) : work.vnPlacement,
+          mode: body.mode === 'PLATFORMER' ? LevelMode.PLATFORMER : body.mode === 'CLASSIC' ? LevelMode.CLASSIC : work.mode,
+          isVN: body.isVN !== undefined ? Boolean(body.isVN) : work.isVN,
+          isChallenge: body.isChallenge !== undefined ? Boolean(body.isChallenge) : work.isChallenge,
+          difficultyFace: Number.isFinite(nextFace) ? Math.max(0, Math.min(14, nextFace)) : work.difficultyFace,
+          ratingType: body.ratingType !== undefined ? (clipText(body.ratingType, 20) || 'NONE') : work.ratingType,
+        },
+      });
+
+      return NextResponse.json({ success: true, work: updated });
+    }
+
+    const reviewerId = await resolveStaffReviewerId(admin, bodyReviewerId);
 
     if (action === 'REJECT') {
       const updated = await prisma.creatorWork.update({

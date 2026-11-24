@@ -73,7 +73,7 @@ function collectModeAwardedPp(
   for (const rec of deduped) {
     const pp =
       rec.level.mode === LevelMode.PLATFORMER
-        ? isQualifyingPlatformerRecord(rec)
+        ? isQualifyingPlatformerRecord(rec) && Number.isFinite(rec.level.basePp) && rec.level.basePp > 0
           ? Math.max(UNRANKED_MIN_PP, rec.level.basePp)
           : 0
         : isQualifyingClassicRecord(rec, rec.level)

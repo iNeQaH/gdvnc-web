@@ -247,7 +247,7 @@ function SubmitForm() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-[1440px] mx-auto space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-black ui-title tracking-tight">Submit</h1>
         <p className="text-xs ui-dim">{t('submit.page_desc')}</p>
@@ -433,6 +433,12 @@ function SubmitForm() {
                   className="w-full px-3 py-2 rounded-xl text-xs ui-input focus:ring-1 focus:ring-sky-500"
                 />
                 {fetchError && <p className="text-[10px] text-red-500 pt-1">{fetchError}</p>}
+                {fetchedLevel?.variantOf?.parentLevel && (
+                  <p className="text-[11px] font-semibold text-emerald-500 pt-1">
+                    Đã liên kết ({fetchedLevel.variantOf.label || 'LDM'}) → tính điểm & top vào level gốc{' '}
+                    <span className="font-bold underline">{fetchedLevel.variantOf.parentLevel.name}</span> (ID {fetchedLevel.variantOf.parentLevel.gdLevelId}).
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

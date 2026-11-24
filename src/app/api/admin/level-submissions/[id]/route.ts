@@ -3,10 +3,12 @@ import { publicApiError } from '@/lib/apiError';
 import { requireAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { RecordStatus } from '@prisma/client';
+import { RecordStatus, LevelMode } from '@prisma/client';
 import { upsertLevelFromForm } from '@/lib/upsertLevel';
 import { clipReviewNote, notifyWithNote } from '@/lib/reviewNote';
 import { resolveStaffReviewerId } from '@/lib/reviewerDisplay';
+import { normalizeMinPercent } from '@/lib/ScoringEngine';
+import { clipText, isHttpsUrl } from '@/lib/validate';
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isBrowserSameOriginFetch(req)) {
@@ -17,11 +19,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   try {
     const { id } = await params;
-    const { action, rejectReason, reviewerId: bodyReviewerId } = await req.json();
+    const body = await req.json();
+    const { action, rejectReason, reviewerId: bodyReviewerId } = body;
     const note = clipReviewNote(rejectReason);
-    const reviewerId = await resolveStaffReviewerId(admin, bodyReviewerId);
 
-    if (!['APPROVE', 'REJECT'].includes(action)) {
+    if (!['APPROVE', 'REJECT', 'EDIT'].includes(action)) {
       return NextResponse.json({ error: 'Hành động không hợp lệ.' }, { status: 400 });
     }
 
@@ -38,6 +40,39 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (submission.status !== RecordStatus.PENDING) {
       return NextResponse.json({ error: 'Submit này đã được xử lý.' }, { status: 400 });
     }
+
+    if (action === 'EDIT') {
+      const parseOptionalInt = (v: unknown) => {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number.parseInt(String(v), 10);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      };
+      const rawGdId = body.gdLevelId !== undefined ? Number.parseInt(String(body.gdLevelId), 10) : submission.gdLevelId;
+      if (!Number.isFinite(rawGdId) || rawGdId <= 0) {
+        return NextResponse.json({ error: 'GD Level ID không hợp lệ.' }, { status: 400 });
+      }
+      const nextFace = body.difficultyFace !== undefined ? Number.parseInt(String(body.difficultyFace), 10) : submission.difficultyFace;
+
+      const updated = await prisma.levelSubmission.update({
+        where: { id },
+        data: {
+          gdLevelId: rawGdId,
+          videoUrl: body.videoUrl !== undefined ? (isHttpsUrl(body.videoUrl) ? clipText(body.videoUrl, 500) : null) : submission.videoUrl,
+          minPercent: body.minPercent !== undefined ? normalizeMinPercent(body.minPercent, 100) : submission.minPercent,
+          placement: body.placement !== undefined ? parseOptionalInt(body.placement) : submission.placement,
+          vnPlacement: body.vnPlacement !== undefined ? parseOptionalInt(body.vnPlacement) : submission.vnPlacement,
+          mode: body.mode === 'PLATFORMER' ? LevelMode.PLATFORMER : body.mode === 'CLASSIC' ? LevelMode.CLASSIC : submission.mode,
+          isVN: body.isVN !== undefined ? Boolean(body.isVN) : submission.isVN,
+          isChallenge: body.isChallenge !== undefined ? Boolean(body.isChallenge) : submission.isChallenge,
+          difficultyFace: Number.isFinite(nextFace) ? Math.max(0, Math.min(14, nextFace)) : submission.difficultyFace,
+          ratingType: body.ratingType !== undefined ? (clipText(body.ratingType, 20) || 'NONE') : submission.ratingType,
+        },
+      });
+
+      return NextResponse.json({ success: true, submission: updated });
+    }
+
+    const reviewerId = await resolveStaffReviewerId(admin, bodyReviewerId);
 
     if (action === 'REJECT') {
       const updated = await prisma.levelSubmission.update({
