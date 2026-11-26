@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { publicApiError } from '@/lib/apiError';
 import { fetchGdLevel } from '@/lib/boomlings';
-import { pickGdLevelName } from '@/lib/gdDifficulty';
+import { pickGdCreatorName, pickGdLevelName } from '@/lib/gdDifficulty';
 import { recalculateUserPp } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 
     const existingStub = await prisma.level.findUnique({
       where: { gdLevelId },
-      select: { id: true, name: true, placement: true, vnPlacement: true, classicRank: true },
+      select: { id: true, name: true, creatorName: true, placement: true, vnPlacement: true, classicRank: true },
     });
     if (existingStub && (existingStub.placement != null || existingStub.vnPlacement != null || existingStub.classicRank != null)) {
       return NextResponse.json(
@@ -67,13 +67,21 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!name) {
-      if (existingStub?.name && !/^unknown/i.test(existingStub.name)) {
+    let creatorName = clipText(body.creatorName, 80) || null;
+    if (!name || !creatorName) {
+      if (!name && existingStub?.name && !/^unknown/i.test(existingStub.name)) {
         name = existingStub.name;
-      } else {
+      }
+      if (!creatorName && existingStub?.creatorName && !/^unknown/i.test(existingStub.creatorName)) {
+        creatorName = existingStub.creatorName;
+      }
+      if (!name || !creatorName) {
         try {
           const gdData = await fetchGdLevel(gdLevelId);
-          if (gdData) name = pickGdLevelName(gdData) || null;
+          if (gdData) {
+            if (!name) name = pickGdLevelName(gdData) || null;
+            if (!creatorName) creatorName = pickGdCreatorName(gdData) || null;
+          }
         } catch {}
       }
     }
@@ -118,6 +126,7 @@ export async function POST(req: Request) {
           levelId: parentLevel.id,
           gdLevelId,
           name: name || `Variant ${gdLevelId}`,
+          creatorName,
           label,
           createdById: admin.userId,
         },

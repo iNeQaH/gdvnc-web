@@ -8,6 +8,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { SiteLockGate } from "@/components/SiteLockGate";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import { Footer } from "@/components/Footer";
+import { ChristmasDecorations } from "@/components/ChristmasDecorations";
 
 const inter = Inter({ subsets: ['latin', 'vietnamese'] });
 
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_BOOT = `(function(){try{var t=localStorage.getItem('gdvnc_theme');document.documentElement.setAttribute('data-theme',t&&['sky','mint','peach','lavender','mono','sakura','custom'].indexOf(t)>=0?t:'sky');var m=localStorage.getItem('gdvnc_mode');var dark=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',!!dark);}catch(e){}})();`;
+const THEME_BOOT = `(function(){try{var t=localStorage.getItem('gdvnc_theme');if(t==='christmas'){t='sky';localStorage.setItem('gdvnc_theme','sky');}document.documentElement.setAttribute('data-theme',t&&['sky','mint','peach','lavender','mono','sakura','custom'].indexOf(t)>=0?t:'sky');var m=localStorage.getItem('gdvnc_mode');var dark=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',!!dark);}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -61,6 +62,7 @@ export default function RootLayout({
       </head>
       <body className={`${inter.className} antialiased min-h-screen flex flex-col`} suppressHydrationWarning>
         <ThemeProvider>
+          <ChristmasDecorations />
           <LanguageProvider>
             <ToastProvider>
               <SiteLockGate>

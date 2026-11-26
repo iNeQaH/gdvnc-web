@@ -29,6 +29,10 @@ const dbLevelSelect = {
   creatorName: true,
   youtubeId: true,
   description: true,
+  variants: {
+    select: { id: true },
+    take: 1,
+  },
   creator: {
     select: {
       creatorPoints: true,
@@ -80,8 +84,10 @@ function mapLevelFaces<T extends DbLevelRow>(levels: T[]) {
       row.difficultyFace && row.difficultyFace > 0
         ? row.difficultyFace
         : mapDifficultyFace(row.difficulty) || 10;
+    const hasLdm = Array.isArray(row.variants) && row.variants.length > 0;
     return {
       ...row,
+      hasLdm,
       difficultyFace: face,
     };
   });
@@ -204,6 +210,8 @@ function buildSspWhere(input: {
   filterTiers: string[];
   filterFaces: number[];
   filterVN: boolean;
+  filterLdm: boolean;
+  filterTagIds: string[];
   filterUnranked: boolean;
   q: string;
   vnRanking: boolean;
@@ -215,6 +223,14 @@ function buildSspWhere(input: {
   }
   if (input.filterVN) {
     and.push({ isVN: true });
+  }
+  if (input.filterLdm) {
+    and.push({ variants: { some: {} } });
+  }
+  if (input.filterTagIds.length > 0) {
+    for (const tagId of input.filterTagIds) {
+      and.push({ tagAssignments: { some: { tagId } } });
+    }
   }
   if (input.filterFaces && input.filterFaces.length > 0) {
     and.push({ difficultyFace: { in: input.filterFaces } });
@@ -300,6 +316,10 @@ async function loadSspLevelsPage(searchParams: URLSearchParams) {
   const filterTiers = searchParams.get('tiers') ? searchParams.get('tiers')!.split(',') : [];
   const filterFaces = searchParams.get('faces') ? searchParams.get('faces')!.split(',').map(Number) : [];
   const filterVN = searchParams.get('vn') === '1';
+  const filterLdm = searchParams.get('ldm') === '1';
+  const filterTagIds = searchParams.get('tags')
+    ? searchParams.get('tags')!.split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
   const filterUnranked = searchParams.get('unranked') === '1';
   const challenge = searchParams.get('challenge') === '1' || tab === 'challenge';
 
@@ -318,6 +338,8 @@ async function loadSspLevelsPage(searchParams: URLSearchParams) {
     filterTiers,
     filterFaces,
     filterVN,
+    filterLdm,
+    filterTagIds,
     filterUnranked,
     q,
     vnRanking,

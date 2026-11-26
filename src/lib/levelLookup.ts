@@ -45,8 +45,17 @@ const levelInclude = {
       id: true,
       gdLevelId: true,
       name: true,
+      creatorName: true,
       label: true,
       createdAt: true,
+    },
+  },
+  tagAssignments: {
+    include: {
+      tag: true,
+    },
+    orderBy: {
+      tag: { sortOrder: 'desc' as const },
     },
   },
   records: {
@@ -85,7 +94,16 @@ export async function resolvePublicLevel(id: string) {
       where: { gdLevelId },
       include: levelInclude,
     });
-    if (!level) notFound();
+    if (!level) {
+      const variant = await prisma.levelVariant.findUnique({
+        where: { gdLevelId },
+        select: { level: { select: { gdLevelId: true } } },
+      });
+      if (variant?.level?.gdLevelId) {
+        permanentRedirect(`/levels/${variant.level.gdLevelId}`);
+      }
+      notFound();
+    }
     const refreshed = await refreshDifficultyFromGd(level);
 
     let verifiedCreator = refreshed.creator?.gdVerified ? refreshed.creator : null;
@@ -101,6 +119,8 @@ export async function resolvePublicLevel(id: string) {
 
     return {
       ...refreshed,
+      hasLdm: refreshed.variants.length > 0,
+      categoryTags: refreshed.tagAssignments.map((a) => a.tag),
       verifiedCreator,
     };
   }

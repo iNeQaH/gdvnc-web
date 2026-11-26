@@ -12,7 +12,8 @@ import {
   ChevronDown,
   Heart,
   Pencil,
-  Loader2
+  Loader2,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { DifficultyRatingIcon } from '@/components/DifficultyRatingIcon';
 import BadgeIcon from '@/components/BadgeIcon';
@@ -118,12 +119,50 @@ export default function WorksTab({
   const { showToast, showConfirm } = useToast();
   
   const [badgesList, setBadgesList] = useState<any[]>([]);
+  const [levelTagsCatalog, setLevelTagsCatalog] = useState<any[]>([]);
+  const [tagSuggestions, setTagSuggestions] = useState<any[]>([]);
+  const [tagColorDrafts, setTagColorDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
     fetch('/api/admin/badges')
       .then(res => res.json())
       .then(data => { if (data.success) setBadgesList(data.badges || []); })
       .catch(console.error);
+    fetch('/api/level-tags')
+      .then(res => res.json())
+      .then(data => { if (data.success) setLevelTagsCatalog(data.tags || []); })
+      .catch(console.error);
+    fetchTagSuggestions();
   }, []);
+
+  const fetchTagSuggestions = async () => {
+    try {
+      const res = await fetch('/api/admin/tag-suggestions?status=PENDING');
+      const data = await res.json();
+      if (data.success) setTagSuggestions(data.suggestions || []);
+    } catch {}
+  };
+
+  const handleReviewTagSuggestion = async (id: string, action: 'APPROVE' | 'REJECT') => {
+    setActionLoading(id);
+    try {
+      const res = await fetch(`/api/admin/tag-suggestions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, tagColors: tagColorDrafts }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Lỗi xử lý gợi ý tag.', 'error');
+        return;
+      }
+      showToast(action === 'APPROVE' ? 'Đã duyệt gợi ý tag!' : 'Đã từ chối gợi ý tag.', 'success');
+      await fetchTagSuggestions();
+    } catch {
+      showToast('Lỗi kết nối server.', 'error');
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<{ [key: string]: string }>({});
@@ -139,6 +178,10 @@ export default function WorksTab({
   const [workQuery, setWorkQuery] = useState('');
   const [workSort, setWorkSort] = useState<'newest' | 'oldest'>('newest');
   const [workChallengeFilter, setWorkChallengeFilter] = useState<'ALL' | 'CHALLENGE' | 'NON_CHALLENGE'>('ALL');
+  const [workTagTypeFilter, setWorkTagTypeFilter] = useState<'ALL' | 'SLOP' | 'LDM' | 'DEMON_LIST' | 'VN' | 'NON_VN' | 'CHALLENGE' | 'CLASSIC' | 'PLATFORMER'>('ALL');
+  const [workCategoryTagFilter, setWorkCategoryTagFilter] = useState<string[]>([]);
+  const [isCreatorFiltersOpen, setIsCreatorFiltersOpen] = useState(false);
+  const [creatorTagQuery, setCreatorTagQuery] = useState('');
   const [workCounts, setWorkCounts] = useState<QueueCounts>({ pending: 0, approved: 0, rejected: 0 });
   const [loadingWorks, setLoadingWorks] = useState(true);
   const [workReviewData, setWorkReviewData] = useState<Record<string, { badgeIds?: string[], cpAwarded?: string, rejectReason?: string }>>({});
@@ -156,6 +199,10 @@ export default function WorksTab({
     mode: 'CLASSIC',
     isVN: false,
     isChallenge: false,
+    isDemonList: false,
+    isSlop: false,
+    isLdm: false,
+    ldmParentGdId: '',
     difficultyFace: 10,
     ratingType: 'NONE',
   });
@@ -176,6 +223,10 @@ export default function WorksTab({
       mode: item.mode || 'CLASSIC',
       isVN: Boolean(item.isVN),
       isChallenge: Boolean(item.isChallenge),
+      isDemonList: Boolean(item.isDemonList),
+      isSlop: Boolean(item.isSlop),
+      isLdm: Boolean(item.isLdm),
+      ldmParentGdId: item.ldmParentGdId != null ? String(item.ldmParentGdId) : '',
       difficultyFace: typeof item.difficultyFace === 'number' ? item.difficultyFace : 10,
       ratingType: item.ratingType || 'NONE',
     });
@@ -328,6 +379,7 @@ const handleReviewWork = async (workId: string, action: 'APPROVE' | 'REJECT') =>
           cpAwarded: data.cpAwarded || '0',
           rejectReason: (data.rejectReason || '').trim() || (action === 'REJECT' ? 'Không đạt quy chuẩn Creator' : ''),
           reviewerId: currentUser?.id,
+          tagColors: tagColorDrafts,
         }),
       });
       const resData = await res.json();
@@ -355,6 +407,7 @@ const handleReviewLevelSub = async (id: string, action: 'APPROVE' | 'REJECT') =>
           action,
           rejectReason: (rejectReason[id] || '').trim() || (action === 'REJECT' ? t('admin.default_reject') : ''),
           reviewerId: currentUser?.id,
+          tagColors: tagColorDrafts,
         }),
       });
       const data = await res.json();
@@ -399,14 +452,101 @@ const confirmWorkReviews = async () => {
     rejected: workCounts.rejected + levelSubCounts.rejected,
   };
 
+  const getEntryTagNames = (entryItem: any): string[] => {
+    const direct = Array.isArray(entryItem?.categoryTags) ? entryItem.categoryTags : [];
+    const linked = Array.isArray(entryItem?.linkedLevel?.tagAssignments)
+      ? entryItem.linkedLevel.tagAssignments.map((a: any) => a?.tag?.name).filter(Boolean)
+      : [];
+    return Array.from(new Set([...direct, ...linked]));
+  };
+
   const creatorQueue = [
     ...pendingWorks.map((item) => ({ kind: 'work' as const, at: item.submittedAt, item })),
     ...pendingLevelSubs.map((item) => ({ kind: 'sub' as const, at: item.submittedAt, item })),
-  ].sort((a, b) => {
-    const da = new Date(a.at || 0).getTime();
-    const db = new Date(b.at || 0).getTime();
-    return workSort === 'newest' ? db - da : da - db;
-  });
+  ]
+    .filter(({ item }) => {
+      if (workTagTypeFilter === 'SLOP' && !item.isSlop) return false;
+      if (workTagTypeFilter === 'LDM' && !item.isLdm) return false;
+      if (workTagTypeFilter === 'DEMON_LIST' && !item.isDemonList && !item.placement && !item.linkedLevel?.placement) return false;
+      if (workTagTypeFilter === 'VN' && !item.isVN && !item.linkedLevel?.isVN) return false;
+      if (workTagTypeFilter === 'NON_VN' && (item.isVN || item.linkedLevel?.isVN)) return false;
+      if (workTagTypeFilter === 'CHALLENGE' && !item.isChallenge && !item.linkedLevel?.isChallenge) return false;
+      if (workTagTypeFilter === 'CLASSIC' && (item.mode || item.linkedLevel?.mode) !== 'CLASSIC') return false;
+      if (workTagTypeFilter === 'PLATFORMER' && (item.mode || item.linkedLevel?.mode) !== 'PLATFORMER') return false;
+      if (workCategoryTagFilter.length > 0) {
+        const names = getEntryTagNames(item).map((n) => n.toLowerCase());
+        if (!workCategoryTagFilter.every((wanted) => names.includes(wanted.toLowerCase()))) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const da = new Date(a.at || 0).getTime();
+      const db = new Date(b.at || 0).getTime();
+      return workSort === 'newest' ? db - da : da - db;
+    });
+
+  const renderSubmissionTags = (item: any) => {
+    const tagNames = getEntryTagNames(item);
+    const hasVN = Boolean(item.isVN || item.linkedLevel?.isVN);
+    const hasChallenge = Boolean(item.isChallenge || item.linkedLevel?.isChallenge);
+    const hasDemonList = Boolean(item.isDemonList || (!hasChallenge && (item.placement || item.linkedLevel?.placement)));
+    const hasAny = Boolean(item.isSlop || item.isLdm || hasDemonList || hasVN || hasChallenge || tagNames.length > 0);
+    if (!hasAny) return null;
+
+    return (
+      <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] font-bold">
+        {item.isSlop && (
+          <span className="px-2 py-0.5 rounded font-black uppercase bg-[#0c0a09] text-red-500 border border-red-800">
+            SLOP
+          </span>
+        )}
+        {item.isLdm && (
+          <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-500 border border-sky-500/25">
+            LDM → Gốc #{item.ldmParentGdId || '?'}
+          </span>
+        )}
+        {hasDemonList && (
+          <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-500 border border-purple-500/25">
+            Demon List
+          </span>
+        )}
+        {hasVN && (
+          <span className="px-2 py-0.5 rounded bg-red-500/15 text-red-500 border border-red-500/25">
+            🇻🇳 VN
+          </span>
+        )}
+        {hasChallenge && (
+          <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/25">
+            Challenge
+          </span>
+        )}
+        {tagNames.map((tagName: string) => {
+          const existingTag = levelTagsCatalog.find((tg: any) => tg.name.toLowerCase() === tagName.toLowerCase());
+          const pickedColor = tagColorDrafts[tagName] || existingTag?.color || '#3b82f6';
+          return (
+            <span
+              key={tagName}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-black uppercase"
+              style={{ backgroundColor: '#0c0e14', borderColor: pickedColor, color: '#f8fafc' }}
+            >
+              {tagName}
+              {!existingTag && item.status === 'PENDING' && (
+                <input
+                  type="color"
+                  value={pickedColor}
+                  onChange={(e) => setTagColorDrafts((prev) => ({ ...prev, [tagName]: e.target.value }))}
+                  className="w-3.5 h-3.5 p-0 border-0 bg-transparent cursor-pointer"
+                  title="Chọn màu cho tag mới này"
+                />
+              )}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
 
   const creatorDecisionCount = decisionCount(workDecisions) + decisionCount(levelSubDecisions);
 
@@ -466,37 +606,212 @@ const confirmWorkReviews = async () => {
                 style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
               />
             </div>
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-              <select
-                value={workChallengeFilter}
-                onChange={(e) => {
-                  const val = e.target.value as any;
-                  setWorkChallengeFilter(val);
-                  fetchWorks(workFilter, 1, workQuery, workSort, val);
-                }}
-                className="px-2.5 py-2 rounded-xl border text-[11px] font-bold"
-                style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-              >
-                <option value="ALL">Tất cả Tag</option>
-                <option value="CHALLENGE">Có tag Challenge</option>
-                <option value="NON_CHALLENGE">Không có Challenge</option>
-              </select>
-
-              <select
-                value={workSort}
-                onChange={(e) => {
-                  const val = e.target.value as any;
-                  setWorkSort(val);
-                  fetchWorks(workFilter, workPage, workQuery, val, workChallengeFilter);
-                }}
-                className="px-2.5 py-2 rounded-xl border text-[11px] font-bold"
-                style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-              >
-                <option value="newest">Mới nhất</option>
-                <option value="oldest">Cũ nhất</option>
-              </select>
-            </div>
+            {(() => {
+              const activeCreatorFilters =
+                (workSort !== 'newest' ? 1 : 0) +
+                (workChallengeFilter !== 'ALL' ? 1 : 0) +
+                (workTagTypeFilter !== 'ALL' ? 1 : 0) +
+                workCategoryTagFilter.length;
+              return (
+                <button
+                  type="button"
+                  onClick={() => setIsCreatorFiltersOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all hover:opacity-90 cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: activeCreatorFilters > 0 ? 'var(--accent-bg)' : 'var(--bg-subtle)',
+                    borderColor: activeCreatorFilters > 0 ? 'var(--accent)' : 'var(--border-ui)',
+                    color: activeCreatorFilters > 0 ? 'var(--accent-text)' : 'var(--text-title)',
+                  }}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Filters</span>
+                  {activeCreatorFilters > 0 && (
+                    <span
+                      className="px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none"
+                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                    >
+                      {activeCreatorFilters}
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
           </div>
+
+          {isCreatorFiltersOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in"
+              onClick={() => setIsCreatorFiltersOpen(false)}
+            >
+              <div
+                className="ui-card w-full max-w-md p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsCreatorFiltersOpen(false)}
+                  className="absolute top-4 right-4 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <h2 className="text-lg font-black ui-title">Filters</h2>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold uppercase ui-dim">Sắp xếp</label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { id: 'newest', label: 'Mới nhất' },
+                        { id: 'oldest', label: 'Cũ nhất' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            const val = opt.id as 'newest' | 'oldest';
+                            setWorkSort(val);
+                            fetchWorks(workFilter, workPage, workQuery, val, workChallengeFilter);
+                          }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                          style={
+                            workSort === opt.id
+                              ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                              : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                          }
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold uppercase ui-dim">Loại Challenge</label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { id: 'ALL', label: 'Tất cả' },
+                        { id: 'CHALLENGE', label: 'Có tag Challenge' },
+                        { id: 'NON_CHALLENGE', label: 'Không có Challenge' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            const val = opt.id as 'ALL' | 'CHALLENGE' | 'NON_CHALLENGE';
+                            setWorkChallengeFilter(val);
+                            fetchWorks(workFilter, 1, workQuery, workSort, val);
+                          }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                          style={
+                            workChallengeFilter === opt.id
+                              ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                              : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                          }
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold uppercase ui-dim">Tag</label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { id: 'ALL', label: 'Tất cả' },
+                        { id: 'SLOP', label: 'SLOP' },
+                        { id: 'LDM', label: 'LDM' },
+                        { id: 'DEMON_LIST', label: 'Demon List' },
+                        { id: 'VN', label: '🇻🇳 VN' },
+                        { id: 'NON_VN', label: 'Không có VN' },
+                        { id: 'CHALLENGE', label: 'Challenge' },
+                        { id: 'CLASSIC', label: 'Classic' },
+                        { id: 'PLATFORMER', label: 'Platformer' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setWorkTagTypeFilter(opt.id as any)}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                          style={
+                            workTagTypeFilter === opt.id
+                              ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                              : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                          }
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {levelTagsCatalog.length > 0 && (
+                    <div className="space-y-2">
+                      <label className="text-[11px] font-bold uppercase ui-dim">Category Tags</label>
+                      <input
+                        type="text"
+                        placeholder="Tìm category tag..."
+                        value={creatorTagQuery}
+                        onChange={(e) => setCreatorTagQuery(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl text-xs border focus:outline-none"
+                        style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                      />
+                      <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pt-1">
+                        {levelTagsCatalog
+                          .filter((tg: any) => !creatorTagQuery.trim() || tg.name.toLowerCase().includes(creatorTagQuery.trim().toLowerCase()))
+                          .map((tg: any) => {
+                            const selected = workCategoryTagFilter.includes(tg.name);
+                            return (
+                              <button
+                                key={tg.id || tg.name}
+                                type="button"
+                                onClick={() =>
+                                  setWorkCategoryTagFilter((prev) =>
+                                    prev.includes(tg.name) ? prev.filter((x) => x !== tg.name) : [...prev, tg.name]
+                                  )
+                                }
+                                className="px-2 py-1 rounded text-[10px] font-black uppercase border cursor-pointer transition-all"
+                                style={{
+                                  backgroundColor: selected ? tg.color : '#0c0e14',
+                                  borderColor: tg.color || 'var(--border-ui)',
+                                  color: selected ? '#0b0c10' : '#f8fafc',
+                                }}
+                              >
+                                {tg.name}
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkSort('newest');
+                      setWorkChallengeFilter('ALL');
+                      setWorkTagTypeFilter('ALL');
+                      setWorkCategoryTagFilter([]);
+                      fetchWorks(workFilter, 1, workQuery, 'newest', 'ALL');
+                    }}
+                    className="text-xs font-bold ui-dim hover:opacity-100 cursor-pointer"
+                  >
+                    Đặt lại mặc định
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreatorFiltersOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                  >
+                    Áp dụng
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {loadingWorks || loadingLevelSubs ? (
             <div className="p-8 text-center ui-dim text-xs">{t('admin.loading')}</div>
@@ -557,6 +872,7 @@ const confirmWorkReviews = async () => {
                             }}
                           />
                         </div>
+                        {renderSubmissionTags(work)}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
@@ -731,6 +1047,7 @@ const confirmWorkReviews = async () => {
                             }}
                           />
                         </div>
+                        {renderSubmissionTags(sub)}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
@@ -800,6 +1117,71 @@ const confirmWorkReviews = async () => {
                 }}
                 t={t}
               />
+            </div>
+          )}
+
+          {tagSuggestions.length > 0 && (
+            <div className="space-y-2.5 pt-4 border-t" style={{ borderColor: 'var(--border-ui)' }}>
+              <div className="text-xs font-black ui-title uppercase tracking-wide">
+                Gợi ý Category Tag chờ duyệt ({tagSuggestions.length})
+              </div>
+              <div className="space-y-2">
+                {tagSuggestions.map((sug: any) => (
+                  <div key={sug.id} className="ui-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="text-xs font-bold ui-title">
+                        <Link href={`/levels/${sug.level?.gdLevelId}`} className="hover:underline" style={{ color: 'var(--accent)' }}>
+                          {sug.level?.name || `Level ${sug.level?.gdLevelId}`}
+                        </Link>
+                        <span className="ui-dim font-normal"> · gợi ý bởi </span>
+                        <span>{sug.user?.gdUsername || sug.user?.username}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(sug.tagNames || []).map((tagName: string) => {
+                          const existingTag = levelTagsCatalog.find((t: any) => t.name.toLowerCase() === tagName.toLowerCase());
+                          const pickedColor = tagColorDrafts[tagName] || existingTag?.color || '#3b82f6';
+                          return (
+                            <span
+                              key={tagName}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-black uppercase"
+                              style={{ backgroundColor: '#0c0e14', borderColor: pickedColor, color: '#f8fafc' }}
+                            >
+                              {tagName}
+                              {!existingTag && (
+                                <input
+                                  type="color"
+                                  value={pickedColor}
+                                  onChange={(e) => setTagColorDrafts((prev) => ({ ...prev, [tagName]: e.target.value }))}
+                                  className="w-3.5 h-3.5 p-0 border-0 bg-transparent cursor-pointer"
+                                  title="Chọn màu cho tag mới"
+                                />
+                              )}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={actionLoading === sug.id}
+                        onClick={() => handleReviewTagSuggestion(sug.id, 'APPROVE')}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer disabled:opacity-50"
+                      >
+                        Duyệt
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionLoading === sug.id}
+                        onClick={() => handleReviewTagSuggestion(sug.id, 'REJECT')}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white hover:bg-red-500 cursor-pointer disabled:opacity-50"
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
           <BadgePickerModal

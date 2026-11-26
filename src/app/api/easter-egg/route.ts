@@ -28,6 +28,7 @@ function isEasterEggTester(user?: { role?: string | null; username?: string | nu
 const WHEEL_VALUES = [-1, -2, 0, 1, 2, 3] as const;
 const MAX_NATURAL_SPINS = 3;
 const MAX_DAILY_EXCHANGE = 3;
+const EASTER_EGG_TARGET_POINTS = 20;
 
 function getVnNowParts(nowMs: number = Date.now()) {
   const vnMs = nowMs + 7 * 3600_000;
@@ -141,7 +142,7 @@ export async function GET() {
     const tester = owner || isEasterEggTester(state);
 
     let eggCode = state.easterEggCode;
-    if (!eggCode && (state.easterEggCompleted || state.easterEggPoints >= 100)) {
+    if (!eggCode && (state.easterEggCompleted || state.easterEggPoints >= EASTER_EGG_TARGET_POINTS)) {
       const codeRecord = await prisma.redeemCode.findFirst({
         where: { createdById: state.id, rewardType: 'GLITCH_THEME' },
         orderBy: { createdAt: 'desc' },
@@ -152,7 +153,7 @@ export async function GET() {
       }
     }
 
-    if (eggCode || state.easterEggCompleted || state.easterEggPoints >= 100) {
+    if (eggCode || state.easterEggCompleted || state.easterEggPoints >= EASTER_EGG_TARGET_POINTS) {
       return NextResponse.json({
         completed: true,
         code: eggCode || null,
@@ -224,7 +225,7 @@ export async function POST(req: Request) {
     }
 
     let eggCode = state.easterEggCode;
-    if (!eggCode && (state.easterEggCompleted || state.easterEggPoints >= 100)) {
+    if (!eggCode && (state.easterEggCompleted || state.easterEggPoints >= EASTER_EGG_TARGET_POINTS)) {
       const codeRecord = await prisma.redeemCode.findFirst({
         where: { createdById: state.id, rewardType: 'GLITCH_THEME' },
         orderBy: { createdAt: 'desc' },
@@ -235,7 +236,7 @@ export async function POST(req: Request) {
       }
     }
 
-    if (eggCode || state.easterEggCompleted || state.easterEggPoints >= 100) {
+    if (eggCode || state.easterEggCompleted || state.easterEggPoints >= EASTER_EGG_TARGET_POINTS) {
       return NextResponse.json({ completed: true, code: eggCode }, { status: 403 });
     }
 
@@ -245,10 +246,12 @@ export async function POST(req: Request) {
       }
 
       const sliceIndex = crypto.randomInt(0, WHEEL_VALUES.length);
-      const delta = force100 ? 100 : WHEEL_VALUES[sliceIndex];
-      const nextPoints = force100 ? 100 : Math.max(0, Math.min(100, state.easterEggPoints + delta));
+      const delta = force100 ? EASTER_EGG_TARGET_POINTS : WHEEL_VALUES[sliceIndex];
+      const nextPoints = force100
+        ? EASTER_EGG_TARGET_POINTS
+        : Math.max(0, Math.min(EASTER_EGG_TARGET_POINTS, state.easterEggPoints + delta));
       const nextSpins = tester ? 9999 : state.easterEggSpins - 1;
-      const reached100 = nextPoints >= 100;
+      const reached100 = nextPoints >= EASTER_EGG_TARGET_POINTS;
 
       let generatedCode: string | null = null;
 
@@ -264,7 +267,7 @@ export async function POST(req: Request) {
               easterEggSpins: { decrement: 1 },
               easterEggPoints: nextPoints,
               easterEggLastSlot: state.slotIndex,
-              ...(reached100 ? { easterEggCompleted: true, easterEggPoints: 100 } : {}),
+              ...(reached100 ? { easterEggCompleted: true, easterEggPoints: EASTER_EGG_TARGET_POINTS } : {}),
             },
           });
 
@@ -278,7 +281,7 @@ export async function POST(req: Request) {
               easterEggSpins: 9999,
               easterEggPoints: nextPoints,
               easterEggLastSlot: state.slotIndex,
-              ...(reached100 ? { easterEggCompleted: true, easterEggPoints: 100 } : {}),
+              ...(reached100 ? { easterEggCompleted: true, easterEggPoints: EASTER_EGG_TARGET_POINTS } : {}),
             },
           });
         }
@@ -303,7 +306,7 @@ export async function POST(req: Request) {
             data: {
               easterEggCode: generatedCode,
               easterEggCompleted: true,
-              easterEggPoints: 100,
+              easterEggPoints: EASTER_EGG_TARGET_POINTS,
             },
           });
 

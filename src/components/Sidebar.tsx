@@ -49,6 +49,7 @@ export const Sidebar = () => {
   const { theme, resolvedMode, setMode } = useTheme();
   const isDark = resolvedMode === 'dark';
   const isLavender = theme === 'lavender';
+  const isTactileBtn = isLavender || theme === 'sky' || theme === 'sakura';
   const { language, setLanguage, t } = useLanguage();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -116,7 +117,7 @@ export const Sidebar = () => {
     const hasEggCode = Boolean(
       currentUser?.easterEggCode ||
       currentUser?.easterEggCompleted ||
-      (currentUser?.easterEggPoints ?? 0) >= 100
+      (currentUser?.easterEggPoints ?? 0) >= 20
     );
 
     // Sau khi server gửi mã rồi (kể cả chưa đổi): khi nhấn 5 lần thì báo mã đổi thưởng và loop ở đó
@@ -395,7 +396,7 @@ export const Sidebar = () => {
         <Link
           href="/"
           onClick={handleLogoClick}
-          className={`flex items-center gap-2 px-2 py-1 rounded-xl select-none transition-all cursor-pointer ${isLavender ? 'tsumiki-btn' : 'active:scale-95'}`}
+          className={`flex items-center gap-2 px-2 py-1 rounded-xl select-none transition-all cursor-pointer ${isTactileBtn ? 'tsumiki-btn' : 'active:scale-95'}`}
         >
           <BrandMark size={28} className="rounded-lg" />
           <span className="font-black text-sm tracking-tight ui-title">
@@ -425,7 +426,8 @@ export const Sidebar = () => {
 
       {/* Sidebar (Desktop Fixed & Mobile Slide-in Drawer) */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 flex flex-col justify-between p-4 overflow-y-auto overflow-x-hidden border-r backdrop-blur-xl transition-transform duration-200 ease-in-out md:translate-x-0 ${
+        data-custom-bg={((typeof window !== 'undefined' ? (window as any).__profileOverride?.backgroundUrl : undefined) ?? currentUser?.profileConfig?.backgroundUrl) ? 'true' : undefined}
+        className={`gdvn-themed-sidebar fixed top-0 bottom-0 left-0 z-50 w-64 flex flex-col justify-between p-4 overflow-y-auto overflow-x-hidden border-r backdrop-blur-xl transition-transform duration-200 ease-in-out md:translate-x-0 ${
           isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'
         }`}
         style={{
@@ -439,7 +441,7 @@ export const Sidebar = () => {
             <Link
               href="/"
               onClick={handleLogoClick}
-              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl select-none transition-all cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800 ${isLavender ? 'tsumiki-btn' : 'active:scale-95'}`}
+              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl select-none transition-all cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800 ${isTactileBtn ? 'tsumiki-btn' : 'active:scale-95'}`}
             >
               <BrandMark size={36} />
               <div>
@@ -521,6 +523,9 @@ export const Sidebar = () => {
                 if (isActive) {
                   if (isLavender) {
                     return `${base} tsumiki-btn shadow-sm !text-indigo-950 dark:!text-white`;
+                  }
+                  if (isTactileBtn) {
+                    return `${base} tsumiki-btn shadow-sm font-bold`;
                   }
                   return `${base} bg-[var(--accent-bg)] text-[var(--accent-text)] font-bold`;
                 }
@@ -689,6 +694,8 @@ export const Sidebar = () => {
                         isMyClanActive
                           ? isLavender
                             ? 'tsumiki-btn shadow-sm !text-indigo-950 dark:!text-white'
+                            : isTactileBtn
+                            ? 'tsumiki-btn shadow-sm font-bold'
                             : 'bg-[var(--accent-bg)] text-[var(--accent-text)] font-bold shadow-xs'
                           : 'shadow-xs hover:opacity-90'
                       }`}
@@ -745,11 +752,11 @@ export const Sidebar = () => {
               onClick={() => setMode(isDark ? 'light' : 'dark')}
               aria-label={isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
               title={isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
-              className={`h-9 flex-1 min-w-0 rounded-xl border text-[11px] font-bold cursor-pointer hover:opacity-90 flex items-center justify-center transition-all ${isLavender ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              className={`h-9 flex-1 min-w-0 rounded-xl border text-[11px] font-bold cursor-pointer hover:opacity-90 flex items-center justify-center transition-all ${isTactileBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
               style={{
-                backgroundColor: 'var(--bg-subtle)',
-                borderColor: isLavender ? undefined : 'var(--border-ui)',
-                color: isLavender ? undefined : 'var(--text-title)',
+                backgroundColor: isTactileBtn ? undefined : 'var(--bg-subtle)',
+                borderColor: isTactileBtn ? undefined : 'var(--border-ui)',
+                color: isTactileBtn ? undefined : 'var(--text-title)',
               }}
             >
               {isDark ? (
@@ -764,11 +771,11 @@ export const Sidebar = () => {
               type="button"
               onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
               aria-label={t('sidebar.language')}
-              className={`h-9 flex-1 min-w-0 rounded-xl border text-[11px] font-bold font-sans leading-none cursor-pointer focus:outline-none flex items-center justify-center appearance-none p-0 ${isLavender ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              className={`h-9 flex-1 min-w-0 rounded-xl border text-[11px] font-bold font-sans leading-none cursor-pointer focus:outline-none flex items-center justify-center appearance-none p-0 ${isTactileBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
               style={{
-                backgroundColor: 'var(--bg-subtle)',
-                borderColor: isLavender ? undefined : "var(--border-ui)",
-                color: isLavender ? undefined : "var(--text-title)",
+                backgroundColor: isTactileBtn ? undefined : 'var(--bg-subtle)',
+                borderColor: isTactileBtn ? undefined : "var(--border-ui)",
+                color: isTactileBtn ? undefined : "var(--text-title)",
                 WebkitAppearance: 'none',
               }}
             >
@@ -779,8 +786,8 @@ export const Sidebar = () => {
                 <button
                   type="button"
                   onClick={() => setIsInboxOpen(true)}
-                  className={`w-full h-9 rounded-xl border relative cursor-pointer hover:opacity-90 flex items-center justify-center ${isLavender ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: isLavender ? undefined : "var(--border-ui)", color: isLavender ? undefined : "var(--text-title)" }}
+                  className={`w-full h-9 rounded-xl border relative cursor-pointer hover:opacity-90 flex items-center justify-center ${isTactileBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+                  style={{ backgroundColor: isTactileBtn ? undefined : 'var(--bg-subtle)', borderColor: isTactileBtn ? undefined : "var(--border-ui)", color: isTactileBtn ? undefined : "var(--text-title)" }}
                   title="Inbox"
                 >
                   <Mail className="w-4 h-4" />
@@ -843,7 +850,7 @@ export const Sidebar = () => {
                 <Link
                   href="/settings"
                   title="Cài đặt cá nhân"
-                  className={`p-2 rounded-xl text-slate-400 hover:text-sky-500 hover:bg-sky-50 dark:hover:bg-sky-950/30 transition-colors cursor-pointer ${isLavender ? 'tsumiki-btn' : ''}`}
+                  className={`p-2 rounded-xl text-slate-400 hover:text-sky-500 hover:bg-sky-50 dark:hover:bg-sky-950/30 transition-colors cursor-pointer ${isTactileBtn ? 'tsumiki-btn' : ''}`}
                 >
                   <Settings className="w-4 h-4" />
                 </Link>
@@ -852,7 +859,7 @@ export const Sidebar = () => {
           ) : (
             <Link
               href="/login"
-              className={`px-4 py-2 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isLavender ? 'tsumiki-btn' : ''}`}
+              className={`px-4 py-2 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isTactileBtn ? 'tsumiki-btn' : ''}`}
               style={{ backgroundColor: "var(--accent)" }}
             >
               <UserIcon className="w-3.5 h-3.5" />

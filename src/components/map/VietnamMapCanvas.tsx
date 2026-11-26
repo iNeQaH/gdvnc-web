@@ -69,7 +69,8 @@ function rgbaStr(c: RGB, alpha: number): string {
 
 function getUserThemeColor(player: any): string {
   if (!player) return '#38bdf8';
-  if (player.profileTheme === 'sakura') return '#ec4899';
+  if (player.profileTheme === 'sakura') return '#b45309';
+  if (player.profileTheme === 'christmas') return '#2563eb';
   if (player.profileTheme === 'lavender') return '#a855f7';
   if (player.profileTheme === 'mint') return '#10b981';
   if (player.profileTheme === 'peach') return '#f43f5e';
@@ -1240,6 +1241,8 @@ function VietnamMapCanvasComponent({
           showName = true;
         }
 
+        const focusedProvId = selectedProvinceId || hoveredProvinceIdRef.current;
+
         if (maxPlayersPerProvince > 0) {
           for (const province of VIETNAM_PROVINCES_GEO) {
             // Frustum cull distant provinces
@@ -1250,7 +1253,9 @@ function VietnamMapCanvasComponent({
             const pData = mapData?.provinces[province.id];
             if (!pData || !pData.players || pData.players.length === 0) continue;
 
-            const playersCount = Math.min(pData.players.length, maxPlayersPerProvince);
+            // Chỉ tỉnh đang được chỉ định/chọn mới hiện đầy đủ dần khi zoom to; các tỉnh xung quanh tối đa 3 người chơi
+            const effectiveMax = province.id === focusedProvId ? maxPlayersPerProvince : Math.min(maxPlayersPerProvince, 3);
+            const playersCount = Math.min(pData.players.length, effectiveMax);
             for (let i = 0; i < playersCount; i++) {
               const player = pData.players[i];
               const isMe =
@@ -1544,6 +1549,9 @@ function VietnamMapCanvasComponent({
         } else if (cam.zoom < 4.2) {
           max2DPlayers = 3;
           show2DName = true;
+        } else if (cam.zoom < 5.6) {
+          max2DPlayers = 6;
+          show2DName = true;
         } else {
           max2DPlayers = 999;
           show2DName = true;
@@ -1578,6 +1586,8 @@ function VietnamMapCanvasComponent({
 
         const badges2D: Badge2DItem[] = [];
 
+        const focusedProvId2D = selectedProvinceId || hoveredProvinceIdRef.current;
+
         for (const province of VIETNAM_PROVINCES_GEO) {
           if (!isBoxVisible(province.bounds[0], province.bounds[1], province.bounds[2], province.bounds[3])) {
             continue;
@@ -1586,7 +1596,9 @@ function VietnamMapCanvasComponent({
           const pData = mapData?.provinces[province.id];
           if (!pData || !pData.players || pData.players.length === 0) continue;
 
-          const playersCount = Math.min(pData.players.length, max2DPlayers);
+          // Chỉ tỉnh chỉ định hiện dần đầy đủ khi zoom to; các tỉnh xung quanh tối đa 3 người chơi
+          const effectiveMax2D = province.id === focusedProvId2D ? max2DPlayers : Math.min(max2DPlayers, 3);
+          const playersCount = Math.min(pData.players.length, effectiveMax2D);
           for (let i = 0; i < playersCount; i++) {
             const player = pData.players[i];
             const isMe = !!(

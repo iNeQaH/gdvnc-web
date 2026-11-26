@@ -88,7 +88,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [resolvedMode, setResolvedMode] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('gdvnc_theme') as ThemeType;
+    const rawTheme = localStorage.getItem('gdvnc_theme') as string | null;
+    const savedTheme = (rawTheme === 'christmas' ? 'sky' : rawTheme) as ThemeType;
+    if (rawTheme === 'christmas') localStorage.setItem('gdvnc_theme', 'sky');
     const nextTheme = THEMES.includes(savedTheme) ? savedTheme : 'sky';
     const savedMode = localStorage.getItem('gdvnc_mode') as ModeType;
     const nextMode = MODES.includes(savedMode) ? savedMode : 'system';

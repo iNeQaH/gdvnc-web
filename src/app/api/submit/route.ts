@@ -10,6 +10,7 @@ import { storeDataUrlAsImage } from '@/lib/workImages';
 import { isAllowedImageRef } from '@/lib/uploadthing';
 import { getOrCreateStubLevel } from '@/lib/upsertLevel';
 import { normalizeMinPercent } from '@/lib/ScoringEngine';
+import { normalizeTagList } from '@/lib/levelTagsCatalog';
 import {
   parseSubmitFps,
   parseSubmitGdLevelId,
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, username: true, gdUsername: true, role: true, supporterUntil: true },
+      select: { id: true, username: true, gdUsername: true, role: true, supporterUntil: true, gdVerified: true },
     });
     if (!user) return NextResponse.json({ error: 'Không tìm thấy tài khoản người dùng.' }, { status: 404 });
 
@@ -110,11 +111,10 @@ export async function POST(req: Request) {
 
       return NextResponse.json({ success: true, record });
     } else if (type === 'CREATOR') {
-      const isSupporter = Boolean(user.supporterUntil && new Date(user.supporterUntil) > new Date());
       const isStaff = user.role === 'ADMIN' || user.role === 'MODERATOR';
-      if (!isSupporter && !isStaff) {
+      if (!user.gdVerified && !isStaff) {
         return NextResponse.json(
-          { error: 'Tính năng nộp level / tác phẩm Creator chỉ dành cho Supporter và Ban Quản Trị.' },
+          { error: 'Vui lòng xác minh tài khoản Geometry Dash trước khi submit level.' },
           { status: 403 }
         );
       }
@@ -172,6 +172,11 @@ export async function POST(req: Request) {
           mode: data.mode === 'PLATFORMER' ? 'PLATFORMER' : 'CLASSIC',
           isVN: !!data.isVN,
           isChallenge: !!data.isChallenge,
+          isDemonList: !!data.isDemonList,
+          isSlop: data.isSlop !== undefined ? !!data.isSlop : (!data.isVN && !data.isChallenge && !data.isDemonList && !data.isLdm),
+          isLdm: !!data.isLdm,
+          ldmParentGdId: data.ldmParentGdId ? parseInt(String(data.ldmParentGdId), 10) || null : null,
+          categoryTags: normalizeTagList(data.categoryTags),
           difficultyFace: data.difficultyFace !== undefined ? parseInt(String(data.difficultyFace), 10) : 10,
           ratingType: clipText(data.ratingType, 20) || 'NONE',
           status: RecordStatus.PENDING,
@@ -181,15 +186,14 @@ export async function POST(req: Request) {
 
       return NextResponse.json({ success: true, work });
     } else if (type === 'LEVEL') {
-      const isSupporter = Boolean(user.supporterUntil && new Date(user.supporterUntil) > new Date());
       const isStaff = user.role === 'ADMIN' || user.role === 'MODERATOR';
-      if (!isSupporter && !isStaff) {
+      if (!user.gdVerified && !isStaff) {
         return NextResponse.json(
-          { error: 'Tính năng nộp level / tác phẩm Creator chỉ dành cho Supporter và Ban Quản Trị.' },
+          { error: 'Vui lòng xác minh tài khoản Geometry Dash trước khi submit level.' },
           { status: 403 }
         );
       }
-      const { gdLevelId, videoUrl, minPercent, placement, vnPlacement, mode, isVN, isChallenge, difficultyFace, ratingType } = data;
+      const { gdLevelId, videoUrl, minPercent, placement, vnPlacement, mode, isVN, isChallenge, isDemonList, isSlop, isLdm, ldmParentGdId, categoryTags, difficultyFace, ratingType } = data;
       const parsedLevelGdId = parseSubmitGdLevelId(gdLevelId);
       if (!parsedLevelGdId) {
         return NextResponse.json({ error: 'Vui lòng điền Level ID hợp lệ.' }, { status: 400 });
@@ -206,6 +210,11 @@ export async function POST(req: Request) {
           mode: mode || 'CLASSIC',
           isVN: !!isVN,
           isChallenge: !!isChallenge,
+          isDemonList: !!isDemonList,
+          isSlop: isSlop !== undefined ? !!isSlop : (!isVN && !isChallenge && !isDemonList && !isLdm),
+          isLdm: !!isLdm,
+          ldmParentGdId: ldmParentGdId ? parseInt(String(ldmParentGdId), 10) || null : null,
+          categoryTags: normalizeTagList(categoryTags),
           difficultyFace: difficultyFace !== undefined ? parseInt(String(difficultyFace), 10) : 10,
           ratingType: ratingType || 'NONE',
           status: RecordStatus.PENDING,

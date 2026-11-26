@@ -50,9 +50,9 @@ function SubmitForm() {
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const isAdmin = currentUser?.role === 'ADMIN';
-  const isSupporter = Boolean(currentUser?.supporterUntil && new Date(currentUser.supporterUntil) > new Date());
   const isStaff = currentUser?.role === 'ADMIN' || currentUser?.role === 'MODERATOR';
-  const canSubmitCreator = isSupporter || isStaff;
+  const isVerifiedGd = Boolean(currentUser?.gdVerified);
+  const canSubmitCreator = isVerifiedGd || isStaff;
 
   const currentSubmitNoteHtml = tab === 'CREATOR' ? creatorNoteHtml : playerNoteHtml;
 
@@ -370,20 +370,20 @@ function SubmitForm() {
               <Lock className="w-7 h-7" />
             </div>
             <div className="space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-base font-bold ui-title">Tính năng dành cho Supporter & BQT</h2>
+              <h2 className="text-base font-bold ui-title">Cần xác minh tài khoản Geometry Dash</h2>
               <p className="text-xs ui-dim leading-relaxed">
-                Nộp đánh giá level hiện chỉ mở cho Supporter và Ban Quản Trị nhằm đảm bảo chất lượng kiểm duyệt. Nâng cấp Supporter để mở khoá tính năng này cùng nhiều đặc quyền khác!
+                Tính năng Submit Level mở cho toàn bộ thành viên đã đăng ký và xác minh tài khoản Geometry Dash. Vui lòng liên kết và xác minh GD username của bạn trong Cài đặt.
               </p>
             </div>
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => router.push('/support')}
+                onClick={() => router.push('/settings')}
                 className="px-5 py-2.5 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] inline-flex items-center gap-2 cursor-pointer transition-transform hover:scale-105 shadow-md"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <Sparkles className="w-4 h-4" />
-                Nâng cấp Supporter
+                Đi tới Xác minh tài khoản
               </button>
             </div>
           </div>
@@ -434,10 +434,15 @@ function SubmitForm() {
                 />
                 {fetchError && <p className="text-[10px] text-red-500 pt-1">{fetchError}</p>}
                 {fetchedLevel?.variantOf?.parentLevel && (
-                  <p className="text-[11px] font-semibold text-emerald-500 pt-1">
-                    Đã liên kết ({fetchedLevel.variantOf.label || 'LDM'}) → tính điểm & top vào level gốc{' '}
-                    <span className="font-bold underline">{fetchedLevel.variantOf.parentLevel.name}</span> (ID {fetchedLevel.variantOf.parentLevel.gdLevelId}).
-                  </p>
+                  <div className="flex items-center gap-2 pt-1 flex-wrap">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-sky-500/15 text-sky-500 border border-sky-500/25 shrink-0">
+                      LDM
+                    </span>
+                    <p className="text-[11px] font-semibold text-emerald-500">
+                      Tự động lấy thông tin & nộp kỷ lục cho level gốc{' '}
+                      <span className="font-bold underline">{fetchedLevel.variantOf.parentLevel.name}</span> (ID {fetchedLevel.variantOf.parentLevel.gdLevelId}).
+                    </p>
+                  </div>
                 )}
               </div>
 

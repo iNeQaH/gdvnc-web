@@ -8,9 +8,9 @@ export interface ThemeInfo {
 }
 
 export const THEMES: ThemeInfo[] = [
-  { id: 'sky', name: 'Sky', nameVi: 'Bầu trời' },
-  { id: 'sakura', name: 'Sakura', nameVi: 'Hoa anh đào' },
-  { id: 'mono', name: 'Mono', nameVi: 'Đơn sắc' },
+  { id: 'sky', name: 'Christmas', nameVi: 'Giáng sinh' },
+  { id: 'sakura', name: 'Cozy', nameVi: 'Ấm cúng' },
+  { id: 'mono', name: 'Mono', nameVi: 'Mono' },
   {
     id: 'mint',
     name: 'RGB',
@@ -62,7 +62,7 @@ export function isThemeUnlocked(themeId: string, user: any): boolean {
       user?.hasGlitchTheme ||
       user?.easterEggCompleted ||
       user?.easterEggCode ||
-      (user?.easterEggPoints ?? 0) >= 100
+      (user?.easterEggPoints ?? 0) >= 20
     );
   }
 

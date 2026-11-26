@@ -6,6 +6,8 @@ import {
   Search, 
   RefreshCw, 
   Heart,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageContext';
 import { useToast } from '@/components/GlobalToast';
@@ -142,7 +144,8 @@ export default function RecordsTab({
   const [recordSort, setRecordSort] = useState<'newest' | 'oldest'>('newest');
   const [recordRole, setRecordRole] = useState('ALL');
   const [recordSource, setRecordSource] = useState<'ALL' | 'REVIEWED' | 'IMPORTED'>('ALL');
-  const [recordTag, setRecordTag] = useState<'ALL' | 'VN' | 'NON_VN'>('ALL');
+  const [recordTag, setRecordTag] = useState<'ALL' | 'SLOP' | 'LDM' | 'DEMON_LIST' | 'VN' | 'NON_VN' | 'CHALLENGE' | 'CLASSIC' | 'PLATFORMER'>('ALL');
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [recordCounts, setRecordCounts] = useState<QueueCounts>({ pending: 0, approved: 0, rejected: 0 });
   const [loadingRecords, setLoadingRecords] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -272,52 +275,190 @@ export default function RecordsTab({
             style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
           />
         </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={recordSort}
-            onChange={(e) => setRecordSort(e.target.value as any)}
-            className="px-2.5 py-2 rounded-xl border text-[11px] font-bold"
-            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-          >
-            <option value="newest">Mới nhất</option>
-            <option value="oldest">Cũ nhất</option>
-          </select>
-          <select
-            value={recordRole}
-            onChange={(e) => setRecordRole(e.target.value)}
-            className="px-2.5 py-2 rounded-xl border text-[11px] font-bold"
-            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-          >
-            <option value="ALL">{t('admin.filter_all')}</option>
-            <option value="ADMIN">Admin</option>
-            <option value="MODERATOR">Moderator</option>
-            <option value="SUPPORTER">Supporter</option>
-            <option value="USER">{t('admin.filter_user')}</option>
-          </select>
-          <select
-            value={recordSource}
-            onChange={(e) => setRecordSource(e.target.value as any)}
-            className="px-2.5 py-2 rounded-xl border text-[11px] font-bold"
-            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-            title="Lọc nguồn duyệt"
-          >
-            <option value="ALL">Tất cả nguồn</option>
-            <option value="REVIEWED">Có người duyệt (Lọc bỏ import)</option>
-            <option value="IMPORTED">Record import / Không người duyệt</option>
-          </select>
-          <select
-            value={recordTag}
-            onChange={(e) => setRecordTag(e.target.value as any)}
-            className="px-2.5 py-2 rounded-xl border text-[11px] font-bold"
-            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-            title="Lọc theo tag"
-          >
-            <option value="ALL">Tất cả tag</option>
-            <option value="VN">🇻🇳 Có tag VN</option>
-            <option value="NON_VN">Không có tag VN</option>
-          </select>
-        </div>
+        {(() => {
+          const activeFilterCount =
+            (recordSort !== 'newest' ? 1 : 0) +
+            (recordRole !== 'ALL' ? 1 : 0) +
+            (recordSource !== 'ALL' ? 1 : 0) +
+            (recordTag !== 'ALL' ? 1 : 0);
+          return (
+            <button
+              type="button"
+              onClick={() => setIsFiltersOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all hover:opacity-90 cursor-pointer shrink-0"
+              style={{
+                backgroundColor: activeFilterCount > 0 ? 'var(--accent-bg)' : 'var(--bg-subtle)',
+                borderColor: activeFilterCount > 0 ? 'var(--accent)' : 'var(--border-ui)',
+                color: activeFilterCount > 0 ? 'var(--accent-text)' : 'var(--text-title)',
+              }}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                >
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          );
+        })()}
       </div>
+
+      {isFiltersOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setIsFiltersOpen(false)}
+        >
+          <div
+            className="ui-card w-full max-w-md p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setIsFiltersOpen(false)}
+              className="absolute top-4 right-4 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-black ui-title">Filters</h2>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase ui-dim">Sắp xếp</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'newest', label: 'Mới nhất' },
+                    { id: 'oldest', label: 'Cũ nhất' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setRecordSort(opt.id as 'newest' | 'oldest')}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                      style={
+                        recordSort === opt.id
+                          ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                          : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                      }
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase ui-dim">Vai trò</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'ALL', label: t('admin.filter_all') },
+                    { id: 'ADMIN', label: 'Admin' },
+                    { id: 'MODERATOR', label: 'Moderator' },
+                    { id: 'SUPPORTER', label: 'Supporter' },
+                    { id: 'USER', label: t('admin.filter_user') },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setRecordRole(opt.id)}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                      style={
+                        recordRole === opt.id
+                          ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                          : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                      }
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase ui-dim">Nguồn duyệt</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'ALL', label: 'Tất cả nguồn' },
+                    { id: 'REVIEWED', label: 'Có người duyệt' },
+                    { id: 'IMPORTED', label: 'Record import' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setRecordSource(opt.id as 'ALL' | 'REVIEWED' | 'IMPORTED')}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                      style={
+                        recordSource === opt.id
+                          ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                          : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                      }
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase ui-dim">Tag</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'ALL', label: 'Tất cả' },
+                    { id: 'SLOP', label: 'SLOP' },
+                    { id: 'LDM', label: 'LDM' },
+                    { id: 'DEMON_LIST', label: 'Demon List' },
+                    { id: 'VN', label: '🇻🇳 VN' },
+                    { id: 'NON_VN', label: 'Không có VN' },
+                    { id: 'CHALLENGE', label: 'Challenge' },
+                    { id: 'CLASSIC', label: 'Classic' },
+                    { id: 'PLATFORMER', label: 'Platformer' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setRecordTag(opt.id as any)}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                      style={
+                        recordTag === opt.id
+                          ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                          : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                      }
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecordSort('newest');
+                  setRecordRole('ALL');
+                  setRecordSource('ALL');
+                  setRecordTag('ALL');
+                }}
+                className="text-xs font-bold ui-dim hover:opacity-100 cursor-pointer"
+              >
+                Đặt lại mặc định
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFiltersOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {loadingRecords ? (
         <div className="p-8 text-center ui-dim text-xs">{t('admin.loading')}</div>
@@ -375,7 +516,12 @@ export default function RecordsTab({
                       )}
                     </div>
                     <div className="text-[11px] ui-dim flex items-center gap-1.5 flex-wrap">
-                      <span>{t('admin.level_label', { name: rec.level.name, placement: rec.level.placement || '-', mode: rec.level.mode })}</span>
+                      <span>
+                        {t('admin.level_label', { name: rec.level.name, placement: rec.level.placement || '-', mode: rec.level.mode })}
+                        {rec.level?.gdLevelId ? (
+                          <span className="ml-1.5 font-mono text-[10px] opacity-80">(ID: {rec.level.gdLevelId})</span>
+                        ) : null}
+                      </span>
                       {rec.level?.isVN && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-red-500/10 text-red-500 border border-red-500/20 shrink-0">
                           🇻🇳 VN{rec.level.vnPlacement ? ` #${rec.level.vnPlacement}` : ''}

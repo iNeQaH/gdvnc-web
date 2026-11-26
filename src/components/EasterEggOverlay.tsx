@@ -35,6 +35,15 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
   const [showConfirmCheck, setShowConfirmCheck] = useState(false);
   const [exchanging, setExchanging] = useState(false);
 
+  // Chaos Glitch states matching profile glitch behavior
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [isCardsActive, setIsCardsActive] = useState(false);
+  const [isAvatarActive, setIsAvatarActive] = useState(false);
+  const [isPanelActive, setIsPanelActive] = useState(false);
+  const [isTextActive, setIsTextActive] = useState(false);
+  const [showCrossOverlay, setShowCrossOverlay] = useState(false);
+  const [crossMode, setCrossMode] = useState<'box' | 'fullscreen'>('box');
+
   const spinTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchState = useCallback(async () => {
@@ -48,7 +57,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
               const parsed = JSON.parse(raw);
               localStorage.setItem(
                 'gdvnc_user',
-                JSON.stringify({ ...parsed, easterEggCompleted: true, easterEggPoints: 100 })
+                JSON.stringify({ ...parsed, easterEggCompleted: true, easterEggPoints: 20 })
               );
             }
           } catch {}
@@ -61,7 +70,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
         return;
       }
       const data = await res.json();
-      if (data.completed || data.code || data.points >= 100) {
+      if (data.completed || data.code || data.points >= 20) {
         try {
           const raw = localStorage.getItem('gdvnc_user');
           if (raw) {
@@ -71,7 +80,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
               JSON.stringify({
                 ...parsed,
                 easterEggCompleted: true,
-                easterEggPoints: 100,
+                easterEggPoints: 20,
                 ...(data.code ? { easterEggCode: data.code } : {}),
               })
             );
@@ -99,6 +108,128 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
     };
   }, [fetchState]);
+
+  // Glitch Rhythm matching Profile Glitch: 5s calm -> 3s chaos bursts across all elements
+  useEffect(() => {
+    if (!loaded) return;
+    let isMounted = true;
+    const timeouts: ReturnType<typeof setTimeout>[] = [];
+
+    const scheduleTimeout = (fn: () => void, ms: number) => {
+      const t = setTimeout(() => {
+        if (isMounted) fn();
+      }, ms);
+      timeouts.push(t);
+      return t;
+    };
+
+    const runLoop = () => {
+      if (!isMounted) return;
+      const calmMs = 5000;
+      const chaosMs = 3000;
+
+      scheduleTimeout(() => {
+        if (!isMounted) return;
+
+        const scheduleEffect = (
+          setter: React.Dispatch<React.SetStateAction<boolean>>,
+          customDuration?: number,
+          onStart?: () => void
+        ) => {
+          if (Math.random() > 0.30) return;
+          const duration = customDuration !== undefined ? customDuration : 1000 + Math.random() * 2000;
+          const maxStartOffset = Math.max(0, chaosMs - duration);
+          const startOffset = Math.random() * maxStartOffset;
+
+          scheduleTimeout(() => {
+            if (onStart) onStart();
+            setter(true);
+          }, startOffset);
+
+          scheduleTimeout(() => {
+            setter(false);
+          }, startOffset + duration);
+        };
+
+        scheduleEffect(setIsCardsActive);
+        scheduleEffect(setIsAvatarActive);
+        scheduleEffect(setIsPanelActive);
+        scheduleEffect(setIsTextActive);
+        scheduleEffect(setShowCrossOverlay, 100 + Math.random() * 30, () => {
+          setCrossMode(Math.random() < 0.5 ? 'box' : 'fullscreen');
+        });
+
+        scheduleTimeout(() => {
+          setIsCardsActive(false);
+          setIsAvatarActive(false);
+          setIsPanelActive(false);
+          setIsTextActive(false);
+          setShowCrossOverlay(false);
+          runLoop();
+        }, chaosMs);
+      }, calmMs);
+    };
+
+    runLoop();
+
+    return () => {
+      isMounted = false;
+      for (const t of timeouts) clearTimeout(t);
+    };
+  }, [loaded]);
+
+  // Scramble visible characters during text glitch bursts, restore cleanly afterwards
+  useEffect(() => {
+    if (!loaded || !isTextActive) return;
+    const container = overlayRef.current;
+    if (!container) return;
+
+    const GLITCH_GLYPHS = '0123456789ABCDEF!@#$%&*?/~|\\{}[]<>øØ§¥‡◊∆¿∄╳꩜█▓▒░⚡✕⨂†††';
+    const textNodes: Text[] = [];
+    const originalTextMap = new Map<Text, string>();
+
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (['SCRIPT', 'STYLE', 'SVG', 'NOSCRIPT', 'TEXTAREA'].includes(parent.tagName)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    let cur = walker.nextNode();
+    while (cur) {
+      const tn = cur as Text;
+      textNodes.push(tn);
+      originalTextMap.set(tn, tn.nodeValue || '');
+      cur = walker.nextNode();
+    }
+
+    const mutateAll = () => {
+      for (const node of textNodes) {
+        if (!node.isConnected) continue;
+        const orig = originalTextMap.get(node);
+        if (!orig) continue;
+        node.nodeValue = orig
+          .split('')
+          .map((ch) => (ch === ' ' || ch === '\n' || ch === '\t' ? ch : GLITCH_GLYPHS[Math.floor(Math.random() * GLITCH_GLYPHS.length)]))
+          .join('');
+      }
+    };
+
+    mutateAll();
+    const scramblerInterval = window.setInterval(mutateAll, 35);
+
+    return () => {
+      window.clearInterval(scramblerInterval);
+      for (const [node, orig] of originalTextMap.entries()) {
+        if (node.isConnected) node.nodeValue = orig;
+      }
+    };
+  }, [loaded, isTextActive]);
 
   // Synchronized countdown for natural regeneration (next even hour)
   useEffect(() => {
@@ -189,7 +320,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
         setSpins(typeof data.spins === 'number' ? (isOwner || isTester ? 9999 : data.spins) : spins);
         setSpinning(false);
 
-        if (data.completed || data.points >= 100 || data.code) {
+        if (data.completed || data.points >= 20 || data.code) {
           try {
             const raw = localStorage.getItem('gdvnc_user');
             if (raw) {
@@ -199,7 +330,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
                 JSON.stringify({
                   ...parsed,
                   easterEggCompleted: true,
-                  easterEggPoints: 100,
+                  easterEggPoints: 20,
                   ...(data.code ? { easterEggCode: data.code } : {}),
                 })
               );
@@ -257,12 +388,35 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
 
   const exchangeDisabled = exchanging || spinning || dailyCount >= 3 || userSp < 1;
   const displayedLabels = isOwner && all100Mode
-    ? ['+100', '+100', '+100', '+100', '+100', '+100']
+    ? ['+20', '+20', '+20', '+20', '+20', '+20']
     : WHEEL_LABELS;
 
   return (
-    <div className="fixed inset-0 z-[999999] bg-[#050508] flex flex-col items-center justify-center p-6 select-none overflow-hidden animate-in fade-in duration-300">
-      {/* Top Left: Owner ALL +100 Toggle Button */}
+    <div
+      ref={overlayRef}
+      className={`fixed inset-0 z-[999999] bg-[#050508] flex flex-col items-center justify-center p-6 select-none overflow-hidden animate-in fade-in duration-300 gdvn-profile-glitch ${isCardsActive ? 'gdvn-glitch-cards-active' : ''} ${isAvatarActive ? 'gdvn-glitch-avatar-active' : ''} ${isTextActive ? 'gdvn-glitch-text-active' : ''}`}
+    >
+      {/* Cross Overlay Flash */}
+      {showCrossOverlay && (
+        <div className={`fixed inset-0 z-[1000001] pointer-events-none flex items-center justify-center ${crossMode === 'fullscreen' ? 'bg-black' : 'bg-black/85'}`}>
+          <div className={`${crossMode === 'fullscreen' ? 'w-full h-full flex-col justify-center' : 'w-[320px] h-[320px] sm:w-[460px] sm:h-[460px] border-4 border-white shadow-[0_0_80px_rgba(255,255,255,0.4)]'} bg-black flex flex-col items-center justify-center p-6 text-center select-none`}>
+            <div className="text-white text-8xl sm:text-9xl font-serif drop-shadow-[0_0_25px_rgba(255,0,51,0.9)] leading-none select-none">
+              ✝
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Scanlines & Dead Panel Slabs */}
+      <div className={`gdvn-glitch-overlay pointer-events-none fixed inset-0 z-[1000000] ${(isCardsActive || isAvatarActive || isTextActive || isPanelActive) ? 'opacity-100' : 'opacity-0'} transition-opacity duration-75`} aria-hidden="true" />
+      {isPanelActive && (
+        <div className="gdvn-dead-panel-glitch pointer-events-none fixed inset-0 z-[1000000] overflow-hidden" aria-hidden="true">
+          <div className="gdvn-glitch-slab-1" />
+          <div className="gdvn-glitch-slab-2" />
+          <div className="gdvn-glitch-slab-3" />
+        </div>
+      )}
+      {/* Top Left: Owner ALL +20 Toggle Button */}
       {isOwner && (
         <button
           type="button"
@@ -272,9 +426,9 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
               ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-black border-yellow-200 shadow-[0_0_25px_rgba(245,158,11,0.7)] scale-105'
               : 'bg-zinc-900/90 text-amber-400 border-amber-500/40 hover:border-amber-300 hover:bg-zinc-900 shadow-[0_0_15px_rgba(0,0,0,0.5)]'
           }`}
-          title="Chế độ Owner: Biến tất cả ô thành +100"
+          title="Chế độ Owner: Biến tất cả ô thành +20"
         >
-          {all100Mode ? '⚡ ALL +100' : '+100'}
+          {all100Mode ? '⚡ ALL +20' : '+20'}
         </button>
       )}
 
@@ -336,7 +490,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
         </div>
 
         {/* Vòng xoay (-1, -2, 0, +1, +2, +3) */}
-        <div className="relative flex items-center justify-center">
+        <div data-glitch-avatar="" className="relative flex items-center justify-center">
           {/* Top Pointer */}
           <div
             className="absolute -top-4 left-1/2 -translate-x-1/2 z-20 w-0 h-0"
@@ -412,7 +566,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
           </button>
         </div>
 
-        {/* Thanh tiến độ (100 điểm đầy thanh, chỉ có thanh không hiện số không hiện mô tả) */}
+        {/* Thanh tiến độ (20 điểm đầy thanh, chỉ có thanh không hiện số không hiện mô tả) */}
         <div
           onDoubleClick={handleResetPoints}
           title={isTester ? 'Nhấn đúp để đặt lại điểm (Chế độ Tester)' : undefined}
@@ -420,7 +574,7 @@ export function EasterEggOverlay({ onClose }: EasterEggOverlayProps) {
         >
           <div
             className="h-full rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.6)] transition-all duration-500"
-            style={{ width: `${Math.max(0, Math.min(100, points))}%` }}
+            style={{ width: `${Math.max(0, Math.min(100, (points / 20) * 100))}%` }}
           />
         </div>
       </div>

@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "./tsumiki.css";
+@import "./seasonal.css";
 
 @font-face {
   font-family: 'Pusab';
@@ -58,38 +59,38 @@
   --badge-red-text: #fca5a5;
 }
 
-/* 1. CLASSIC PORTAL THEME (Default - sky) */
+/* 1. DEFAULT THEME (Outdoor Winter Snow & Deep Night Sky) */
 :root, [data-theme="sky"] {
-  --bg-page: #eaecef;
+  --bg-page: #e6f0fa;
   --bg-card: #ffffff;
-  --bg-subtle: #f4f5f7;
-  --border-ui: #c9cfd6;
-  --border-subtle: #dfe3e8;
+  --bg-subtle: #f1f7fd;
+  --border-ui: #bfd6ec;
+  --border-subtle: #dceaf7;
 
-  --text-title: #111317;
-  --text-body: #2c313a;
-  --text-dim: #5c6470;
+  --text-title: #0b223e;
+  --text-body: #1e3a5f;
+  --text-dim: #517093;
 
   --accent: #1d6fdc;
   --accent-hover: #1558b5;
-  --accent-bg: #e6f0fc;
-  --accent-text: #1558b5;
+  --accent-bg: #dbeafe;
+  --accent-text: #1e40af;
   --accent-fg: #ffffff;
 }
 .dark[data-theme="sky"], .dark {
-  --bg-page: #111214;
-  --bg-card: #191b1f;
-  --bg-subtle: #141619;
-  --border-ui: #2c3038;
-  --border-subtle: #22252c;
+  --bg-page: #071124;
+  --bg-card: #0e1b33;
+  --bg-subtle: #0a162b;
+  --border-ui: #1e355c;
+  --border-subtle: #152847;
 
-  --text-title: #f1f3f5;
-  --text-body: #ced4da;
-  --text-dim: #868e96;
+  --text-title: #f0f6ff;
+  --text-body: #cbdcf4;
+  --text-dim: #7fa0cf;
 
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-bg: #172554;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-bg: #172a52;
   --accent-text: #bfdbfe;
   --accent-fg: #ffffff;
 }
@@ -232,75 +233,75 @@
   filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.4));
 }
 
-/* 5. MONO THEME */
+/* 5. MONO GRAY THEME (Balanced Neutral Gray - never pure black or colliding text) */
 [data-theme="mono"] {
-  --bg-page: #ffffff;
-  --bg-card: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --border-ui: #e4e4e7;
-  --border-subtle: #f4f4f5;
-  
-  --text-title: #000000;
-  --text-body: #27272a;
-  --text-dim: #52525b;
+  --bg-page: #e5e7eb;
+  --bg-card: #f9fafb;
+  --bg-subtle: #eef0f3;
+  --border-ui: #cbd0d8;
+  --border-subtle: #dde1e6;
 
-  --accent: #000000;
-  --accent-hover: #27272a;
-  --accent-bg: #e4e4e7;
-  --accent-text: #000000;
+  --text-title: #1f2937;
+  --text-body: #374151;
+  --text-dim: #6b7280;
+
+  --accent: #4b5563;
+  --accent-hover: #374151;
+  --accent-bg: #d1d5db;
+  --accent-text: #1f2937;
   --accent-fg: #ffffff;
 }
 .dark[data-theme="mono"] {
-  --bg-page: #0f1115;
-  --bg-card: #1c1e24;
-  --bg-subtle: #16181d;
-  --border-ui: #3f434c;
-  --border-subtle: #2a2d34;
-  
-  --text-title: #ffffff;
-  --text-body: #d4d4d8;
-  --text-dim: #a1a1aa;
+  --bg-page: #22252a;
+  --bg-card: #2d3138;
+  --bg-subtle: #272b31;
+  --border-ui: #454b56;
+  --border-subtle: #383d46;
 
-  --accent: #ffffff;
-  --accent-hover: #e4e4e7;
-  --accent-bg: #27272a;
-  --accent-text: #ffffff;
-  --accent-fg: #000000;
+  --text-title: #f3f4f6;
+  --text-body: #d4d8df;
+  --text-dim: #a1a8b3;
+
+  --accent: #78808c;
+  --accent-hover: #646c78;
+  --accent-bg: #3e434d;
+  --accent-text: #e5e7eb;
+  --accent-fg: #ffffff;
 }
 
-/* 6. SAKURA THEME */
+/* 6. COZY INDOOR BROWN THEME (Warm Wooden Cabin, replacing Sakura palette) */
 [data-theme="sakura"] {
-  --bg-page: #fdf2f5;
-  --bg-card: #ffffff;
-  --bg-subtle: #fff7f9;
-  --border-ui: #f9c5d5;
-  --border-subtle: #fce7ee;
-  
-  --text-title: #4a1528;
-  --text-body: #6b3046;
-  --text-dim: #a85d76;
+  --bg-page: #f3e9de;
+  --bg-card: #fdf9f4;
+  --bg-subtle: #efe2d3;
+  --border-ui: #d6bfa8;
+  --border-subtle: #e7d7c5;
 
-  --accent: #e85d8c;
-  --accent-hover: #d9487a;
-  --accent-bg: #fce7ee;
-  --accent-text: #be185d;
+  --text-title: #2c1a0e;
+  --text-body: #4a301e;
+  --text-dim: #7d5a42;
+
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-bg: #f7e2c6;
+  --accent-text: #78350f;
   --accent-fg: #ffffff;
 }
 .dark[data-theme="sakura"] {
-  --bg-page: #161016;
-  --bg-card: #2a1e26;
-  --bg-subtle: #1f171c;
-  --border-ui: #5c3a4a;
-  --border-subtle: #3d2832;
-  
-  --text-title: #fdf2f5;
-  --text-body: #f9c5d5;
-  --text-dim: #e8a0b6;
+  --bg-page: #17100c;
+  --bg-card: #231812;
+  --bg-subtle: #1c130e;
+  --border-ui: #4a3325;
+  --border-subtle: #36241a;
 
-  --accent: #f472b6;
-  --accent-hover: #e85d8c;
-  --accent-bg: #9d174d;
-  --accent-text: #fce7ee;
+  --text-title: #fdf6ee;
+  --text-body: #e6d2bf;
+  --text-dim: #b09177;
+
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-bg: #45230b;
+  --accent-text: #fde68a;
   --accent-fg: #ffffff;
 }
 
@@ -952,6 +953,57 @@ input[type="number"] {
   will-change: box-shadow, border-color, filter;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+.gdvn-swatch-christmas {
+  background: conic-gradient(from 135deg, #dc2626 0deg 140deg, #16a34a 140deg 280deg, #fbbf24 280deg 360deg);
+}
+
+@keyframes xmasBulbColorCycle {
+  0%, 100% { fill: #ef4444; opacity: 1; transform: scale(1.06); }
+  16% { fill: #ef4444; opacity: 0.42; transform: scale(0.84); }
+  25% { fill: #fbbf24; opacity: 1; transform: scale(1.08); }
+  41% { fill: #fbbf24; opacity: 0.48; transform: scale(0.86); }
+  50% { fill: #22c55e; opacity: 1; transform: scale(1.08); }
+  66% { fill: #22c55e; opacity: 0.44; transform: scale(0.84); }
+  75% { fill: #38bdf8; opacity: 1; transform: scale(1.08); }
+  91% { fill: #f472b6; opacity: 0.5; transform: scale(0.86); }
+}
+
+@keyframes xmasBulbWarmCycle {
+  0%, 100% { fill: #fbbf24; opacity: 1; transform: scale(1.05); }
+  20% { fill: #fbbf24; opacity: 0.48; transform: scale(0.86); }
+  33% { fill: #f97316; opacity: 1; transform: scale(1.08); }
+  53% { fill: #f97316; opacity: 0.5; transform: scale(0.86); }
+  66% { fill: #ef4444; opacity: 1; transform: scale(1.07); }
+  84% { fill: #fde047; opacity: 0.52; transform: scale(0.88); }
+}
+
+@keyframes xmasChimneySmoke {
+  0% { opacity: 0.55; transform: translate(0, 0) scale(0.9); }
+  100% { opacity: 0; transform: translate(6px, -16px) scale(1.45); }
+}
+
+.gdvn-xmas-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmasBulbColorCycle 3.2s ease-in-out infinite;
+}
+
+.gdvn-xmas-bulb-warm {
+  animation-name: xmasBulbWarmCycle;
+}
+
+.gdvn-xmas-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmasChimneySmoke 3.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gdvn-xmas-smoke {
+    animation: none;
+  }
 }
 
 

@@ -11,6 +11,8 @@ import { gdNamesEqual } from '@/lib/gdName';
 import { resolveStaffReviewerId } from '@/lib/reviewerDisplay';
 import { normalizeMinPercent } from '@/lib/ScoringEngine';
 import { clipText, isHttpsUrl } from '@/lib/validate';
+import { assignCategoryTagsToLevel, linkLdmVariantOnApprove } from '@/lib/levelTagSync';
+import { normalizeTagList } from '@/lib/levelTagsCatalog';
 
 async function finalizeWorkImages(workId: string, imageUrl: string | null | undefined) {
   await purgeWorkImages(imageUrl);
@@ -54,6 +56,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         mode: true,
         isVN: true,
         isChallenge: true,
+        isDemonList: true,
+        isSlop: true,
+        isLdm: true,
+        ldmParentGdId: true,
+        categoryTags: true,
         difficultyFace: true,
         ratingType: true,
         user: { select: { username: true, gdUsername: true, creatorPoints: true } },
@@ -92,6 +99,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           mode: body.mode === 'PLATFORMER' ? LevelMode.PLATFORMER : body.mode === 'CLASSIC' ? LevelMode.CLASSIC : work.mode,
           isVN: body.isVN !== undefined ? Boolean(body.isVN) : work.isVN,
           isChallenge: body.isChallenge !== undefined ? Boolean(body.isChallenge) : work.isChallenge,
+          isDemonList: body.isDemonList !== undefined ? Boolean(body.isDemonList) : work.isDemonList,
+          isSlop: body.isSlop !== undefined ? Boolean(body.isSlop) : work.isSlop,
+          isLdm: body.isLdm !== undefined ? Boolean(body.isLdm) : work.isLdm,
+          ldmParentGdId: body.ldmParentGdId !== undefined ? parseOptionalInt(body.ldmParentGdId) : work.ldmParentGdId,
+          categoryTags: body.categoryTags !== undefined ? normalizeTagList(body.categoryTags) : work.categoryTags,
           difficultyFace: Number.isFinite(nextFace) ? Math.max(0, Math.min(14, nextFace)) : work.difficultyFace,
           ratingType: body.ratingType !== undefined ? (clipText(body.ratingType, 20) || 'NONE') : work.ratingType,
         },
@@ -128,27 +140,46 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     if (work.gdLevelId) {
-      try {
-        await upsertLevelFromForm({
-          gdLevelId: work.gdLevelId,
-          name: work.levelName || undefined,
-          creatorName: work.username || work.user?.gdUsername || work.user?.username || undefined,
-          videoUrl: work.videoUrl || '',
-          minPercent: work.minPercent,
-          placement: work.placement,
-          vnPlacement: work.vnPlacement,
-          mode: work.mode,
-          isVN: work.isVN,
-          isChallenge: work.isChallenge,
-          difficultyFace: work.difficultyFace,
-          ratingType: work.ratingType,
+      if (work.isLdm && work.ldmParentGdId) {
+        await linkLdmVariantOnApprove({
+          parentGdLevelId: work.ldmParentGdId,
+          ldmGdLevelId: work.gdLevelId,
+          ldmName: work.levelName,
+          ldmCreatorName: work.username,
+          adminId: admin.userId,
         });
-        await prisma.level.updateMany({
-          where: { gdLevelId: work.gdLevelId },
-          data: { creatorId: work.userId },
-        });
-      } catch (lvlErr) {
-        console.warn('[Admin Works] upsertLevelFromForm warning:', lvlErr);
+      } else {
+        try {
+          await upsertLevelFromForm({
+            gdLevelId: work.gdLevelId,
+            name: work.levelName || undefined,
+            creatorName: work.username || work.user?.gdUsername || work.user?.username || undefined,
+            videoUrl: work.videoUrl || '',
+            minPercent: work.minPercent,
+            placement: work.placement,
+            vnPlacement: work.vnPlacement,
+            mode: work.mode,
+            isVN: work.isVN,
+            isChallenge: work.isChallenge,
+            difficultyFace: work.difficultyFace,
+            ratingType: work.ratingType,
+          });
+          const upsertedLevel = await prisma.level.findUnique({
+            where: { gdLevelId: work.gdLevelId },
+            select: { id: true },
+          });
+          if (upsertedLevel) {
+            await prisma.level.update({
+              where: { id: upsertedLevel.id },
+              data: { creatorId: work.userId },
+            });
+            if (work.categoryTags?.length) {
+              await assignCategoryTagsToLevel(upsertedLevel.id, work.categoryTags, body.tagColors);
+            }
+          }
+        } catch (lvlErr) {
+          console.warn('[Admin Works] upsertLevelFromForm warning:', lvlErr);
+        }
       }
     }
 

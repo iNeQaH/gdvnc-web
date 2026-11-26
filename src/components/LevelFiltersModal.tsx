@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { X, Flag, Goal } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Flag, Goal, Layers, Search } from 'lucide-react';
 import { useLanguage } from './LanguageContext';
 import { DIFFICULTY_FILTER_OPTIONS, getDifficultyFaceUrl } from '@/lib/gdDifficulty';
 import ColorToggle from './ColorToggle';
@@ -17,6 +17,10 @@ interface LevelFiltersModalProps {
   setFilterFaces: (next: number[]) => void;
   filterVN: boolean;
   setFilterVN: (next: boolean) => void;
+  filterLdm?: boolean;
+  setFilterLdm?: (next: boolean) => void;
+  filterTagIds?: string[];
+  setFilterTagIds?: (next: string[]) => void;
   filterChallenge?: boolean;
   setFilterChallenge?: (next: boolean) => void;
   filterUnranked?: boolean;
@@ -36,6 +40,10 @@ export default function LevelFiltersModal({
   setFilterFaces,
   filterVN,
   setFilterVN,
+  filterLdm = false,
+  setFilterLdm,
+  filterTagIds = [],
+  setFilterTagIds,
   filterChallenge = false,
   setFilterChallenge,
   filterUnranked = false,
@@ -44,8 +52,26 @@ export default function LevelFiltersModal({
   showChallengeToggle = false,
 }: LevelFiltersModalProps) {
   const { t } = useLanguage();
+  const [availableTags, setAvailableTags] = useState<Array<{ id: string; name: string; color: string; group: string }>>([]);
+  const [tagQuery, setTagQuery] = useState('');
+
+  useEffect(() => {
+    if (!isOpen || !setFilterTagIds || availableTags.length > 0) return;
+    fetch('/api/level-tags')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.tags)) {
+          setAvailableTags(data.tags);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, setFilterTagIds, availableTags.length]);
 
   if (!isOpen) return null;
+
+  const filteredCategoryTags = availableTags.filter((tag) =>
+    !tagQuery.trim() || tag.name.toLowerCase().includes(tagQuery.trim().toLowerCase())
+  );
 
   const toggle = <T,>(list: T[], value: T, setter: (next: T[]) => void) => {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -120,6 +146,12 @@ export default function LevelFiltersModal({
                 <Flag className="w-4 h-4 text-red-500" />
                 {t('filters.vn_only')}
               </ColorToggle>
+              {setFilterLdm && (
+                <ColorToggle pressed={filterLdm} onToggle={() => setFilterLdm(!filterLdm)}>
+                  <Layers className="w-4 h-4 text-sky-500" />
+                  Có bản LDM
+                </ColorToggle>
+              )}
               {showChallengeToggle && setFilterChallenge && (
                 <ColorToggle pressed={filterChallenge} onToggle={() => setFilterChallenge(!filterChallenge)}>
                   <Goal className="w-4 h-4" />
@@ -133,6 +165,45 @@ export default function LevelFiltersModal({
               )}
             </div>
           </div>
+          {setFilterTagIds && availableTags.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-bold uppercase ui-dim">
+                  Category Tags {filterTagIds.length > 0 ? `(${filterTagIds.length})` : ''}
+                </label>
+                <div className="relative w-40">
+                  <Search className="w-3 h-3 ui-dim absolute left-2 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={tagQuery}
+                    onChange={(e) => setTagQuery(e.target.value)}
+                    placeholder="Tìm tag..."
+                    className="w-full pl-6 pr-2 py-1 rounded-lg text-[11px] ui-input"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-2 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                {filteredCategoryTags.map((tag) => {
+                  const selected = filterTagIds.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggle(filterTagIds, tag.id, setFilterTagIds)}
+                      className="px-2 py-0.5 rounded text-[10px] font-black uppercase border transition-all cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? tag.color : 'rgba(15, 17, 23, 0.85)',
+                        borderColor: tag.color,
+                        color: selected ? '#090a0f' : tag.color,
+                      }}
+                    >
+                      {tag.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-ui)]">
@@ -142,6 +213,8 @@ export default function LevelFiltersModal({
               setFilterTiers([]);
               setFilterFaces([]);
               setFilterVN(false);
+              setFilterLdm?.(false);
+              setFilterTagIds?.([]);
               setFilterChallenge?.(false);
               setFilterUnranked?.(false);
             }}

@@ -25,6 +25,7 @@ import {
   Clock,
   Shield,
   ChevronDown,
+  ArrowDown,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import { VIETNAM_PROVINCES_GEO } from '@/lib/vietnamGeoData';
 import { extractProvinceFromLocation } from '@/lib/location';
 import { formatCp } from '@/lib/creatorPoints';
 import { useLanguage } from '@/components/LanguageContext';
+import { useTheme } from '@/components/ThemeProvider';
 import { refreshSessionUser } from '@/lib/sessionClient';
 import { UserDisplayName } from '@/components/UserDisplayName';
 
@@ -65,6 +67,8 @@ const MODE_LABELS: Record<LeaderboardMode, { nameVi: string; nameEn: string; ico
 export default function VietnamMapPage() {
   const router = useRouter();
   const { language } = useLanguage();
+  const { theme } = useTheme();
+  const isTactileMapBtn = ['sky', 'sakura', 'lavender'].includes(theme);
   const isEn = language === 'en';
 
   const [mode, setMode] = useState<LeaderboardMode>('POPULATION');
@@ -85,20 +89,7 @@ export default function VietnamMapPage() {
     pitch: 0,
   });
   const [hudReady, setHudReady] = useState<boolean>(false);
-  const [isModeDropdownOpen, setIsModeDropdownOpen] = useState<boolean>(false);
   const [isUiHidden, setIsUiHidden] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!isModeDropdownOpen) return;
-    const handleOutsideClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('#mode-selector-container')) {
-        setIsModeDropdownOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', handleOutsideClick);
-    return () => window.removeEventListener('mousedown', handleOutsideClick);
-  }, [isModeDropdownOpen]);
 
   useEffect(() => {
     let hasHandoff = false;
@@ -292,7 +283,10 @@ export default function VietnamMapPage() {
 
   return (
     // Fixed container matching .gdvn-timeline (Fullscreen on right of Sidebar, no footer, no padding glitch)
-    <div className="fixed inset-[3.5rem_0_0_0] md:inset-[0_0_0_16rem] z-20 overflow-hidden bg-slate-950 text-slate-100 select-none">
+    <div
+      className="fixed inset-[3.5rem_0_0_0] md:inset-[0_0_0_16rem] z-20 overflow-hidden select-none"
+      style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-body)' }}
+    >
       {/* 1. Canvas Map Engine */}
       <VietnamMapCanvas
         mapData={mapData}
@@ -366,86 +360,89 @@ export default function VietnamMapPage() {
           </div>
         </div>
 
-        {/* Nút Dropdown Selector Leaderboard Mode ở góc trên bên trái: Click thả xuống tất cả 9 mode */}
-        <div id="mode-selector-container" className="relative">
-          <button
-            type="button"
-            onClick={() => setIsModeDropdownOpen((v) => !v)}
-            className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl transition-all duration-700 ease-out active:scale-95 cursor-pointer group min-w-[200px] ${
-              hudReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
-            }`}
-            style={{
-              backgroundColor: 'var(--bg-card)',
-              borderColor: 'var(--border-ui)',
-            }}
-            title={isEn ? 'Select leaderboard mode' : 'Chọn bảng xếp hạng'}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              {ModeIcon ? (
-                <ModeIcon className="w-4 h-4 text-amber-400 shrink-0" />
-              ) : (
-                <img
-                  src="/difficulties/EXTREME DEMON.png"
-                  alt="Demons"
-                  className="w-4 h-4 object-contain inline-block shrink-0"
-                />
-              )}
-              <span className="truncate text-xs font-black" style={{ color: 'var(--accent)' }}>
-                {isEn ? MODE_LABELS[mode].nameEn : MODE_LABELS[mode].nameVi}
-              </span>
-            </div>
-            <ChevronDown
-              className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                isModeDropdownOpen ? 'rotate-180 text-sky-400' : 'ui-dim'
-              }`}
-            />
-          </button>
-
-          {/* Menu thả xuống tất cả các Leaderboard */}
-          {isModeDropdownOpen && (
+        {/* Nút Cycle Leaderboard Mode ở góc trên bên trái: Active trên + mũi tên xuống + Mode tiếp theo mờ 50% bên dưới */}
+        {(() => {
+          const currentIdx = Math.max(0, MODES.indexOf(mode));
+          const nextMode = MODES[(currentIdx + 1) % MODES.length];
+          const NextInfo = MODE_LABELS[nextMode];
+          const NextIcon = NextInfo.icon;
+          const cycleMode = () => setMode(nextMode);
+          return (
             <div
-              className="absolute top-full left-0 mt-2 z-40 flex flex-col gap-1 p-1.5 rounded-2xl border backdrop-blur-2xl shadow-2xl min-w-[230px] animate-in fade-in zoom-in-95 duration-150"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-ui)',
-              }}
+              id="mode-selector-container"
+              className={`flex flex-col items-stretch gap-1 transition-all duration-700 ease-out ${
+                hudReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
+              }`}
             >
-              {MODES.map((m) => {
-                const info = MODE_LABELS[m];
-                const Icon = info.icon;
-                const isSelected = mode === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => {
-                      setMode(m);
-                      setIsModeDropdownOpen(false);
-                    }}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
-                      isSelected
-                        ? 'bg-sky-500/15 text-sky-400 font-black'
-                        : 'hover:bg-white/5 ui-dim hover:text-white'
-                    }`}
-                  >
-                    {Icon ? (
-                      <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-amber-400' : 'ui-dim'}`} />
-                    ) : (
-                      <img
-                        src="/difficulties/EXTREME DEMON.png"
-                        alt="Demons"
-                        className="w-4 h-4 object-contain inline-block shrink-0"
-                      />
-                    )}
-                    <span className="truncate">
-                      {isEn ? info.nameEn : info.nameVi}
-                    </span>
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={cycleMode}
+                className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group min-w-[205px] ${
+                  isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''
+                }`}
+                style={
+                  isTactileMapBtn
+                    ? undefined
+                    : {
+                        backgroundColor: 'var(--bg-card)',
+                        borderColor: 'var(--border-ui)',
+                      }
+                }
+                title={isEn ? 'Click to switch mode' : 'Nhấn để đổi chế độ'}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {ModeIcon ? (
+                    <ModeIcon className="w-4 h-4 text-amber-400 shrink-0" />
+                  ) : (
+                    <img
+                      src="/difficulties/EXTREME DEMON.png"
+                      alt="Demons"
+                      className="w-4 h-4 object-contain inline-block shrink-0"
+                    />
+                  )}
+                  <span className="truncate text-xs font-black" style={isTactileMapBtn ? undefined : { color: 'var(--accent)' }}>
+                    {isEn ? MODE_LABELS[mode].nameEn : MODE_LABELS[mode].nameVi}
+                  </span>
+                </div>
+              </button>
+
+              <div className="flex justify-center pointer-events-none">
+                <ArrowDown className="w-3.5 h-3.5 ui-dim opacity-70" />
+              </div>
+
+              <button
+                type="button"
+                onClick={cycleMode}
+                className={`flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border backdrop-blur-xl shadow-md transition-all active:scale-95 cursor-pointer min-w-[205px] opacity-50 hover:opacity-80 ${
+                  isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''
+                }`}
+                style={
+                  isTactileMapBtn
+                    ? undefined
+                    : {
+                        backgroundColor: 'var(--bg-card)',
+                        borderColor: 'var(--border-ui)',
+                        color: 'var(--text-body)',
+                      }
+                }
+                title={isEn ? `Next: ${NextInfo.nameEn}` : `Tiếp theo: ${NextInfo.nameVi}`}
+              >
+                {NextIcon ? (
+                  <NextIcon className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
+                ) : (
+                  <img
+                    src="/difficulties/EXTREME DEMON.png"
+                    alt="Demons"
+                    className="w-3.5 h-3.5 object-contain inline-block shrink-0"
+                  />
+                )}
+                <span className="truncate text-xs font-bold">
+                  {isEn ? NextInfo.nameEn : NextInfo.nameVi}
+                </span>
+              </button>
             </div>
-          )}
-        </div>
+          );
+        })()}
       </div>
 
       {/* 3. Top-Right Controls: Sắp xếp theo chiều dọc (3D, La bàn, Reset Map, Tên Tỉnh "A", Zoom +, Zoom -, Toggle Ẩn UI) */}
@@ -459,7 +456,7 @@ export default function VietnamMapPage() {
           <button
             type="button"
             onClick={() => setIsUiHidden(false)}
-            className="flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-md shadow-2xl transition-all active:scale-95 cursor-pointer bg-black/60 hover:bg-black/85 text-white/80 hover:text-white border-white/25"
+            className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-md shadow-2xl transition-all active:scale-95 cursor-pointer bg-black/60 hover:bg-black/85 text-white/80 hover:text-white border-white/25 ${isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
             title={isEn ? 'Show UI' : 'Hiện lại giao diện'}
           >
             <EyeOff className="w-5 h-5 text-amber-300" />
@@ -470,12 +467,16 @@ export default function VietnamMapPage() {
             <button
               type="button"
               onClick={() => setIsUiHidden(true)}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-ui)',
-                color: 'var(--text-title)',
-              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group ${isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              style={
+                isTactileMapBtn
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-ui)',
+                      color: 'var(--text-title)',
+                    }
+              }
               title={isEn ? 'Hide UI' : 'Ẩn giao diện'}
             >
               <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" />
@@ -487,11 +488,11 @@ export default function VietnamMapPage() {
               onClick={() => setIs3D((prev) => !prev)}
               className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl text-xs font-black tracking-wider transition-all active:scale-95 cursor-pointer ${
                 is3D
-                  ? 'bg-sky-500/90 border-sky-400 text-white shadow-sky-500/30'
-                  : ''
+                  ? (theme === 'lavender' ? 'tsumiki-btn-blue !m-0 !mb-0' : isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0 ring-2 ring-sky-400/70' : 'bg-sky-500/90 border-sky-400 text-white shadow-sky-500/30')
+                  : (isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : '')
               }`}
               style={
-                !is3D
+                !is3D && !isTactileMapBtn
                   ? {
                       backgroundColor: 'var(--bg-card)',
                       borderColor: 'var(--border-ui)',
@@ -508,11 +509,15 @@ export default function VietnamMapPage() {
             <button
               type="button"
               onClick={handleResetClick}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-ui)',
-              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group ${isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              style={
+                isTactileMapBtn
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-ui)',
+                    }
+              }
               title={
                 currentUser?.country
                   ? `Về tỉnh của bạn: ${extractProvinceFromLocation(currentUser.country) || 'Toàn quốc'}`
@@ -526,12 +531,16 @@ export default function VietnamMapPage() {
             <button
               type="button"
               onClick={handleFullResetMap}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-ui)',
-                color: 'var(--text-title)',
-              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group ${isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              style={
+                isTactileMapBtn
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-ui)',
+                      color: 'var(--text-title)',
+                    }
+              }
               title={isEn ? 'Reset view to entire Vietnam (2D)' : 'Thu bản đồ về 2D nhìn trọn vẹn Việt Nam'}
             >
               <RotateCcw className="w-4 h-4 group-hover:-rotate-90 transition-transform duration-300" />
@@ -543,11 +552,11 @@ export default function VietnamMapPage() {
               onClick={() => setShowProvinceNames((p) => !p)}
               className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-xl shadow-xl transition-all active:scale-95 cursor-pointer group ${
                 showProvinceNames
-                  ? 'bg-sky-500/90 border-sky-400 text-white shadow-sky-500/30'
-                  : ''
+                  ? (theme === 'lavender' ? 'tsumiki-btn-blue !m-0 !mb-0' : isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0 ring-2 ring-sky-400/70' : 'bg-sky-500/90 border-sky-400 text-white shadow-sky-500/30')
+                  : (isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : '')
               }`}
               style={
-                !showProvinceNames
+                !showProvinceNames && !isTactileMapBtn
                   ? {
                       backgroundColor: 'var(--bg-card)',
                       borderColor: 'var(--border-ui)',
@@ -564,12 +573,16 @@ export default function VietnamMapPage() {
             <button
               type="button"
               onClick={() => setZoomInTrigger((c) => c + 1)}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-md shadow-xl transition-all active:scale-95 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-ui)',
-                color: 'var(--text-title)',
-              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-md shadow-xl transition-all active:scale-95 cursor-pointer ${isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              style={
+                isTactileMapBtn
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-ui)',
+                      color: 'var(--text-title)',
+                    }
+              }
               title={isEn ? 'Zoom in' : 'Phóng to'}
             >
               <Plus className="w-4 h-4" />
@@ -579,12 +592,16 @@ export default function VietnamMapPage() {
             <button
               type="button"
               onClick={() => setZoomOutTrigger((c) => c + 1)}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-md shadow-xl transition-all active:scale-95 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-ui)',
-                color: 'var(--text-title)',
-              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-xl border backdrop-blur-md shadow-xl transition-all active:scale-95 cursor-pointer ${isTactileMapBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+              style={
+                isTactileMapBtn
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-ui)',
+                      color: 'var(--text-title)',
+                    }
+              }
               title={isEn ? 'Zoom out' : 'Thu nhỏ'}
             >
               <Minus className="w-4 h-4" />
@@ -1046,7 +1063,10 @@ export default function VietnamMapPage() {
                       </span>
 
                       {/* Avatar */}
-                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-slate-800 shrink-0 border border-white/10">
+                      <div
+                        className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border"
+                        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
+                      >
                         {player.avatarUrl ? (
                           <img
                             src={player.avatarUrl}
@@ -1057,14 +1077,17 @@ export default function VietnamMapPage() {
                             }}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center font-black text-xs text-sky-400 bg-sky-950/50">
+                          <div
+                            className="w-full h-full flex items-center justify-center font-black text-xs"
+                            style={{ color: 'var(--accent)', backgroundColor: 'var(--accent-bg)' }}
+                          >
                             {displayName.charAt(0).toUpperCase()}
                           </div>
                         )}
                       </div>
 
                       {/* Name & Clan */}
-                      <div className="min-w-0">
+                      <div className="min-w-0" style={{ color: 'var(--text-title)' }}>
                         <UserDisplayName
                           user={{
                             username: player.username,

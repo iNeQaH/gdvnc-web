@@ -53,6 +53,16 @@ export interface NormalizedGdProfile {
   iconSet?: GdPlayerIconSet;
 }
 
+export interface GdSongInfo {
+  songId: number;
+  songName: string;
+  songAuthor: string;
+  sizeMb: number | null;
+  downloadUrl: string | null;
+  newgroundsUrl: string | null;
+  isOfficial: boolean;
+}
+
 export interface NormalizedGdLevel {
   id: number;
   gdLevelId: number;
@@ -75,6 +85,7 @@ export interface NormalizedGdLevel {
   description: string;
   youtube?: string | null;
   video?: string | null;
+  song?: GdSongInfo | null;
 }
 
 // ==========================================
@@ -213,7 +224,67 @@ function extractYoutubeLink(desc: string): string | null {
   return match ? match[1] : null;
 }
 
-function normalizeRawLevel(lvl: Record<string, string>, creatorName: string): NormalizedGdLevel {
+const OFFICIAL_GD_SONGS: Array<{ name: string; author: string }> = [
+  { name: 'Stereo Madness', author: 'ForeverBound' },
+  { name: 'Back On Track', author: 'DJVI' },
+  { name: 'Polargeist', author: 'Step' },
+  { name: 'Dry Out', author: 'DJVI' },
+  { name: 'Base After Base', author: 'DJVI' },
+  { name: 'Cant Let Go', author: 'DJVI' },
+  { name: 'Jumper', author: 'Waterflame' },
+  { name: 'Time Machine', author: 'Waterflame' },
+  { name: 'Cycles', author: 'DJVI' },
+  { name: 'xStep', author: 'DJVI' },
+  { name: 'Clutterfunk', author: 'Waterflame' },
+  { name: 'Theory of Everything', author: 'DJ-Nate' },
+  { name: 'Electroman Adventures', author: 'Waterflame' },
+  { name: 'Clubstep', author: 'DJ-Nate' },
+  { name: 'Electrodynamix', author: 'DJ-Nate' },
+  { name: 'Hexagon Force', author: 'Waterflame' },
+  { name: 'Blast Processing', author: 'Waterflame' },
+  { name: 'Theory of Everything 2', author: 'DJ-Nate' },
+  { name: 'Geometrical Dominator', author: 'Waterflame' },
+  { name: 'Deadlocked', author: 'F-777' },
+  { name: 'Fingerdash', author: 'MDK' },
+  { name: 'Dash', author: 'MDK' },
+];
+
+function parseSongsMap(songsPart?: string): Map<number, GdSongInfo> {
+  const map = new Map<number, GdSongInfo>();
+  if (!songsPart) return map;
+  for (const entry of songsPart.split('~:~')) {
+    const s = parseRobTopMap(entry, '~|~');
+    const songId = Number(s['1']);
+    if (!Number.isFinite(songId) || songId <= 0) continue;
+    let downloadUrl: string | null = null;
+    if (s['10'] && s['10'] !== '-' && s['10'] !== 'NONE') {
+      try {
+        const decoded = decodeURIComponent(s['10']);
+        if (decoded.startsWith('http://') || decoded.startsWith('https://')) {
+          downloadUrl = decoded;
+        }
+      } catch {}
+    }
+    const sizeRaw = Number(s['5']);
+    const isNg = songId < 10000000 && (!downloadUrl || downloadUrl.includes('ngfiles') || downloadUrl.includes('geometrydashcontent'));
+    map.set(songId, {
+      songId,
+      songName: s['2'] || `Song ${songId}`,
+      songAuthor: s['4'] || 'Unknown',
+      sizeMb: Number.isFinite(sizeRaw) && sizeRaw > 0 ? sizeRaw : null,
+      downloadUrl,
+      newgroundsUrl: isNg ? `https://www.newgrounds.com/audio/listen/${songId}` : null,
+      isOfficial: false,
+    });
+  }
+  return map;
+}
+
+function normalizeRawLevel(
+  lvl: Record<string, string>,
+  creatorName: string,
+  songsMap?: Map<number, GdSongInfo>
+): NormalizedGdLevel {
   const id = Number(lvl['1']);
   const name = lvl['2'] || 'Unknown';
   const isPlatformer = lvl['15'] === '5';
@@ -287,6 +358,32 @@ function normalizeRawLevel(lvl: Record<string, string>, creatorName: string): No
 
   const ytId = extractYoutubeLink(description);
 
+  const customSongId = Number(lvl['35'] || 0);
+  const officialIdx = Number(lvl['12'] || 0);
+  let song: GdSongInfo | null = null;
+  if (customSongId > 0) {
+    song = songsMap?.get(customSongId) || {
+      songId: customSongId,
+      songName: `Song #${customSongId}`,
+      songAuthor: 'Unknown',
+      sizeMb: null,
+      downloadUrl: null,
+      newgroundsUrl: customSongId < 10000000 ? `https://www.newgrounds.com/audio/listen/${customSongId}` : null,
+      isOfficial: false,
+    };
+  } else if (officialIdx >= 0 && officialIdx < OFFICIAL_GD_SONGS.length) {
+    const off = OFFICIAL_GD_SONGS[officialIdx];
+    song = {
+      songId: 0,
+      songName: off.name,
+      songAuthor: off.author,
+      sizeMb: null,
+      downloadUrl: null,
+      newgroundsUrl: null,
+      isOfficial: true,
+    };
+  }
+
   return {
     id,
     gdLevelId: id,
@@ -309,6 +406,7 @@ function normalizeRawLevel(lvl: Record<string, string>, creatorName: string): No
     description,
     youtube: ytId,
     video: ytId,
+    song,
   };
 }
 
@@ -329,7 +427,7 @@ export async function fetchGdLevel(gdLevelId: number): Promise<NormalizedGdLevel
   try {
     const raw = await fetchBoomlingsRaw('getGJLevels21.php', { str: gdLevelId, type: 10 });
     if (raw && raw !== '-1') {
-      const [levelsPart, creatorsPart] = raw.split('#');
+      const [levelsPart, creatorsPart, songsPart] = raw.split('#');
       if (levelsPart) {
         const creatorsMap = new Map<string, string>();
         if (creatorsPart) {
@@ -338,12 +436,13 @@ export async function fetchGdLevel(gdLevelId: number): Promise<NormalizedGdLevel
             if (pId && cName) creatorsMap.set(pId, cName);
           }
         }
+        const songsMap = parseSongsMap(songsPart);
 
         for (const item of levelsPart.split('|')) {
           const lvl = parseRobTopMap(item);
           if (Number(lvl['1']) === gdLevelId) {
             const creatorName = creatorsMap.get(lvl['6']) || 'Unknown';
-            const data = normalizeRawLevel(lvl, creatorName);
+            const data = normalizeRawLevel(lvl, creatorName, songsMap);
             levelCache.set(gdLevelId, { data, expiresAt: Date.now() + 5 * 60 * 1000 });
             return data;
           }
@@ -406,6 +505,30 @@ export async function fetchGdLevel(gdLevelId: number): Promise<NormalizedGdLevel
   }
 
   return null;
+}
+
+export async function fetchGdSongInfo(songId: number): Promise<GdSongInfo | null> {
+  if (!Number.isFinite(songId) || songId <= 0) return null;
+  try {
+    const raw = await fetchBoomlingsRaw('getGJSongInfo.php', { songID: songId });
+    if (!raw || raw === '-1' || raw === '-2') return null;
+    const map = parseSongsMap(raw);
+    return map.get(songId) || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchGdLevelMusic(gdLevelId: number): Promise<GdSongInfo | null> {
+  const lvl = await fetchGdLevel(gdLevelId);
+  if (!lvl?.song) return null;
+  if (!lvl.song.isOfficial && lvl.song.songId > 0 && !lvl.song.downloadUrl) {
+    const resolved = await fetchGdSongInfo(lvl.song.songId);
+    if (resolved) {
+      return { ...lvl.song, ...resolved };
+    }
+  }
+  return lvl.song;
 }
 
 /**

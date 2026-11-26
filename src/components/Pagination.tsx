@@ -266,7 +266,7 @@ export default function Pagination({
             value={pageInput}
             onChange={(e) => setPageInput(e.target.value)}
             placeholder={currentPage.toString()}
-            className="w-12 h-6 text-center text-xs font-bold rounded-md border focus:outline-none focus:ring-1 focus:ring-sky-500"
+            className="w-12 h-7 sm:h-8 text-center text-xs font-bold rounded-lg border focus:outline-none focus:ring-1 focus:ring-sky-500"
             style={{
               backgroundColor: 'var(--bg-subtle)',
               borderColor: 'var(--border-ui)',
@@ -278,11 +278,11 @@ export default function Pagination({
           </span>
           <button
             type="submit"
-            className="p-1 rounded-md transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            className="h-7 sm:h-8 min-w-[30px] sm:min-w-[34px] px-2 rounded-lg flex items-center justify-center transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
             style={{ color: 'var(--accent)' }}
             title="Đến trang"
           >
-            <ArrowRight className="w-3 h-3" />
+            <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </form>
 
@@ -305,7 +305,7 @@ export default function Pagination({
               value={rankInput}
               onChange={(e) => setRankInput(e.target.value)}
               placeholder="#1..."
-              className="w-14 h-6 text-center text-xs font-bold rounded-md border focus:outline-none focus:ring-1 focus:ring-sky-500"
+              className="w-14 h-7 sm:h-8 text-center text-xs font-bold rounded-lg border focus:outline-none focus:ring-1 focus:ring-sky-500"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-ui)',
@@ -314,11 +314,11 @@ export default function Pagination({
             />
             <button
               type="submit"
-              className="p-1 rounded-md transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              className="h-7 sm:h-8 min-w-[30px] sm:min-w-[34px] px-2 rounded-lg flex items-center justify-center transition-colors hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
               style={{ color: 'var(--accent)' }}
               title="Đến hạng"
             >
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           </form>
         )}

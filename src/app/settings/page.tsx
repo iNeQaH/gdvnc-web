@@ -945,10 +945,11 @@ export default function SettingsPage() {
               ) : (
                 <Link
                   href="/support"
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-500/10 hover:bg-pink-500/20 text-pink-500 border border-pink-500/30 flex items-center gap-1.5 transition-colors shadow-xs"
+                  className="tsumiki-btn-pink px-4 py-2 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] flex items-center gap-1.5 transition-all shadow-xs hover:brightness-110 active:scale-95"
+                  style={{ backgroundColor: 'var(--accent)' }}
                 >
                   <Heart className="w-3.5 h-3.5" />
-                  <span>Ủng hộ & Nhận Supporter</span>
+                  <span>{language === 'en' ? 'Support' : 'Ủng hộ'}</span>
                 </Link>
               )}
             </div>
@@ -1425,10 +1426,10 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
               {[
-                { id: 'sky', label: t('theme.sky') || 'Sky', color: 'bg-sky-500' },
-                { id: 'sakura', label: t('theme.sakura') || 'Sakura', color: 'bg-pink-400' },
-                { id: 'mono', label: 'Mono', color: 'bg-zinc-500' },
-                { id: 'mint', label: t('theme.mint') || 'Mint (RGB)', color: 'bg-emerald-400', supporterOnly: true },
+                { id: 'sky', label: t('theme.sky') || 'Christmas', color: 'bg-blue-900' },
+                { id: 'sakura', label: t('theme.sakura') || 'Cozy', color: 'bg-amber-800' },
+                { id: 'mono', label: t('theme.mono') || 'Mono', color: 'bg-gray-500' },
+                { id: 'mint', label: t('theme.mint') || 'RGB', color: 'bg-emerald-400', supporterOnly: true },
                 {
                   id: 'custom',
                   label: t('theme.custom') || 'Custom',
@@ -1441,7 +1442,7 @@ export default function SettingsPage() {
                 },
                 { id: 'lavender', label: 'iNeQaH', color: 'bg-purple-500', supporterOnly: true },
                 ...(data?.hasGlitchTheme || currentUser?.hasGlitchTheme
-                  ? [{ id: 'glitch', label: '??? (Glitch)', color: 'gdvn-swatch-glitch', supporterOnly: false }]
+                  ? [{ id: 'glitch', label: '???', color: 'gdvn-swatch-glitch', supporterOnly: false }]
                   : []),
               ].map((th) => {
                 const effectiveTheme = ['futurism', 'floral-cat', 'miku-teto', 'cute-cat', 'owo'].includes(data.profileTheme || '')

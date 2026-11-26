@@ -106,6 +106,8 @@ model User {
   reviewedWorks   CreatorWork[]   @relation("WorkReviewer")
   levelSubmissions LevelSubmission[] @relation("LevelSubmissions")
   reviewedLevelSubs LevelSubmission[] @relation("LevelSubReviewer")
+  levelTagSuggestions LevelTagSuggestion[] @relation("LevelTagSuggestions")
+  reviewedTagSuggestions LevelTagSuggestion[] @relation("LevelTagSuggestionReviewer")
   createdRedeemCodes RedeemCode[]     @relation("RedeemCodeCreator")
   redeemedCodes      RedeemCodeUse[]  @relation("UserRedeemUses")
   spGrants           UserSpGrant[]
@@ -178,6 +180,8 @@ model Level {
 
   records       Record[]
   variants      LevelVariant[]
+  tagAssignments LevelTagAssignment[]
+  tagSuggestions LevelTagSuggestion[]
   hardestClassicFor  User[] @relation("UserHardestClassic")
   hardestPlatformerFor User[] @relation("UserHardestPlatformer")
   hardestChallengeFor User[] @relation("UserHardestChallenge")
@@ -203,11 +207,63 @@ model LevelVariant {
   level       Level    @relation(fields: [levelId], references: [id], onDelete: Cascade)
   gdLevelId   Int      @unique
   name        String?
+  creatorName String?
   label       String   @default("LDM")
   createdById String?
   createdAt   DateTime @default(now())
 
   @@index([levelId])
+}
+
+model LevelCategoryTag {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  group       String   @default("CUSTOM") // GAMEPLAY, STYLE, THEME, META, CUSTOM
+  description String?  @db.Text
+  icon        String   @default("Tag")
+  color       String   @default("#3b82f6")
+  color2      String?
+  effect      String   @default("none") // none, glow, gradient
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  levels      LevelTagAssignment[]
+
+  @@index([group])
+  @@index([sortOrder])
+}
+
+model LevelTagAssignment {
+  id        String           @id @default(uuid())
+  levelId   String
+  level     Level            @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       LevelCategoryTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@unique([levelId, tagId])
+  @@index([levelId])
+  @@index([tagId])
+}
+
+model LevelTagSuggestion {
+  id           String       @id @default(uuid())
+  levelId      String
+  level        Level        @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User         @relation("LevelTagSuggestions", fields: [userId], references: [id], onDelete: Cascade)
+  tagNames     String[]     @default([])
+  status       RecordStatus @default(PENDING)
+  reviewerId   String?
+  reviewer     User?        @relation("LevelTagSuggestionReviewer", fields: [reviewerId], references: [id])
+  rejectReason String?      @db.Text
+  createdAt    DateTime     @default(now())
+  reviewedAt   DateTime?
+
+  @@index([status])
+  @@index([levelId])
+  @@index([userId])
 }
 
 model Record {
@@ -343,6 +399,11 @@ model CreatorWork {
   mode           LevelMode    @default(CLASSIC)
   isVN           Boolean      @default(false)
   isChallenge    Boolean      @default(false)
+  isDemonList    Boolean      @default(false)
+  isSlop         Boolean      @default(false)
+  isLdm          Boolean      @default(false)
+  ldmParentGdId  Int?
+  categoryTags   String[]     @default([])
   difficultyFace Int          @default(0)
   ratingType     String       @default("NONE")
   status       RecordStatus @default(PENDING)
@@ -375,6 +436,11 @@ model LevelSubmission {
   mode           LevelMode    @default(CLASSIC)
   isVN           Boolean      @default(false)
   isChallenge    Boolean      @default(false)
+  isDemonList    Boolean      @default(false)
+  isSlop         Boolean      @default(false)
+  isLdm          Boolean      @default(false)
+  ldmParentGdId  Int?
+  categoryTags   String[]     @default([])
   difficultyFace Int          @default(0)
   ratingType     String       @default("NONE")
   status         RecordStatus @default(PENDING)

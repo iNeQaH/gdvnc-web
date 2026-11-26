@@ -9,6 +9,8 @@ import { clipReviewNote, notifyWithNote } from '@/lib/reviewNote';
 import { resolveStaffReviewerId } from '@/lib/reviewerDisplay';
 import { normalizeMinPercent } from '@/lib/ScoringEngine';
 import { clipText, isHttpsUrl } from '@/lib/validate';
+import { assignCategoryTagsToLevel, linkLdmVariantOnApprove } from '@/lib/levelTagSync';
+import { normalizeTagList } from '@/lib/levelTagsCatalog';
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isBrowserSameOriginFetch(req)) {
@@ -64,6 +66,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           mode: body.mode === 'PLATFORMER' ? LevelMode.PLATFORMER : body.mode === 'CLASSIC' ? LevelMode.CLASSIC : submission.mode,
           isVN: body.isVN !== undefined ? Boolean(body.isVN) : submission.isVN,
           isChallenge: body.isChallenge !== undefined ? Boolean(body.isChallenge) : submission.isChallenge,
+          isDemonList: body.isDemonList !== undefined ? Boolean(body.isDemonList) : submission.isDemonList,
+          isSlop: body.isSlop !== undefined ? Boolean(body.isSlop) : submission.isSlop,
+          isLdm: body.isLdm !== undefined ? Boolean(body.isLdm) : submission.isLdm,
+          ldmParentGdId: body.ldmParentGdId !== undefined ? parseOptionalInt(body.ldmParentGdId) : submission.ldmParentGdId,
+          categoryTags: body.categoryTags !== undefined ? normalizeTagList(body.categoryTags) : submission.categoryTags,
           difficultyFace: Number.isFinite(nextFace) ? Math.max(0, Math.min(14, nextFace)) : submission.difficultyFace,
           ratingType: body.ratingType !== undefined ? (clipText(body.ratingType, 20) || 'NONE') : submission.ratingType,
         },
@@ -94,24 +101,39 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ success: true, submission: updated });
     }
 
-    const result = await upsertLevelFromForm({
-      gdLevelId: submission.gdLevelId,
-      creatorName: submission.user?.gdUsername || submission.user?.username || undefined,
-      videoUrl: submission.videoUrl || '',
-      minPercent: submission.minPercent,
-      placement: submission.placement,
-      vnPlacement: submission.vnPlacement,
-      mode: submission.mode,
-      isVN: submission.isVN,
-      isChallenge: submission.isChallenge,
-      difficultyFace: submission.difficultyFace,
-      ratingType: submission.ratingType,
-    });
+    let resultName = `ID ${submission.gdLevelId}`;
+    if (submission.isLdm && submission.ldmParentGdId) {
+      const linked = await linkLdmVariantOnApprove({
+        parentGdLevelId: submission.ldmParentGdId,
+        ldmGdLevelId: submission.gdLevelId,
+        adminId: admin.userId,
+      });
+      resultName = `${linked.parentName} (LDM)`;
+    } else {
+      const result = await upsertLevelFromForm({
+        gdLevelId: submission.gdLevelId,
+        creatorName: submission.user?.gdUsername || submission.user?.username || undefined,
+        videoUrl: submission.videoUrl || '',
+        minPercent: submission.minPercent,
+        placement: submission.placement,
+        vnPlacement: submission.vnPlacement,
+        mode: submission.mode,
+        isVN: submission.isVN,
+        isChallenge: submission.isChallenge,
+        difficultyFace: submission.difficultyFace,
+        ratingType: submission.ratingType,
+      });
+      resultName = result.name;
 
-    await prisma.level.update({
-      where: { gdLevelId: submission.gdLevelId },
-      data: { creatorId: submission.userId },
-    });
+      const lvl = await prisma.level.update({
+        where: { gdLevelId: submission.gdLevelId },
+        data: { creatorId: submission.userId },
+        select: { id: true },
+      });
+      if (submission.categoryTags?.length) {
+        await assignCategoryTagsToLevel(lvl.id, submission.categoryTags, body.tagColors);
+      }
+    }
 
     const updated = await prisma.levelSubmission.update({
       where: { id },
@@ -128,13 +150,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         userId: submission.userId,
         title: 'Submit Level đã được duyệt',
         message: notifyWithNote(
-          `Level "${result.name}" (ID ${submission.gdLevelId}) đã được thêm vào danh sách.`,
+          `Level "${resultName}" (ID ${submission.gdLevelId}) đã được thêm vào danh sách.`,
           note
         ),
       },
     });
 
-    return NextResponse.json({ success: true, submission: updated, level: result });
+    return NextResponse.json({ success: true, submission: updated });
   } catch (error: any) {
     return publicApiError(error, 'Lỗi xử lý submit level', 500);
   }

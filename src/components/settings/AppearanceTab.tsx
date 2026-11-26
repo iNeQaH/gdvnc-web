@@ -8,11 +8,11 @@ import {
   Sun,
   Moon,
   Monitor,
-  Cloud,
-  Flower2,
+  Home,
   Rainbow,
   Blend,
   Sparkles,
+  Snowflake,
   Check,
   Lock,
   ShieldCheck,
@@ -55,9 +55,9 @@ export default function AppearanceTab({ currentUser }: AppearanceTabProps) {
   ];
 
   const REGULAR_THEME_LIST = [
-    { id: 'sky' as ThemeType, label: t('theme.sky') || 'Sky', icon: Cloud, color: 'bg-sky-500' },
-    { id: 'sakura' as ThemeType, label: t('theme.sakura') || 'Sakura', icon: Flower2, color: 'bg-pink-400' },
-    { id: 'mono' as ThemeType, label: 'Mono', icon: Palette, color: 'bg-zinc-500' },
+    { id: 'sky' as ThemeType, label: t('theme.sky') || 'Christmas', icon: Snowflake, color: 'bg-blue-900' },
+    { id: 'sakura' as ThemeType, label: t('theme.sakura') || 'Cozy', icon: Home, color: 'bg-amber-800' },
+    { id: 'mono' as ThemeType, label: t('theme.mono') || 'Mono', icon: Palette, color: 'bg-gray-500' },
     { id: 'mint' as ThemeType, label: t('theme.mint') || 'RGB', icon: Rainbow, color: 'gdvn-swatch-rgb', supporterOnly: true },
     {
       id: 'custom' as ThemeType,
@@ -77,7 +77,7 @@ export default function AppearanceTab({ currentUser }: AppearanceTabProps) {
       ? [
           {
             id: 'glitch' as ThemeType,
-            label: '??? (Glitch)',
+            label: '???',
             icon: Sparkles,
             color: 'gdvn-swatch-glitch',
             meta: { tagline: 'Secret • Glitch • Easter Egg' },

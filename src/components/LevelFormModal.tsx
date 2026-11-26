@@ -6,6 +6,7 @@ import { DifficultyRatingIcon } from '@/components/DifficultyRatingIcon';
 import ColorToggle from './ColorToggle';
 import { uploadImagesToUt } from '@/lib/localUploadClient';
 import { mapDifficultyFace, mapRatingType } from '@/lib/gdDifficulty';
+import { isValidTagName, MAX_LEVEL_CATEGORY_TAGS, MAX_TAG_NAME_LENGTH, sanitizeTagName } from '@/lib/levelTagsCatalog';
 
 interface LevelFormModalProps {
   isOpen: boolean;
@@ -36,6 +37,10 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
     mode: 'CLASSIC',
     isVN: false,
     isChallenge: false,
+    isDemonList: false,
+    isLdm: false,
+    ldmParentGdId: '',
+    categoryTags: [] as string[],
     difficultyFace: 10,
     ratingType: 'NONE' as 'NONE' | 'RATE' | 'FEATURE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC'
   });
@@ -43,6 +48,9 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
   const [fetchingLevel, setFetchingLevel] = useState(false);
   const fetchSeq = useRef(0);
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [catalogTags, setCatalogTags] = useState<Array<{ id: string; name: string; color: string; group: string }>>([]);
+  const [customTagInput, setCustomTagInput] = useState('');
+  const [tagSearch, setTagSearch] = useState('');
   const [workDesc, setWorkDesc] = useState('');
   const [workImageUrls, setWorkImageUrls] = useState<string[]>([]);
   const [fetchedLevelName, setFetchedLevelName] = useState('');
@@ -127,6 +135,10 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
         mode: initialData.mode || 'CLASSIC',
         isVN: initialData.isVN || false,
         isChallenge: initialData.isChallenge || false,
+        isDemonList: Boolean(initialData.placement),
+        isLdm: false,
+        ldmParentGdId: '',
+        categoryTags: Array.isArray(initialData.categoryTags) ? initialData.categoryTags.map((t: any) => typeof t === 'string' ? t : t.name).filter(Boolean) : [],
         difficultyFace: initialFace,
         ratingType: initialRating,
       });
@@ -149,6 +161,10 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
         mode: 'CLASSIC',
         isVN: false,
         isChallenge: false,
+        isDemonList: false,
+        isLdm: false,
+        ldmParentGdId: '',
+        categoryTags: [],
         difficultyFace: 10,
         ratingType: 'NONE',
       });
@@ -178,7 +194,38 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
     return () => clearTimeout(timer);
   }, [form.gdLevelId, isOpen, initialData]);
 
+  useEffect(() => {
+    if (!isOpen || catalogTags.length > 0) return;
+    fetch('/api/level-tags')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.tags)) setCatalogTags(data.tags);
+      })
+      .catch(() => {});
+  }, [isOpen, catalogTags.length]);
+
   if (!isOpen) return null;
+
+  const isSlopActive = creatorSubmit && !form.isLdm && !form.isDemonList && !form.isVN && !form.isChallenge;
+
+  const addCustomCategoryTag = () => {
+    const clean = sanitizeTagName(customTagInput);
+    if (!clean) return;
+    if (!isValidTagName(clean)) {
+      showToast(`Tag tối đa ${MAX_TAG_NAME_LENGTH} ký tự (chữ, số, khoảng trắng, - + . / & ' ! ?).`, 'error');
+      return;
+    }
+    if (form.categoryTags.length >= MAX_LEVEL_CATEGORY_TAGS) {
+      showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag category / level.`, 'error');
+      return;
+    }
+    if (form.categoryTags.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+      showToast('Tag này đã được chọn.', 'error');
+      return;
+    }
+    setForm((prev) => ({ ...prev, categoryTags: [...prev.categoryTags, clean] }));
+    setCustomTagInput('');
+  };
 
   const cycleDifficulty = (delta: number) => {
     const sequence = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -239,6 +286,11 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
 
     const finalRatingType = (hasFetchedGd && form.ratingType === fetchedRatingType) ? form.ratingType : 'NONE';
 
+    if (creatorSubmit && form.isLdm && (!form.ldmParentGdId.trim() || !/^\d+$/.test(form.ldmParentGdId.trim()))) {
+      showToast('Vui lòng nhập ID Level gốc hợp lệ cho bản LDM.', 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch(submitUrl || '/api/admin/levels', {
@@ -247,6 +299,7 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
         body: JSON.stringify({
           ...(extraPayload || {}),
           ...form,
+          isSlop: isSlopActive,
           ratingType: finalRatingType,
           ...(creatorSubmit
             ? {
@@ -400,10 +453,22 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
                   {t('tags.button')}
                 </button>
               </div>
-              {(form.isVN || form.isChallenge) && (
+              {(isSlopActive || form.isLdm || form.isDemonList || form.isVN || form.isChallenge || form.categoryTags.length > 0) && (
                 <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                  {form.isVN && <span className="px-1.5 py-0.5 rounded bg-red-500/10 text-red-500">VN</span>}
-                  {form.isChallenge && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600">Challenge</span>}
+                  {isSlopActive && (
+                    <span className="px-2 py-0.5 rounded font-black uppercase bg-[#0c0a09] text-red-500 border border-red-800">
+                      SLOP
+                    </span>
+                  )}
+                  {form.isLdm && <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500 border border-sky-500/25">LDM</span>}
+                  {form.isDemonList && <span className="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-500 border border-purple-500/25">Demon List</span>}
+                  {form.isVN && <span className="px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20">VN</span>}
+                  {form.isChallenge && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 border border-amber-500/25">Challenge</span>}
+                  {form.categoryTags.map((tagName) => (
+                    <span key={tagName} className="px-1.5 py-0.5 rounded bg-black/20 border border-white/15 ui-title">
+                      {tagName}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>
@@ -412,6 +477,64 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
           <div className="grid grid-cols-2 gap-3">
             {/* Rank Fields Ordering Logic */}
             {(() => {
+              if (creatorSubmit) {
+                const fields: React.ReactNode[] = [];
+                if (form.isLdm) {
+                  fields.push(
+                    <div key="ldm-parent" className="space-y-1.5 col-span-2">
+                      <label className="text-[11px] font-bold uppercase text-sky-500">ID Level gốc (cho bản LDM)</label>
+                      <input
+                        type="number"
+                        value={form.ldmParentGdId}
+                        onChange={(e) => setForm({ ...form, ldmParentGdId: e.target.value })}
+                        className="w-full ui-input px-3 py-2 rounded-xl text-xs font-bold font-mono"
+                        placeholder="VD: 10565740"
+                      />
+                    </div>
+                  );
+                } else if (form.isChallenge) {
+                  fields.push(
+                    <div key="challenge-rank" className="space-y-1.5">
+                      <label className="text-[11px] font-bold uppercase text-amber-500">Hạng Challenge</label>
+                      <input
+                        type="number"
+                        value={form.placement}
+                        onChange={(e) => setForm({ ...form, placement: e.target.value })}
+                        className="w-full ui-input px-3 py-2 rounded-xl text-xs font-bold"
+                      />
+                    </div>
+                  );
+                } else {
+                  if (form.isDemonList) {
+                    fields.push(
+                      <div key="demon-top" className="space-y-1.5">
+                        <label className="text-[11px] font-bold uppercase text-purple-500">Top list</label>
+                        <input
+                          type="number"
+                          value={form.placement}
+                          onChange={(e) => setForm({ ...form, placement: e.target.value })}
+                          className="w-full ui-input px-3 py-2 rounded-xl text-xs font-bold"
+                        />
+                      </div>
+                    );
+                  }
+                  if (form.isVN) {
+                    fields.push(
+                      <div key="vn-rank" className="space-y-1.5">
+                        <label className="text-[11px] font-bold uppercase text-red-500">Hạng VN (Featured List)</label>
+                        <input
+                          type="number"
+                          value={form.vnPlacement}
+                          onChange={(e) => setForm({ ...form, vnPlacement: e.target.value })}
+                          className="w-full ui-input px-3 py-2 rounded-xl text-xs font-bold"
+                        />
+                      </div>
+                    );
+                  }
+                }
+                return fields;
+              }
+
               const vnField = form.isVN && !form.isChallenge && (
                 <div key="vn" className="space-y-1.5">
                   <label className={`text-[11px] font-bold uppercase ${editSource === 'featured' || editSource === 'vn' ? 'text-[var(--accent)]' : 'ui-dim'}`}>
@@ -422,7 +545,6 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
                     value={form.vnPlacement}
                     onChange={e => setForm({...form, vnPlacement: e.target.value})}
                     className={`w-full ui-input px-3 py-2 rounded-xl text-xs font-bold ${editSource === 'featured' || editSource === 'vn' ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : ''}`}
-                    placeholder={t('admin.vn_placement_ph')}
                     autoFocus={editSource === 'featured' || editSource === 'vn'}
                   />
                 </div>
@@ -438,7 +560,6 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
                     value={form.classicRank}
                     onChange={e => setForm({...form, classicRank: e.target.value})}
                     className={`w-full ui-input px-3 py-2 rounded-xl text-xs font-bold ${editSource === 'classic' ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : ''}`}
-                    placeholder="Classic List #"
                     autoFocus={editSource === 'classic'}
                   />
                 </div>
@@ -454,7 +575,6 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
                     value={form.placement}
                     onChange={e => setForm({...form, placement: e.target.value})}
                     className={`w-full ui-input px-3 py-2 rounded-xl text-xs font-bold ${['demonlist', 'pemonlist', 'challenge'].includes(editSource as string) ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : ''}`}
-                    placeholder={t('admin.unranked')}
                     autoFocus={['demonlist', 'pemonlist', 'challenge'].includes(editSource as string)}
                   />
                 </div>
@@ -556,7 +676,7 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
           onClick={() => setTagsOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
             style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -566,14 +686,176 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <ColorToggle pressed={form.isVN} onToggle={() => setForm({ ...form, isVN: !form.isVN })}>
-                VN
-              </ColorToggle>
-              <ColorToggle pressed={form.isChallenge} onToggle={() => setForm({ ...form, isChallenge: !form.isChallenge })}>
-                Challenge
-              </ColorToggle>
+
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase ui-dim">Tag hệ thống</div>
+              <div className="flex flex-wrap gap-2">
+                {creatorSubmit && (
+                  <ColorToggle
+                    pressed={form.isLdm}
+                    onToggle={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isLdm: !prev.isLdm,
+                      }))
+                    }
+                  >
+                    LDM
+                  </ColorToggle>
+                )}
+                {creatorSubmit && (
+                  <ColorToggle
+                    pressed={form.isDemonList}
+                    onToggle={() =>
+                      setForm((prev) => {
+                        const next = !prev.isDemonList;
+                        return {
+                          ...prev,
+                          isDemonList: next,
+                          isChallenge: next ? false : prev.isChallenge,
+                        };
+                      })
+                    }
+                  >
+                    Demon List
+                  </ColorToggle>
+                )}
+                <ColorToggle
+                  pressed={form.isVN}
+                  onToggle={() =>
+                    setForm((prev) => {
+                      const next = !prev.isVN;
+                      return {
+                        ...prev,
+                        isVN: next,
+                        isChallenge: next ? false : prev.isChallenge,
+                      };
+                    })
+                  }
+                >
+                  VN
+                </ColorToggle>
+                <ColorToggle
+                  pressed={form.isChallenge}
+                  onToggle={() =>
+                    setForm((prev) => {
+                      const next = !prev.isChallenge;
+                      return {
+                        ...prev,
+                        isChallenge: next,
+                        isDemonList: next ? false : prev.isDemonList,
+                        isVN: next ? false : prev.isVN,
+                        vnPlacement: next ? '' : prev.vnPlacement,
+                      };
+                    })
+                  }
+                >
+                  Challenge
+                </ColorToggle>
+              </div>
             </div>
+
+            <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase ui-dim">
+                  Category Tags ({form.categoryTags.length}/{MAX_LEVEL_CATEGORY_TAGS})
+                </span>
+                <input
+                  type="text"
+                  value={tagSearch}
+                  onChange={(e) => setTagSearch(e.target.value)}
+                  placeholder="Tìm tag..."
+                  className="w-32 px-2 py-1 rounded text-[11px] ui-input"
+                />
+              </div>
+
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  maxLength={MAX_TAG_NAME_LENGTH}
+                  value={customTagInput}
+                  onChange={(e) => setCustomTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomCategoryTag();
+                    }
+                  }}
+                  placeholder={`Tự điền tag mới (<= ${MAX_TAG_NAME_LENGTH} ký tự)...`}
+                  className="flex-1 px-2.5 py-1.5 rounded-lg text-xs ui-input"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomCategoryTag}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold border ui-title cursor-pointer"
+                  style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)' }}
+                >
+                  Thêm
+                </button>
+              </div>
+
+              {form.categoryTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {form.categoryTags.map((tagName) => (
+                    <span
+                      key={tagName}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-sky-500/15 text-sky-500 border border-sky-500/30"
+                    >
+                      {tagName}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            categoryTags: prev.categoryTags.filter((x) => x !== tagName),
+                          }))
+                        }
+                        className="hover:text-red-500 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-2 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                {catalogTags
+                  .filter((tag) => !tagSearch.trim() || tag.name.toLowerCase().includes(tagSearch.trim().toLowerCase()))
+                  .map((tag) => {
+                    const picked = form.categoryTags.some((s) => s.toLowerCase() === tag.name.toLowerCase());
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => {
+                          if (picked) {
+                            setForm((prev) => ({
+                              ...prev,
+                              categoryTags: prev.categoryTags.filter((s) => s.toLowerCase() !== tag.name.toLowerCase()),
+                            }));
+                          } else {
+                            if (form.categoryTags.length >= MAX_LEVEL_CATEGORY_TAGS) {
+                              showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag category.`, 'error');
+                              return;
+                            }
+                            setForm((prev) => ({ ...prev, categoryTags: [...prev.categoryTags, tag.name] }));
+                          }
+                        }}
+                        className="px-2 py-0.5 rounded text-[10px] font-black uppercase border cursor-pointer transition-all"
+                        style={{
+                          backgroundColor: picked ? tag.color : '#0c0e14',
+                          borderColor: tag.color || '#3b82f6',
+                          color: picked ? '#090a0f' : '#f8fafc',
+                        }}
+                      >
+                        {tag.name}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => setTagsOpen(false)}

@@ -90,6 +90,8 @@
   color: #1e1b4b !important; 
   font-weight: bold !important;
   border-radius: 12px !important;
+  line-height: 1.25 !important;
+  min-height: 2rem;
   position: relative;
   overflow: hidden;
   margin-bottom: 3px;

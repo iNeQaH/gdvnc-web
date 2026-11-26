@@ -20,6 +20,8 @@ import {
   Check,
   HardDrive,
   Download,
+  Tag,
+  Pencil,
 } from 'lucide-react';
 import BadgeIcon, { IconGlyph } from '@/components/BadgeIcon';
 import { useLanguage } from '@/components/LanguageContext';
@@ -114,6 +116,73 @@ export default function LevelsTab({
   const [isBadgeEditModalOpen, setIsBadgeEditModalOpen] = useState(false);
   const [draggedBadgeId, setDraggedBadgeId] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  // Level Category Tags state
+  const [levelTags, setLevelTags] = useState<any[]>([]);
+  const [loadingLevelTags, setLoadingLevelTags] = useState(false);
+  const [levelTagSearch, setLevelTagSearch] = useState('');
+  const [levelTagGroupFilter, setLevelTagGroupFilter] = useState('ALL');
+  const emptyLevelTagForm = { id: '', name: '', group: 'CUSTOM', icon: 'Tag', color: '#3b82f6', effect: 'none', description: '' };
+  const [levelTagForm, setLevelTagForm] = useState(emptyLevelTagForm);
+  const [savingLevelTag, setSavingLevelTag] = useState(false);
+
+  const fetchLevelTagsAdmin = async () => {
+    setLoadingLevelTags(true);
+    try {
+      const res = await fetch('/api/admin/level-tags');
+      const data = await res.json();
+      if (data.success) setLevelTags(data.tags || []);
+    } catch {} finally {
+      setLoadingLevelTags(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchLevelTagsAdmin();
+  }, []);
+
+  const handleSaveLevelTag = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingLevelTag(true);
+    try {
+      const isEdit = Boolean(levelTagForm.id);
+      const url = isEdit ? `/api/admin/level-tags/${levelTagForm.id}` : '/api/admin/level-tags';
+      const res = await fetch(url, {
+        method: isEdit ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(levelTagForm),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Lỗi lưu tag.', 'error');
+        return;
+      }
+      showToast(isEdit ? 'Đã cập nhật Category Tag!' : 'Đã tạo Category Tag mới!', 'success');
+      setLevelTagForm(emptyLevelTagForm);
+      await fetchLevelTagsAdmin();
+    } catch {
+      showToast('Lỗi kết nối server.', 'error');
+    } finally {
+      setSavingLevelTag(false);
+    }
+  };
+
+  const handleDeleteLevelTag = (tag: any) => {
+    showConfirm(`Xóa Category Tag "${tag.name}"?`, async () => {
+      try {
+        const res = await fetch(`/api/admin/level-tags/${tag.id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Lỗi xóa tag.', 'error');
+          return;
+        }
+        showToast('Đã xóa tag.', 'success');
+        setLevelTags((prev) => prev.filter((x) => x.id !== tag.id));
+      } catch {
+        showToast('Lỗi kết nối server.', 'error');
+      }
+    });
+  };
 
   // Redeem Codes state
   const [redeemCodes, setRedeemCodes] = useState<any[]>([]);
@@ -1064,6 +1133,174 @@ export default function LevelsTab({
               <AdminListPager page={badgePage} total={filteredBadges?.length || 0} onPage={setBadgePage} t={t} pageSize={badgePageSize as number} />
             )}
           </div>
+        </div>
+      </FnSection>
+
+      {/* Level Category Tags Management */}
+      <FnSection
+        title="Quản lý Category Tag (Level)"
+        icon={<Tag className="w-4 h-4 text-sky-500" />}
+        desc="Tạo, đổi màu thủ công, sửa và xóa các tag phân loại cho level (Fast Paced, Memory, Collab...)"
+      >
+        <div className="space-y-4 pt-2">
+          <form onSubmit={handleSaveLevelTag} className="p-3.5 rounded-xl border space-y-3" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold ui-title">
+                {levelTagForm.id ? `Đang sửa: ${levelTagForm.name}` : 'Tạo Category Tag mới'}
+              </span>
+              {levelTagForm.id && (
+                <button
+                  type="button"
+                  onClick={() => setLevelTagForm(emptyLevelTagForm)}
+                  className="text-[11px] font-bold ui-dim hover:underline cursor-pointer"
+                >
+                  Hủy sửa
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <input
+                type="text"
+                maxLength={15}
+                required
+                placeholder="Tên tag (<= 15 ký tự)"
+                value={levelTagForm.name}
+                onChange={(e) => setLevelTagForm({ ...levelTagForm, name: e.target.value })}
+                className="ui-input px-3 py-1.5 rounded-lg"
+              />
+              <select
+                value={levelTagForm.group}
+                onChange={(e) => setLevelTagForm({ ...levelTagForm, group: e.target.value })}
+                className="ui-input px-2.5 py-1.5 rounded-lg"
+              >
+                <option value="GAMEPLAY">GAMEPLAY</option>
+                <option value="STYLE">STYLE</option>
+                <option value="THEME">THEME</option>
+                <option value="META">META</option>
+                <option value="CUSTOM">CUSTOM</option>
+              </select>
+              <select
+                value={levelTagForm.icon}
+                onChange={(e) => setLevelTagForm({ ...levelTagForm, icon: e.target.value })}
+                className="ui-input px-2.5 py-1.5 rounded-lg"
+              >
+                {BADGE_ICON_NAMES.map((ic) => (
+                  <option key={ic} value={ic}>{ic}</option>
+                ))}
+              </select>
+              <div className="flex items-center gap-2">
+                <ColorPicker
+                  value={levelTagForm.color}
+                  onChange={(c) => setLevelTagForm({ ...levelTagForm, color: c })}
+                />
+                <select
+                  value={levelTagForm.effect}
+                  onChange={(e) => setLevelTagForm({ ...levelTagForm, effect: e.target.value })}
+                  className="flex-1 ui-input px-2 py-1.5 rounded-lg"
+                >
+                  <option value="none">Thường</option>
+                  <option value="glow">Phát sáng (Glow)</option>
+                </select>
+              </div>
+              <input
+                type="text"
+                placeholder="Mô tả ngắn..."
+                value={levelTagForm.description}
+                onChange={(e) => setLevelTagForm({ ...levelTagForm, description: e.target.value })}
+                className="ui-input px-3 py-1.5 rounded-lg sm:col-span-2 lg:col-span-3"
+              />
+              <button
+                type="submit"
+                disabled={savingLevelTag}
+                className="px-4 py-1.5 rounded-lg font-bold cursor-pointer disabled:opacity-50"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+              >
+                {savingLevelTag ? 'Đang lưu...' : (levelTagForm.id ? 'Cập nhật Tag' : 'Thêm Tag')}
+              </button>
+            </div>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[160px]">
+              <Search className="w-3.5 h-3.5 ui-dim absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={levelTagSearch}
+                onChange={(e) => setLevelTagSearch(e.target.value)}
+                placeholder="Tìm category tag..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs ui-input"
+              />
+            </div>
+            <select
+              value={levelTagGroupFilter}
+              onChange={(e) => setLevelTagGroupFilter(e.target.value)}
+              className="ui-input px-2.5 py-1.5 rounded-lg text-xs"
+            >
+              <option value="ALL">Tất cả nhóm</option>
+              <option value="GAMEPLAY">GAMEPLAY</option>
+              <option value="STYLE">STYLE</option>
+              <option value="THEME">THEME</option>
+              <option value="META">META</option>
+              <option value="CUSTOM">CUSTOM</option>
+            </select>
+          </div>
+
+          {loadingLevelTags ? (
+            <div className="p-4 text-center text-xs ui-dim">Đang tải tag...</div>
+          ) : (
+            <div className="flex flex-wrap gap-2 max-h-72 overflow-y-auto p-3 rounded-xl border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}>
+              {levelTags
+                .filter((tag) => {
+                  const qOk = !levelTagSearch.trim() || tag.name.toLowerCase().includes(levelTagSearch.trim().toLowerCase());
+                  const gOk = levelTagGroupFilter === 'ALL' || tag.group === levelTagGroupFilter;
+                  return qOk && gOk;
+                })
+                .map((tag) => (
+                  <div
+                    key={tag.id}
+                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[11px] font-black uppercase"
+                    style={{
+                      backgroundColor: '#0c0e14',
+                      borderColor: tag.color || '#3b82f6',
+                      color: '#f8fafc',
+                      boxShadow: tag.effect === 'glow' ? `0 0 8px ${tag.color}66` : undefined,
+                    }}
+                    title={tag.description || tag.name}
+                  >
+                    <span style={{ color: tag.color || '#3b82f6' }} className="inline-flex">
+                      <IconGlyph icon={tag.icon || 'Tag'} className="w-3 h-3" />
+                    </span>
+                    <span>{tag.name}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLevelTagForm({
+                          id: tag.id,
+                          name: tag.name,
+                          group: tag.group || 'CUSTOM',
+                          icon: tag.icon || 'Tag',
+                          color: tag.color || '#3b82f6',
+                          effect: tag.effect || 'none',
+                          description: tag.description || '',
+                        })
+                      }
+                      className="p-0.5 text-slate-300 hover:text-sky-400 cursor-pointer"
+                      title="Sửa tag"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLevelTag(tag)}
+                      className="p-0.5 text-slate-300 hover:text-red-400 cursor-pointer"
+                      title="Xóa tag"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
       </FnSection>
 

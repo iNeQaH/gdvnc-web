@@ -62,6 +62,18 @@ export async function GET(req: Request) {
       whereClause.level = { ...whereClause.level, isVN: true };
     } else if (tag === 'NON_VN') {
       whereClause.level = { ...whereClause.level, isVN: false };
+    } else if (tag === 'CHALLENGE') {
+      whereClause.level = { ...whereClause.level, isChallenge: true };
+    } else if (tag === 'DEMON_LIST') {
+      whereClause.level = { ...whereClause.level, isChallenge: false, placement: { not: null } };
+    } else if (tag === 'LDM') {
+      whereClause.level = { ...whereClause.level, variants: { some: {} } };
+    } else if (tag === 'SLOP') {
+      whereClause.level = { ...whereClause.level, isChallenge: false, isVN: false, placement: null };
+    } else if (tag === 'CLASSIC') {
+      whereClause.level = { ...whereClause.level, mode: 'CLASSIC' };
+    } else if (tag === 'PLATFORMER') {
+      whereClause.level = { ...whereClause.level, mode: 'PLATFORMER' };
     }
 
     const [records, grouped] = await Promise.all([

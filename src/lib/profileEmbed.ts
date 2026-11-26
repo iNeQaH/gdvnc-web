@@ -228,8 +228,9 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
   const description = rankParts.length > 0 ? rankParts.join(' | ') : (user.bio?.trim() || 'Hồ sơ người chơi GDVN');
 
   // Determine user's active theme color for Discord embed border
-  let themeColor = '#0ea5e9';
-  if (user.profileTheme === 'sakura') themeColor = '#ec4899';
+  let themeColor = '#2563eb';
+  if (user.profileTheme === 'sakura') themeColor = '#b45309';
+  else if (user.profileTheme === 'christmas') themeColor = '#2563eb';
   else if (user.profileTheme === 'lavender') themeColor = '#a855f7';
   else if (user.profileTheme === 'mint') themeColor = '#10b981';
   else if (user.profileTheme === 'peach') themeColor = '#f43f5e';

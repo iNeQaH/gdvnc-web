@@ -29,7 +29,12 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'HomePost' AND column_name IN ('id', 'likedUserIds'))
         OR (table_name = 'SepayTransaction' AND column_name = 'id')
         OR (table_name = 'WeeklyActivityRecap' AND column_name IN ('id', 'allPlayers'))
-        OR (table_name = 'LevelVariant' AND column_name = 'id')
+        OR (table_name = 'LevelVariant' AND column_name IN ('id', 'creatorName'))
+        OR (table_name = 'LevelCategoryTag' AND column_name = 'id')
+        OR (table_name = 'LevelTagAssignment' AND column_name = 'id')
+        OR (table_name = 'LevelTagSuggestion' AND column_name = 'id')
+        OR (table_name = 'CreatorWork' AND column_name IN ('isDemonList', 'isSlop', 'isLdm', 'ldmParentGdId', 'categoryTags'))
+        OR (table_name = 'LevelSubmission' AND column_name IN ('isDemonList', 'isSlop', 'isLdm', 'ldmParentGdId', 'categoryTags'))
       )
   `;
   return new Set(rows.map((row) => `${row.table_name}.${row.column_name}`));
@@ -406,6 +411,7 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
         "levelId" TEXT NOT NULL,
         "gdLevelId" INTEGER NOT NULL,
         "name" TEXT,
+        "creatorName" TEXT,
         "label" TEXT NOT NULL DEFAULT 'LDM',
         "createdById" TEXT,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -415,6 +421,97 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
     `);
     await db.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "LevelVariant_gdLevelId_key" ON "LevelVariant"("gdLevelId")`);
     await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelVariant_levelId_idx" ON "LevelVariant"("levelId")`);
+  }
+  if (!have.has('LevelVariant.creatorName')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelVariant" ADD COLUMN IF NOT EXISTS "creatorName" TEXT`);
+  }
+  if (!have.has('LevelCategoryTag.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "LevelCategoryTag" (
+        "id" TEXT NOT NULL,
+        "name" TEXT NOT NULL,
+        "group" TEXT NOT NULL DEFAULT 'CUSTOM',
+        "description" TEXT,
+        "icon" TEXT NOT NULL DEFAULT 'Tag',
+        "color" TEXT NOT NULL DEFAULT '#3b82f6',
+        "color2" TEXT,
+        "effect" TEXT NOT NULL DEFAULT 'none',
+        "sortOrder" INTEGER NOT NULL DEFAULT 0,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "LevelCategoryTag_pkey" PRIMARY KEY ("id")
+      )
+    `);
+    await db.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "LevelCategoryTag_name_key" ON "LevelCategoryTag"("name")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelCategoryTag_group_idx" ON "LevelCategoryTag"("group")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelCategoryTag_sortOrder_idx" ON "LevelCategoryTag"("sortOrder")`);
+  }
+  if (!have.has('LevelTagAssignment.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "LevelTagAssignment" (
+        "id" TEXT NOT NULL,
+        "levelId" TEXT NOT NULL,
+        "tagId" TEXT NOT NULL,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "LevelTagAssignment_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "LevelTagAssignment_levelId_fkey" FOREIGN KEY ("levelId") REFERENCES "Level"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "LevelTagAssignment_tagId_fkey" FOREIGN KEY ("tagId") REFERENCES "LevelCategoryTag"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
+    `);
+    await db.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "LevelTagAssignment_levelId_tagId_key" ON "LevelTagAssignment"("levelId", "tagId")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagAssignment_levelId_idx" ON "LevelTagAssignment"("levelId")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagAssignment_tagId_idx" ON "LevelTagAssignment"("tagId")`);
+  }
+  if (!have.has('LevelTagSuggestion.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "LevelTagSuggestion" (
+        "id" TEXT NOT NULL,
+        "levelId" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "tagNames" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+        "status" "RecordStatus" NOT NULL DEFAULT 'PENDING',
+        "reviewerId" TEXT,
+        "rejectReason" TEXT,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "reviewedAt" TIMESTAMP(3),
+        CONSTRAINT "LevelTagSuggestion_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "LevelTagSuggestion_levelId_fkey" FOREIGN KEY ("levelId") REFERENCES "Level"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "LevelTagSuggestion_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
+    `);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagSuggestion_status_idx" ON "LevelTagSuggestion"("status")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagSuggestion_levelId_idx" ON "LevelTagSuggestion"("levelId")`);
+    await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagSuggestion_userId_idx" ON "LevelTagSuggestion"("userId")`);
+  }
+  if (!have.has('CreatorWork.isDemonList')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "isDemonList" BOOLEAN NOT NULL DEFAULT false`);
+  }
+  if (!have.has('CreatorWork.isSlop')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "isSlop" BOOLEAN NOT NULL DEFAULT false`);
+  }
+  if (!have.has('CreatorWork.isLdm')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "isLdm" BOOLEAN NOT NULL DEFAULT false`);
+  }
+  if (!have.has('CreatorWork.ldmParentGdId')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "ldmParentGdId" INTEGER`);
+  }
+  if (!have.has('CreatorWork.categoryTags')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "categoryTags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`);
+  }
+  if (!have.has('LevelSubmission.isDemonList')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelSubmission" ADD COLUMN IF NOT EXISTS "isDemonList" BOOLEAN NOT NULL DEFAULT false`);
+  }
+  if (!have.has('LevelSubmission.isSlop')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelSubmission" ADD COLUMN IF NOT EXISTS "isSlop" BOOLEAN NOT NULL DEFAULT false`);
+  }
+  if (!have.has('LevelSubmission.isLdm')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelSubmission" ADD COLUMN IF NOT EXISTS "isLdm" BOOLEAN NOT NULL DEFAULT false`);
+  }
+  if (!have.has('LevelSubmission.ldmParentGdId')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelSubmission" ADD COLUMN IF NOT EXISTS "ldmParentGdId" INTEGER`);
+  }
+  if (!have.has('LevelSubmission.categoryTags')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelSubmission" ADD COLUMN IF NOT EXISTS "categoryTags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`);
   }
   if (!have.has('HomePost.id')) {
     await db.$executeRawUnsafe(`

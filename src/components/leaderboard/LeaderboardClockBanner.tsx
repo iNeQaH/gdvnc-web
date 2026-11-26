@@ -515,18 +515,32 @@ export function LeaderboardClockBanner({
 
         {/* Lớp nội dung thông tin bên trái */}
         <div className="relative z-10 max-w-xl space-y-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span
-                className="font-mono text-3xl sm:text-4xl md:text-5xl font-black tracking-tight drop-shadow-xs"
-                style={{ color: 'var(--text-title)' }}
-              >
-                {timeString}
-              </span>
+          <div
+            className={`inline-block px-5 py-3 rounded-2xl transition-transform group-hover:scale-[1.01] ${
+              ['sky', 'sakura', 'lavender'].includes(theme)
+                ? 'tsumiki-btn !m-0 !mb-0'
+                : 'border shadow-xs'
+            }`}
+            style={
+              ['sky', 'sakura', 'lavender'].includes(theme)
+                ? undefined
+                : {
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-ui)',
+                    color: 'var(--text-title)',
+                  }
+            }
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-3xl sm:text-4xl md:text-5xl font-black tracking-tight drop-shadow-xs">
+                  {timeString}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-semibold capitalize opacity-80">
+                {dateString}
+              </p>
             </div>
-            <p className="text-xs sm:text-sm font-semibold capitalize ui-dim">
-              {dateString}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] sm:text-xs">

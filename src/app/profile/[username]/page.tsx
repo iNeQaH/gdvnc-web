@@ -10,7 +10,8 @@ import BadgeIcon from '@/components/BadgeIcon';
 import { AnimatedTabs } from '@/components/AnimatedTabs';
 import { UserDisplayName } from '@/components/UserDisplayName';
 import { useLanguage } from '@/components/LanguageContext';
-import { useTheme } from '@/components/ThemeProvider';
+import { useTheme, ThemeType } from '@/components/ThemeProvider';
+import { ChristmasDecorations } from '@/components/ChristmasDecorations';
 import { useToast } from '@/components/GlobalToast';
 import { formatCp } from '@/lib/creatorPoints';
 import { levelPath } from '@/lib/levelUrl';
@@ -1223,46 +1224,31 @@ export default function ProfilePage() {
     }
   }
 
-  const profileBgColor = isProfileDark
-    ? ((data?.profileTheme || theme) === 'lavender' ? '#150f24' : '#0b0c10')
-    : '#f8fafc';
+  const effectiveProfileTheme = (data?.profileTheme || theme) as ThemeType;
+  const isProfileSeasonal = effectiveProfileTheme === 'sky' || effectiveProfileTheme === 'sakura';
 
   return (
     <>
       {/* Full screen backdrop matching profile theme/mode to eliminate white flash/borders */}
       <div
-        className="fixed inset-0 pointer-events-none -z-10 transition-colors duration-200"
-        style={{ backgroundColor: profileBgColor }}
+        data-theme={effectiveProfileTheme}
+        className={`fixed inset-0 pointer-events-none -z-10 transition-colors duration-200 ${isProfileDark ? 'dark' : ''}`}
+        style={{ backgroundColor: 'var(--bg-page)' }}
       />
+      {isProfileSeasonal && theme !== effectiveProfileTheme && (
+        <ChristmasDecorations
+          themeOverride={effectiveProfileTheme}
+          modeOverride={isProfileDark ? 'dark' : 'light'}
+        />
+      )}
       <div
         ref={profileContainerRef}
-        data-theme={data?.profileTheme || theme}
+        data-theme={effectiveProfileTheme}
         data-mode={isProfileDark ? 'dark' : 'light'}
-        className={`max-w-[1200px] mx-auto py-8 px-4 space-y-6 relative min-h-screen ${isProfileDark ? 'dark' : ''} ${isGlitchTheme ? 'gdvn-profile-glitch' : ''} ${isGlitchTheme && isCardsActive ? 'gdvn-glitch-cards-active' : ''} ${isGlitchTheme && isAvatarActive ? 'gdvn-glitch-avatar-active' : ''} ${isGlitchTheme && isTextActive ? 'gdvn-glitch-text-active' : ''}`}
+        className={`gdvn-profile-scope max-w-[1200px] mx-auto py-8 px-4 space-y-6 relative min-h-screen ${isProfileDark ? 'dark' : ''} ${isGlitchTheme ? 'gdvn-profile-glitch' : ''} ${isGlitchTheme && isCardsActive ? 'gdvn-glitch-cards-active' : ''} ${isGlitchTheme && isAvatarActive ? 'gdvn-glitch-avatar-active' : ''} ${isGlitchTheme && isTextActive ? 'gdvn-glitch-text-active' : ''}`}
         style={{
           colorScheme: isProfileDark ? 'dark' : 'light',
           color: 'var(--text-body)',
-          ...(isProfileDark
-            ? {
-                '--bg-page': profileBgColor,
-                '--bg-card': (data?.profileTheme || theme) === 'lavender' ? '#1f1733' : '#12131a',
-                '--bg-subtle': (data?.profileTheme || theme) === 'lavender' ? '#281e42' : '#181a24',
-                '--text-title': '#ffffff',
-                '--text-body': '#cbd5e1',
-                '--text-dim': '#94a3b8',
-                '--border-ui': 'rgba(255, 255, 255, 0.12)',
-                '--border-subtle': 'rgba(255, 255, 255, 0.08)',
-              }
-            : {
-                '--bg-page': '#f1f5f9',
-                '--bg-card': '#ffffff',
-                '--bg-subtle': '#f8fafc',
-                '--text-title': '#0f172a',
-                '--text-body': '#334155',
-                '--text-dim': '#64748b',
-                '--border-ui': '#e2e8f0',
-                '--border-subtle': '#f1f5f9',
-              }),
         } as any}
       >
       {isGlitchTheme && (
@@ -1326,9 +1312,9 @@ export default function ProfilePage() {
 
 
       {/* Unified Hero Card */}
-      <div className="ui-card shadow-sm rounded-2xl sm:rounded-3xl overflow-hidden">
+      <div className="ui-card shadow-sm rounded-2xl">
         {/* Banner Cover */}
-        <div data-glitch-cover className="relative w-full h-36 sm:h-48 md:h-56 bg-slate-100 dark:bg-zinc-800 rounded-t-2xl sm:rounded-t-3xl overflow-hidden">
+        <div data-glitch-cover className="relative w-full h-36 sm:h-48 md:h-56 bg-slate-100 dark:bg-zinc-800 rounded-t-[13px] overflow-hidden">
           {data.coverUrl ? (
             <img
               data-glitch-cover-img
@@ -1337,12 +1323,12 @@ export default function ProfilePage() {
               onError={(e) => {
                 e.currentTarget.src = '/default-banner.svg';
               }}
-              className="w-full h-full object-cover rounded-t-2xl sm:rounded-t-3xl"
+              className="w-full h-full object-cover"
             />
           ) : (
-            <img data-glitch-cover-img src="/default-banner.svg" alt="" className="w-full h-full object-cover opacity-50 rounded-t-2xl sm:rounded-t-3xl" />
+            <img data-glitch-cover-img src="/default-banner.svg" alt="" className="w-full h-full object-cover opacity-50" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none rounded-t-2xl sm:rounded-t-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
         </div>
 
         {/* Info Bar */}
@@ -1351,8 +1337,8 @@ export default function ProfilePage() {
             {/* Avatar - self-start w-fit to prevent horizontal stretch on mobile */}
             <div data-glitch-avatar className={`relative shrink-0 self-start w-fit -mt-12 sm:-mt-14 ${isGlitchTheme ? 'overflow-visible z-30' : ''}`}>
               <div
-                className={`p-1.5 rounded-2xl sm:rounded-3xl shadow-xl inline-block w-fit ${isLavender ? 'tsumiki-btn !m-0 !p-1.5' : 'bg-white dark:bg-zinc-900 border'} ${isGlitchTheme ? 'overflow-visible' : ''}`}
-                style={!isLavender ? { backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' } : {}}
+                className={`p-1.5 rounded-2xl shadow-xl inline-block w-fit ${isLavender || isProfileSeasonal ? 'tsumiki-btn !m-0 !p-1.5' : 'bg-white dark:bg-zinc-900 border'} ${isGlitchTheme ? 'overflow-visible' : ''}`}
+                style={!isLavender && !isProfileSeasonal ? { backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' } : {}}
               >
                 <div className={`relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl overflow-hidden shadow-inner ${isGlitchTheme ? 'overflow-visible' : ''}`}>
                   {data.avatarUrl ? (
@@ -1409,6 +1395,8 @@ export default function ProfilePage() {
                           className={
                             isLavender
                               ? "inline-flex items-center justify-center p-1.5 rounded-xl tsumiki-btn tsumiki-badge-btn !m-0 !mb-0 shadow-sm cursor-default"
+                              : isProfileSeasonal
+                              ? "inline-flex items-center justify-center p-1.5 rounded-xl tsumiki-btn gdvn-glass-mini !m-0 !mb-0 !min-h-0 shadow-sm cursor-default"
                               : "inline-flex items-center justify-center p-1.5 rounded-lg bg-black text-white border border-zinc-800/80 shadow-xs cursor-default"
                           }
                           title={b.name + (b.description ? `: ${b.description}` : '')}
@@ -1459,7 +1447,7 @@ export default function ProfilePage() {
                   type="button"
                   onClick={handleToggleLike}
                   disabled={likeLoading}
-                  className="ml-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                  className={`ml-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer ${['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
                   style={{
                     backgroundColor: hasLiked
                       ? 'color-mix(in srgb, #ec4899 18%, var(--bg-card))'
@@ -1665,6 +1653,8 @@ export default function ProfilePage() {
                         className={
                           isLavender
                             ? "inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl tsumiki-btn tsumiki-badge-btn !m-0 shadow-sm cursor-default hover:scale-105 transition-transform"
+                            : isProfileSeasonal
+                            ? "inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl tsumiki-btn !m-0 !mb-0 shadow-sm cursor-default hover:scale-105 transition-transform"
                             : "inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black text-white border border-zinc-800/90 shadow-sm cursor-default hover:scale-105 transition-transform"
                         }
                         title={b.description || b.name}
@@ -1675,7 +1665,7 @@ export default function ProfilePage() {
                           glow={b.glowColor}
                           className={isLavender ? "w-4.5 h-4.5 shrink-0" : "w-4 h-4 shrink-0"}
                         />
-                        <span className="text-xs font-bold text-white drop-shadow-sm">{b.name}</span>
+                        <span className={`text-xs font-bold drop-shadow-sm ${isProfileSeasonal ? '' : 'text-white'}`}>{b.name}</span>
                       </div>
                     ))}
                   </div>

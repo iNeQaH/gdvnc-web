@@ -857,6 +857,7 @@ export default function HomePage({
             <AnimatedTabs
               active={deviceFilter}
               onChange={(val) => setDeviceFilter(val as any)}
+              tabClassName="px-4 whitespace-nowrap"
               options={[
                 { id: 'ALL', label: 'Tất cả' },
                 { id: 'PC', label: 'PC', icon: <Monitor className="w-3.5 h-3.5" /> },

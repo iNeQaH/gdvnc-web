@@ -18,47 +18,63 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   try {
     const numId = Number(id);
-    const [data, variant] = await Promise.all([
-      fetchGdLevel(numId),
-      prisma.levelVariant.findUnique({
-        where: { gdLevelId: numId },
-        select: {
-          label: true,
-          name: true,
-          level: {
-            select: {
-              id: true,
-              gdLevelId: true,
-              name: true,
-              placement: true,
-              mode: true,
-            },
+    const variant = await prisma.levelVariant.findUnique({
+      where: { gdLevelId: numId },
+      select: {
+        label: true,
+        name: true,
+        creatorName: true,
+        level: {
+          select: {
+            id: true,
+            gdLevelId: true,
+            name: true,
+            creatorName: true,
+            difficulty: true,
+            difficultyFace: true,
+            ratingType: true,
+            placement: true,
+            mode: true,
           },
         },
-      }).catch(() => null),
-    ]);
+      },
+    }).catch(() => null);
 
-    if (!data) {
+    const targetGdId = variant?.level?.gdLevelId || numId;
+    const data = await fetchGdLevel(targetGdId);
+
+    if (!data && !variant?.level) {
       return NextResponse.json({ error: "Can't fetch level, please submit manually" }, { status: 404 });
     }
 
+    const parent = variant?.level;
     return NextResponse.json({
       success: true,
       level: {
-        gdLevelId: data.id,
-        name: pickGdLevelName(data),
-        creatorName: pickGdCreatorName(data) || null,
-        difficulty: data.difficulty,
-        difficultyFace: mapDifficultyFace(data.difficulty),
-        ratingType: mapRatingType(data),
-        isPlatformer: !!data.platformer,
-        featured: data.featured,
-        epic: data.epic,
+        gdLevelId: targetGdId,
+        name: parent?.name || (data ? pickGdLevelName(data) : `Level ${targetGdId}`),
+        creatorName: parent?.creatorName || (data ? pickGdCreatorName(data) : null) || null,
+        difficulty: parent?.difficulty || data?.difficulty || 'Demon',
+        difficultyFace: parent?.difficultyFace || (data ? mapDifficultyFace(data.difficulty) : 10),
+        ratingType: parent?.ratingType || (data ? mapRatingType(data) : 'NONE'),
+        isPlatformer: parent ? parent.mode === 'PLATFORMER' : !!data?.platformer,
+        featured: data?.featured || 0,
+        epic: data?.epic || 0,
         basePp: 0,
+        isLdmVariant: Boolean(variant),
+        ldmInfo: variant
+          ? {
+              gdLevelId: numId,
+              name: variant.name,
+              creatorName: variant.creatorName,
+              label: variant.label,
+            }
+          : null,
         variantOf: variant
           ? {
               label: variant.label,
               name: variant.name,
+              creatorName: variant.creatorName,
               parentLevel: variant.level,
             }
           : null,

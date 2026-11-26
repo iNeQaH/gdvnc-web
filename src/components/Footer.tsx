@@ -5,15 +5,42 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SITE_LINKS } from '@/lib/siteLinks';
 import BrandMark from '@/components/BrandMark';
+import { useTheme } from '@/components/ThemeProvider';
 
 export function Footer() {
   const pathname = usePathname();
+  const { theme } = useTheme();
   if (pathname === '/map' || pathname === '/timeline') return null;
 
   return (
     <footer
-      className="border-t mt-auto text-xs transition-colors backdrop-blur-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.2)] bg-card/85 border-border/60"
+      className="gdvn-themed-footer border-t mt-auto text-xs transition-colors backdrop-blur-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.2)] bg-card/85 border-border/60"
     >
+      {theme === 'sky' && (
+        <div aria-hidden="true" className="w-full overflow-hidden pointer-events-none select-none -mt-[1px]">
+          <svg
+            viewBox="0 0 1200 26"
+            preserveAspectRatio="none"
+            className="w-full h-5 sm:h-6 block"
+          >
+            {/* Several rounded white snow mounds along the top edge of the footer */}
+            <path
+              d="M0,0 L1200,0 L1200,4 Q1155,14 1110,5 Q1065,17 1015,4 Q965,12 915,3 Q855,18 795,5 Q735,13 680,4 Q615,19 555,5 Q495,12 440,3 Q375,18 315,5 Q255,14 195,4 Q130,17 68,5 Q32,12 0,4 Z"
+              fill="#ffffff"
+            />
+            <circle cx="98" cy="6" r="10" fill="#ffffff" />
+            <circle cx="122" cy="5" r="7" fill="#ffffff" />
+            <circle cx="348" cy="7" r="11" fill="#ffffff" />
+            <circle cx="372" cy="5" r="8" fill="#ffffff" />
+            <circle cx="585" cy="7" r="12" fill="#ffffff" />
+            <circle cx="612" cy="5" r="8" fill="#ffffff" />
+            <circle cx="828" cy="7" r="11" fill="#ffffff" />
+            <circle cx="852" cy="5" r="7.5" fill="#ffffff" />
+            <circle cx="1048" cy="6" r="10" fill="#ffffff" />
+            <circle cx="1072" cy="5" r="7" fill="#ffffff" />
+          </svg>
+        </div>
+      )}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-9 space-y-7">
         
         {/* Top bar: Brand (WITHOUT DESCRIPTION) & Social Links */}

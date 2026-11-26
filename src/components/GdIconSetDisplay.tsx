@@ -48,7 +48,7 @@ export default function GdIconSetDisplay({
 
   return (
     <div
-      className={`p-4 rounded-2xl border transition-all ${className}`}
+      className={`ui-card p-4 rounded-2xl border transition-all ${className}`}
       style={{
         backgroundColor: 'var(--bg-subtle)',
         borderColor: 'var(--border-ui)',
@@ -80,7 +80,7 @@ export default function GdIconSetDisplay({
           return (
             <div
               key={key}
-              className="group relative flex flex-col items-center justify-between p-2 rounded-xl border bg-black/20 dark:bg-black/40 hover:scale-105 transition-transform"
+              className="gdvn-icon-case group relative flex flex-col items-center justify-between p-2 rounded-xl border bg-black/20 dark:bg-black/40 hover:scale-105 transition-transform"
               style={{ borderColor: 'var(--border-subtle)' }}
               title={`${label} #${iconId}`}
             >

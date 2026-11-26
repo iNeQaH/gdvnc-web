@@ -99,7 +99,7 @@ export async function GET() {
   }
 
   let easterEggCode = user.easterEggCode;
-  if (!easterEggCode && (user.easterEggCompleted || user.easterEggPoints >= 100)) {
+  if (!easterEggCode && (user.easterEggCompleted || user.easterEggPoints >= 20)) {
     const rc = await prisma.redeemCode.findFirst({
       where: { createdById: user.id, rewardType: 'GLITCH_THEME' },
       orderBy: { createdAt: 'desc' },

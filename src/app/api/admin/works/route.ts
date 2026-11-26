@@ -82,6 +82,9 @@ export async function GET(req: Request) {
             isChallenge: true,
             placement: true,
             vnPlacement: true,
+            tagAssignments: {
+              select: { tag: { select: { id: true, name: true, color: true } } },
+            },
           },
         })
       : [];

@@ -67,6 +67,8 @@ export default function LevelsListPage({
   const [filterTiers, setFilterTiers] = useState<string[]>([]);
   const [filterFaces, setFilterFaces] = useState<number[]>([]);
   const [filterVN, setFilterVN] = useState(false);
+  const [filterLdm, setFilterLdm] = useState(false);
+  const [filterTagIds, setFilterTagIds] = useState<string[]>([]);
   const [filterUnranked, setFilterUnranked] = useState(false);
   const isChallengeList = listKind === 'challenge' || listTab === 'challenge';
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -121,10 +123,10 @@ export default function LevelsListPage({
 
   useEffect(() => {
     fetchLevels();
-  }, [search, listTab, currentPage, filterModes, filterTiers, filterFaces, filterVN, filterUnranked]);
+  }, [search, listTab, currentPage, filterModes, filterTiers, filterFaces, filterVN, filterLdm, filterTagIds, filterUnranked]);
 
   const fetchLevels = (force = false) => {
-    const cacheKey = `levels_${listTab}_${search}_${currentPage}_${filterModes.join(',')}_${filterTiers.join(',')}_${filterFaces.join(',')}_${filterVN ? 1 : 0}_${filterUnranked ? 1 : 0}`;
+    const cacheKey = `levels_${listTab}_${search}_${currentPage}_${filterModes.join(',')}_${filterTiers.join(',')}_${filterFaces.join(',')}_${filterVN ? 1 : 0}_${filterLdm ? 1 : 0}_${filterTagIds.join(',')}_${filterUnranked ? 1 : 0}`;
     if (!force) {
       const cached = getCachedPageState<{ levels: any[]; totalPages: number }>(cacheKey);
       if (cached) {
@@ -148,6 +150,8 @@ export default function LevelsListPage({
     if (filterTiers.length) params.set('tiers', filterTiers.join(','));
     if (filterFaces.length) params.set('faces', filterFaces.join(','));
     if (filterVN) params.set('vn', '1');
+    if (filterLdm) params.set('ldm', '1');
+    if (filterTagIds.length) params.set('tags', filterTagIds.join(','));
     if (filterUnranked) params.set('unranked', '1');
 
     fetch(`/api/levels?${params.toString()}`, { cache: 'no-store' })
@@ -217,7 +221,7 @@ export default function LevelsListPage({
   const vnRanking = !isChallengeList && (listTab === 'vn' || listTab === 'featured' || filterVN);
   const classicRanking = !isChallengeList && listTab === 'classic';
 
-  const isAnyFilterActive = filterModes.length > 0 || filterTiers.length > 0 || filterFaces.length > 0 || filterVN || filterUnranked;
+  const isAnyFilterActive = filterModes.length > 0 || filterTiers.length > 0 || filterFaces.length > 0 || filterVN || filterLdm || filterTagIds.length > 0 || filterUnranked;
 
   const jumpToRank = (rank: number) => {
     if (!Number.isFinite(rank) || rank < 1) return;
@@ -418,6 +422,11 @@ export default function LevelsListPage({
                             🇻🇳 VN
                           </span>
                         )}
+                        {lvl.hasLdm && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-sky-500/15 text-sky-500 border border-sky-500/25 shrink-0">
+                            LDM
+                          </span>
+                        )}
                         {isChallengeList && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
                             Challenge
@@ -508,6 +517,11 @@ export default function LevelsListPage({
                       {lvl.isVN && (
                         <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-red-600/90 text-white backdrop-blur-sm border border-red-400/30">
                           🇻🇳 VN
+                        </span>
+                      )}
+                      {lvl.hasLdm && (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-sky-600/90 text-white backdrop-blur-sm border border-sky-400/30">
+                          LDM
                         </span>
                       )}
                       {isChallengeList && (
@@ -606,6 +620,10 @@ export default function LevelsListPage({
         setFilterFaces={setFilterFaces}
         filterVN={filterVN}
         setFilterVN={setFilterVN}
+        filterLdm={filterLdm}
+        setFilterLdm={setFilterLdm}
+        filterTagIds={filterTagIds}
+        setFilterTagIds={setFilterTagIds}
         filterUnranked={filterUnranked}
         setFilterUnranked={setFilterUnranked}
         showModeFilters={!isChallengeList}

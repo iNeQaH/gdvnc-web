@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useTheme, ThemeType, ModeType } from './ThemeProvider';
-import { Palette, ChevronDown, Lock, ChevronUp, Check, Sun, Moon, Monitor, Cloud, Sparkles, Flower2, Rainbow, Blend } from 'lucide-react';
+import { Palette, ChevronDown, Lock, ChevronUp, Check, Sun, Moon, Monitor, Sparkles, Rainbow, Blend, Snowflake, Home } from 'lucide-react';
 import { useLanguage } from './LanguageContext';
 import { isSuperAdminUser } from '@/lib/roles';
 
@@ -23,6 +23,7 @@ export const ThemeSwitcher = ({ dropUp = false }: { dropUp?: boolean }) => {
   const activeThemeRef = useRef<HTMLButtonElement>(null);
 
   const isLavender = theme === 'lavender';
+  const isTactileBtn = isLavender || theme === 'sky' || theme === 'sakura';
 
   const isSupporter = currentUser?.supporterUntil && new Date(currentUser.supporterUntil) > new Date();
   const isSuperAdmin = currentUser?.role === 'ADMIN' || (currentUser?.username && currentUser.username.toLowerCase() === 'ineqah');
@@ -94,9 +95,9 @@ export const ThemeSwitcher = ({ dropUp = false }: { dropUp?: boolean }) => {
     : undefined;
 
   const THEMES: { id: ThemeType; label: string; icon: typeof Sun; color: string; customColor?: string; customStyle?: React.CSSProperties }[] = [
-    { id: 'sky', label: t('theme.sky') || 'Sky', icon: Cloud, color: 'bg-sky-500' },
-    { id: 'sakura', label: t('theme.sakura') || 'Sakura', icon: Flower2, color: 'bg-pink-400' },
-    { id: 'mono', label: 'Mono', icon: Palette, color: 'bg-zinc-500' },
+    { id: 'sky', label: t('theme.sky') || 'Christmas', icon: Snowflake, color: 'bg-blue-900' },
+    { id: 'sakura', label: t('theme.sakura') || 'Cozy', icon: Home, color: 'bg-amber-800' },
+    { id: 'mono', label: t('theme.mono') || 'Mono', icon: Palette, color: 'bg-gray-500' },
     { id: 'mint', label: t('theme.mint') || 'RGB', icon: Rainbow, color: 'gdvn-swatch-rgb' },
     {
       id: 'custom',
@@ -121,11 +122,11 @@ export const ThemeSwitcher = ({ dropUp = false }: { dropUp?: boolean }) => {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex items-center justify-between gap-1.5 w-full px-2.5 h-9 rounded-xl border text-[11px] font-bold font-sans leading-none cursor-pointer focus:outline-none min-w-0 max-w-full transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] appearance-none ${isLavender ? (open ? 'tsumiki-btn' : 'tsumiki-btn-blue') : ''}`}
+        className={`flex items-center justify-between gap-1.5 w-full px-2.5 h-9 rounded-xl border text-[11px] font-bold font-sans leading-none cursor-pointer focus:outline-none min-w-0 max-w-full transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] appearance-none ${isLavender ? (open ? 'tsumiki-btn' : 'tsumiki-btn-blue') : isTactileBtn ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
         style={{
-          backgroundColor: isLavender ? undefined : 'var(--bg-subtle)',
-          borderColor: isLavender ? undefined : 'var(--border-ui)',
-          color: isLavender ? undefined : 'var(--text-title)',
+          backgroundColor: isTactileBtn ? undefined : 'var(--bg-subtle)',
+          borderColor: isTactileBtn ? undefined : 'var(--border-ui)',
+          color: isTactileBtn ? undefined : 'var(--text-title)',
           WebkitAppearance: 'none',
         }}
       >

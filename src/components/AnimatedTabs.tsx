@@ -122,7 +122,7 @@ export function AnimatedTabs<T extends string>({
               key={opt.id}
               ref={isActive ? activeTabRef : null}
               onClick={() => onChange(opt.id)}
-              className={`relative z-[1] flex items-center justify-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold transition-colors cursor-pointer flex-1 ${tabClassName}`}
+              className={`relative z-[1] flex items-center justify-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer flex-1 ${tabClassName}`}
               style={{
                 color: isActive ? 'var(--accent)' : 'var(--text-dim)',
               }}
