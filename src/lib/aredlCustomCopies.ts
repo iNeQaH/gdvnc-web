@@ -25,23 +25,27 @@ export type SyncCopyStats = {
   created: number;
   updated: number;
   skipped: number;
+  removed: number;
   mergedStubs: number;
   errors: number;
 };
 
-function mapCustomCopyLabel(idType?: string | null): string {
-  switch (String(idType || '').trim()) {
-    case 'Ldm':
-      return 'LDM';
-    case 'Bugfix':
-      return 'Bugfix';
-    case 'GlobedCopy':
-      return 'Globed';
-    case 'Other':
-      return 'Other';
-    default:
-      return 'LDM';
-  }
+export function isStartPosCopyText(text?: string | null): boolean {
+  if (!text) return false;
+  return /start\s*-?\s*pos|(?<![a-z0-9])sp(?![a-z0-9])/i.test(text);
+}
+
+export function isAllowedAredlLdmCopy(
+  copy: AredlCustomCopy,
+  parentGdLevelId?: number
+): boolean {
+  const copyGdId = Number(copy.copy_id);
+  if (!Number.isFinite(copyGdId) || copyGdId <= 0) return false;
+  if (parentGdLevelId != null && copyGdId === parentGdLevelId) return false;
+  if (String(copy.status || '').toLowerCase() === 'banned') return false;
+  if (String(copy.id_type || '').trim().toLowerCase() !== 'ldm') return false;
+  if (isStartPosCopyText(copy.description)) return false;
+  return true;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -88,17 +92,13 @@ async function upsertCustomCopyVariant(
   stats: SyncCopyStats,
   movedUserIdsAll: Set<string>
 ) {
-  const copyGdId = Number(copy.copy_id);
-  if (!Number.isFinite(copyGdId) || copyGdId <= 0 || copyGdId === parent.gdLevelId) {
-    stats.skipped++;
-    return;
-  }
-  if (String(copy.status || '').toLowerCase() === 'banned') {
+  if (!isAllowedAredlLdmCopy(copy, parent.gdLevelId)) {
     stats.skipped++;
     return;
   }
 
-  const label = mapCustomCopyLabel(copy.id_type);
+  const copyGdId = Number(copy.copy_id);
+  const label = 'LDM';
   const notes = copy.description ? String(copy.description).trim().slice(0, 1000) : null;
   const creatorName =
     (copy.added_by?.global_name || copy.added_by?.username || '').trim().slice(0, 80) || null;
@@ -220,6 +220,7 @@ export async function syncAredlCustomCopiesForLevels(
     created: 0,
     updated: 0,
     skipped: 0,
+    removed: 0,
     mergedStubs: 0,
     errors: 0,
   };
@@ -235,9 +236,7 @@ export async function syncAredlCustomCopiesForLevels(
       try {
         const modeStr = lvl.mode === LevelMode.PLATFORMER ? 'PLATFORMER' : 'CLASSIC';
         const copies = await fetchAredlCustomCopiesForLevel(lvl.gdLevelId, modeStr);
-        const validCopies = copies.filter(
-          (c) => String(c.status || '').toLowerCase() !== 'banned' && Number(c.copy_id) > 0
-        );
+        const validCopies = copies.filter((c) => isAllowedAredlLdmCopy(c, lvl.gdLevelId));
         if (validCopies.length > 0) {
           stats.levelsWithCopies++;
           for (const copy of validCopies) {
@@ -276,15 +275,49 @@ export async function syncAredlCustomCopiesForLevels(
   return stats;
 }
 
+export async function purgeNonLdmAndStartPosVariants(): Promise<{ removed: number }> {
+  const rows = await prisma.levelVariant.findMany({
+    select: { id: true, label: true, notes: true, name: true },
+  });
+
+  const idsToDelete = rows
+    .filter(
+      (v) =>
+        v.label !== 'LDM' ||
+        isStartPosCopyText(v.notes) ||
+        isStartPosCopyText(v.name)
+    )
+    .map((v) => v.id);
+
+  let removed = 0;
+  for (let i = 0; i < idsToDelete.length; i += 200) {
+    const batch = idsToDelete.slice(i, i + 200);
+    const res = await prisma.levelVariant.deleteMany({
+      where: { id: { in: batch } },
+    });
+    removed += res.count;
+  }
+
+  if (removed > 0) {
+    clearLeaderboardCache();
+    bustPublicCache(CACHE_TAGS.levels, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);
+  }
+
+  return { removed };
+}
+
 export async function syncAllAredlCustomCopies(opts?: {
   concurrency?: number;
   delayMs?: number;
   onProgress?: (done: number, total: number, stats: SyncCopyStats) => void;
 }): Promise<SyncCopyStats> {
+  const purged = await purgeNonLdmAndStartPosVariants();
   const levels = await prisma.level.findMany({
     where: { isChallenge: false },
     select: { id: true, gdLevelId: true, mode: true },
     orderBy: [{ placement: { sort: 'asc', nulls: 'last' } }, { gdLevelId: 'asc' }],
   });
-  return syncAredlCustomCopiesForLevels(levels, opts);
+  const stats = await syncAredlCustomCopiesForLevels(levels, opts);
+  stats.removed = purged.removed;
+  return stats;
 }

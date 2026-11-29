@@ -600,18 +600,18 @@ export default function LevelsTab({
   };
 
   const handleSyncAredlCopies = () => {
-    showConfirm('Import toàn bộ Custom Copies (LDM/Bugfix/Other) từ AREDL & AREPL?', async () => {
+    showConfirm('Import toàn bộ bản LDM chính thức (bỏ qua StartPos/Other/Bugfix) từ AREDL & AREPL?', async () => {
       setSyncingLists(true);
       try {
         const res = await fetch('/api/admin/lists/sync-aredl-copies', { method: 'POST' });
         const data = await res.json();
         if (!res.ok || !data.success) {
-          showToast(data.error || 'Lỗi đồng bộ Custom Copies.', 'error');
+          showToast(data.error || 'Lỗi đồng bộ bản LDM.', 'error');
           return;
         }
         const s = data.stats || {};
         showToast(
-          `AREDL Copies: +${s.created || 0} mới, ~${s.updated || 0} cập nhật, gộp ${s.mergedStubs || 0} stub (${s.levelsWithCopies || 0} levels).`,
+          `AREDL LDM: +${s.created || 0} mới, -${s.removed || 0} đã xoá, ~${s.updated || 0} cập nhật (${s.levelsWithCopies || 0} levels).`,
           'success'
         );
       } catch {
@@ -773,7 +773,7 @@ export default function LevelsTab({
             style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingLists ? 'animate-spin' : ''}`} />
-            Import AREDL Custom Copies
+            Import AREDL LDM
           </button>
           <button
             type="button"
