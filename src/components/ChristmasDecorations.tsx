@@ -179,11 +179,11 @@ export function ChristmasDecorations({
 
   return (
     <>
-      {/* Animated snowfall (behind .ui-card content so text stays crystal clear) */}
+      {/* Animated snowfall / hearth particles strictly in background layer behind all UI */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="fixed inset-0 w-full h-full pointer-events-none select-none z-[1]"
+        className="fixed inset-0 w-full h-full pointer-events-none select-none -z-10"
       />
       <div
         aria-hidden="true"

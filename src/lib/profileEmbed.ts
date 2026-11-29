@@ -191,9 +191,9 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
   const showBadgeRow = user.role !== Role.USER || allBadges.length > 0 || isSupporter;
 
   const pointLines: string[] = [];
-  if (user.classicPp > 0) pointLines.push(`Classic: ${Math.floor(user.classicPp)}pt`);
-  if (user.platformerPp > 0) pointLines.push(`Platformer: ${Math.floor(user.platformerPp)}pt`);
-  if (user.creatorPoints > 0) pointLines.push(`Creator: ${Math.floor(user.creatorPoints)}pt`);
+  if (user.classicPp > 0) pointLines.push(`Classic: ${Math.floor(user.classicPp)} Pt`);
+  if (user.platformerPp > 0) pointLines.push(`Platformer: ${Math.floor(user.platformerPp)} Pt`);
+  if (user.creatorPoints > 0) pointLines.push(`Creator: ${Math.floor(user.creatorPoints)} CP`);
 
   const hardestLines: string[] = [];
   if (hardestClassic) hardestLines.push(`Classic Hardest: ${hardestClassic.name}`);

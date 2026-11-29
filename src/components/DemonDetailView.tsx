@@ -909,6 +909,12 @@ export default function DemonDetailView({
                 <div className="text-[10px] uppercase font-bold ui-dim">GD Level ID</div>
                 <div className="font-mono font-bold text-sm ui-title">{selectedVariant.gdLevelId}</div>
               </div>
+              {selectedVariant.notes && (
+                <div>
+                  <div className="text-[10px] uppercase font-bold ui-dim">Ghi chú (Notes)</div>
+                  <div className="text-xs ui-title">{selectedVariant.notes}</div>
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 pt-2">
               <button

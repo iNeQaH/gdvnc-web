@@ -512,7 +512,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 <option value="createdAt">{t('admin.sort_created')}</option>
                 <option value="lastActive">{language === 'en' ? 'Last Active' : 'Lần cuối hoạt động'}</option>
                 <option value="role">{t('admin.sort_role')}</option>
-                <option value="pp">Classic Points</option>
+                <option value="pp">Classic Pt</option>
               </select>
               <button
                 onClick={() => setUserSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
@@ -678,7 +678,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                         </td>
                         <td className="px-5 py-3.5 text-right font-black" style={{ color: 'var(--accent)' }}>
                           {user.classicPp.toFixed(1)}
-                          <span className="text-[10px] font-normal ui-dim ml-1">Pts</span>
+                          <span className="text-[10px] font-normal ui-dim ml-1">Pt</span>
                         </td>
                         <td className="px-5 py-3.5 text-right flex justify-end gap-1 items-center">
                           {currentUser?.role === 'ADMIN' && (

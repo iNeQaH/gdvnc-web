@@ -69,7 +69,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
               userId: record.userId,
               title: 'Kỷ Lục Được Phê Duyệt',
               message: notifyWithNote(
-                `Kỷ lục hoàn thành màn chơi "${record.level.name}" của bạn đã được Admin phê duyệt và cập nhật điểm Points vào Bảng Xếp Hạng!`,
+                `Kỷ lục hoàn thành màn chơi "${record.level.name}" của bạn đã được Admin phê duyệt và cập nhật điểm Pt vào Bảng Xếp Hạng!`,
                 note
               ),
             },
@@ -120,7 +120,7 @@ export async function DELETE(req: Request, context: any) {
 
     clearLeaderboardCache();
 
-    return NextResponse.json({ success: true, message: 'Đã xóa kỷ lục và cập nhật Points.' });
+    return NextResponse.json({ success: true, message: 'Đã xóa kỷ lục và cập nhật Pt.' });
   } catch (error: any) {
     return publicApiError(error, 'Lỗi server', 500);
   }

@@ -33,6 +33,16 @@ const dbLevelSelect = {
     select: { id: true },
     take: 1,
   },
+  tagAssignments: {
+    include: {
+      tag: {
+        select: { id: true, name: true, color: true },
+      },
+    },
+    orderBy: {
+      tag: { sortOrder: 'desc' },
+    },
+  },
   creator: {
     select: {
       creatorPoints: true,
@@ -85,9 +95,13 @@ function mapLevelFaces<T extends DbLevelRow>(levels: T[]) {
         ? row.difficultyFace
         : mapDifficultyFace(row.difficulty) || 10;
     const hasLdm = Array.isArray(row.variants) && row.variants.length > 0;
+    const categoryTags = Array.isArray(row.tagAssignments)
+      ? row.tagAssignments.map((a) => a.tag)
+      : [];
     return {
       ...row,
       hasLdm,
+      categoryTags,
       difficultyFace: face,
     };
   });
@@ -351,7 +365,7 @@ async function loadSspLevelsPage(searchParams: URLSearchParams) {
     const orderBy: Prisma.LevelOrderByWithRelationInput[] = challenge
       ? [{ placement: { sort: 'asc', nulls: 'last' } }, { difficultyFace: 'desc' }, { name: 'asc' }]
       : tab === 'vn'
-        ? [{ creator: { creatorPoints: 'desc' } }, { creatorName: 'asc' }, { name: 'asc' }]
+        ? [{ createdAt: 'desc' }, { name: 'asc' }]
         : classicRanking
           ? [{ classicRank: { sort: 'asc', nulls: 'last' } }, { difficultyFace: 'desc' }, { name: 'asc' }]
           : vnRanking
@@ -389,6 +403,10 @@ async function loadSspLevelsPage(searchParams: URLSearchParams) {
       isChallenge: challenge,
       ...(filterModes.length > 0 ? { mode: { in: filterModes as LevelMode[] } } : {}),
       ...(filterVN ? { isVN: true } : {}),
+      ...(filterLdm ? { variants: { some: {} } } : {}),
+      ...(filterTagIds.length > 0
+        ? { AND: filterTagIds.map((tagId) => ({ tagAssignments: { some: { tagId } } })) }
+        : {}),
     };
     rows = await prisma.level.findMany({
       where: fallbackWhere,
@@ -498,6 +516,8 @@ export async function GET(req: Request) {
           searchParams.get('tiers') || '',
           searchParams.get('faces') || '',
           searchParams.get('vn') || '0',
+          searchParams.get('ldm') || '0',
+          searchParams.get('tags') || '',
           searchParams.get('unranked') || '0',
         ],
         [CACHE_TAGS.levels],

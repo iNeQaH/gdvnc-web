@@ -584,6 +584,10 @@
 }
 
 /* Square timber aesthetic: no rounded corners in Cozy Indoor ('sakura') */
+[data-theme="sakura"] .ui-card {
+  position: relative;
+  z-index: 2;
+}
 [data-theme="sakura"] .ui-card,
 [data-theme="sakura"] .ui-subtle,
 [data-theme="sakura"] .tsumiki-btn,

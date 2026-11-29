@@ -50,7 +50,7 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 
 ## 🏆 2. BẢNG XẾP HẠNG & DANH SÁCH MÀN CHƠI
 
-> **❓ Điểm Pt (Performance Points) là gì? Khác gì Star trong game?**
+> **❓ Điểm Pt là gì? Khác gì Star trong game?**
 > Điểm Pt phản ánh trình độ kỹ năng thực tế khi bạn beat các màn chơi khó trên Demonlist. Điểm tổng không cộng dồn đơn thuần mà nhân trọng số lũy thừa **0.95^i**, ưu tiên chất lượng kỷ lục (*màn càng khó điểm càng cao*) thay vì cày số lượng màn dễ.
 
 > **❓ Tôi vừa beat một Demon, tại sao trên BXH chưa có tên?**

@@ -335,7 +335,7 @@ async function main() {
 
   if (!DRY_RUN) {
     const pp = await recalcAllServerPp();
-    console.log('PP recalc:', pp);
+    console.log('Pt recalc:', pp);
   }
 }
 

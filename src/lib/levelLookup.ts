@@ -46,6 +46,7 @@ const levelInclude = {
       gdLevelId: true,
       name: true,
       creatorName: true,
+      notes: true,
       label: true,
       createdAt: true,
     },

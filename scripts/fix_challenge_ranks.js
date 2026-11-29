@@ -81,7 +81,7 @@ async function main() {
     const correctPp = calculateBasePp(newRank);
 
     if (lvl.placement !== newRank || Math.abs((lvl.basePp || 0) - correctPp) > 0.01) {
-      console.log(`Updating #${newRank}: "${lvl.name}" (old rank: ${lvl.placement}, old pp: ${lvl.basePp} -> new pp: ${correctPp})`);
+      console.log(`Updating #${newRank}: "${lvl.name}" (old rank: ${lvl.placement}, old Pt: ${lvl.basePp} -> new Pt: ${correctPp})`);
       await prisma.level.update({
         where: { id: lvl.id },
         data: {
@@ -91,7 +91,7 @@ async function main() {
       });
       updatedCount++;
     } else {
-      console.log(`Unchanged #${newRank}: "${lvl.name}" (${correctPp} pts)`);
+      console.log(`Unchanged #${newRank}: "${lvl.name}" (${correctPp} Pt)`);
     }
   }
 

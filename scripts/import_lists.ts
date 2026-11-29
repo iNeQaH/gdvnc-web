@@ -36,7 +36,7 @@ async function importPointercrate() {
     console.log(`Fetched ${allDemons.length} classic demons...`);
   }
 
-  console.log('Importing classic demons (server PP, keep existing placements)...');
+  console.log('Importing classic demons (server Pt, keep existing placements)...');
   for (const demon of allDemons) {
     const gdLevelId = demon.level_id;
     if (!gdLevelId) continue;
@@ -81,7 +81,7 @@ async function importPemonlist() {
   const allDemons = data.data || [];
   console.log(`Fetched ${allDemons.length} platformer demons...`);
 
-  console.log('Importing platformer demons (server PP, keep existing placements)...');
+  console.log('Importing platformer demons (server Pt, keep existing placements)...');
   for (const demon of allDemons) {
     const gdLevelId = demon.level_id;
     if (!gdLevelId) continue;
@@ -132,7 +132,7 @@ async function recalcAllServerPp() {
       updated++;
     }
   }
-  console.log(`Updated ${updated}/${ranked.length} level scores to server PP.`);
+  console.log(`Updated ${updated}/${ranked.length} level scores to server Pt.`);
 }
 
 async function main() {

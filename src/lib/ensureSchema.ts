@@ -29,7 +29,7 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'HomePost' AND column_name IN ('id', 'likedUserIds'))
         OR (table_name = 'SepayTransaction' AND column_name = 'id')
         OR (table_name = 'WeeklyActivityRecap' AND column_name IN ('id', 'allPlayers'))
-        OR (table_name = 'LevelVariant' AND column_name IN ('id', 'creatorName'))
+        OR (table_name = 'LevelVariant' AND column_name IN ('id', 'creatorName', 'notes'))
         OR (table_name = 'LevelCategoryTag' AND column_name = 'id')
         OR (table_name = 'LevelTagAssignment' AND column_name = 'id')
         OR (table_name = 'LevelTagSuggestion' AND column_name = 'id')
@@ -412,6 +412,7 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
         "gdLevelId" INTEGER NOT NULL,
         "name" TEXT,
         "creatorName" TEXT,
+        "notes" TEXT,
         "label" TEXT NOT NULL DEFAULT 'LDM',
         "createdById" TEXT,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -424,6 +425,9 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
   }
   if (!have.has('LevelVariant.creatorName')) {
     await db.$executeRawUnsafe(`ALTER TABLE "LevelVariant" ADD COLUMN IF NOT EXISTS "creatorName" TEXT`);
+  }
+  if (!have.has('LevelVariant.notes')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelVariant" ADD COLUMN IF NOT EXISTS "notes" TEXT`);
   }
   if (!have.has('LevelCategoryTag.id')) {
     await db.$executeRawUnsafe(`

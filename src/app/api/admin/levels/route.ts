@@ -5,8 +5,9 @@ import { getClientIp } from '@/lib/requestIp';
 import { requireAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateBasePp, calculateLevelBasePp } from '@/lib/ScoringEngine';
+import { calculateBasePp, calculateLevelBasePp, LIST_SIZE } from '@/lib/ScoringEngine';
 import { upsertLevelFromForm, triggerBackgroundPpRecalc, shiftChallengePlacements } from '@/lib/upsertLevel';
+import { clearDynamicListSizeCache, getDynamicExtremeListSize } from '@/lib/listSize';
 import { schedulePersistLocalListSnapshot } from '@/lib/listSnapshot';
 import { LevelMode, Prisma, RecordStatus } from '@prisma/client';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
@@ -140,12 +141,13 @@ export async function DELETE(req: Request) {
 
           const allRankedLevels = await tx.level.findMany({
             where: { mode, isChallenge: false, placement: { not: null } },
-            select: { id: true, placement: true, basePp: true },
+            select: { id: true, placement: true, basePp: true, difficultyFace: true, ratingType: true },
           });
 
+          const listSize = mode === LevelMode.CLASSIC ? await getDynamicExtremeListSize(tx) : LIST_SIZE;
           const updatesToRun: { id: string; correctPp: number }[] = [];
           for (const lvl of allRankedLevels) {
-            const correctPp = calculateBasePp(lvl.placement!);
+            const correctPp = calculateLevelBasePp(lvl.placement!, lvl.difficultyFace, false, lvl.ratingType, listSize);
             if (Math.abs(correctPp - lvl.basePp) > 0.01) {
               affectedLevelIds.push(lvl.id);
               updatesToRun.push({ id: lvl.id, correctPp });

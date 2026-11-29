@@ -122,6 +122,10 @@ export default function LevelsListPage({
   }, [searchInput]);
 
   useEffect(() => {
+    setCurrentPage(1);
+  }, [filterModes, filterTiers, filterFaces, filterVN, filterLdm, filterTagIds, filterUnranked]);
+
+  useEffect(() => {
     fetchLevels();
   }, [search, listTab, currentPage, filterModes, filterTiers, filterFaces, filterVN, filterLdm, filterTagIds, filterUnranked]);
 
@@ -362,6 +366,9 @@ export default function LevelsListPage({
                 setFilterTiers([]);
                 setFilterFaces([]);
                 setFilterVN(false);
+                setFilterLdm(false);
+                setFilterTagIds([]);
+                setFilterUnranked(false);
                 setListTab('featured');
               }}
               className="text-xs font-bold underline cursor-pointer text-sky-500"
@@ -443,7 +450,7 @@ export default function LevelsListPage({
 
                     <div className="hidden sm:flex items-center gap-4 text-xs shrink-0 pr-2">
                       <span className="text-[11px] font-semibold text-[var(--accent)]">
-                        {lvl.basePp ? lvl.basePp.toFixed(1) + ' pts' : ''}
+                        {lvl.basePp ? lvl.basePp.toFixed(1) + ' Pt' : ''}
                       </span>
                       {lvl.minPercent && lvl.minPercent < 100 && (
                         <span className="text-[10px] font-bold ui-dim">
@@ -605,7 +612,7 @@ export default function LevelsListPage({
         editSource={listTab}
         onSaved={() => {
           setIsFormOpen(false);
-          fetchLevels();
+          fetchLevels(true);
         }}
       />
 

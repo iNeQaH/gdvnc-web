@@ -130,7 +130,7 @@ export async function syncGdvnSheet(): Promise<GdvnSheetSyncResult> {
         isChallenge: false,
         placement: null,
         vnPlacement: row.vnPlacement ?? null,
-        basePp: calculateLevelBasePp(null, row.difficultyFace, false),
+        basePp: calculateLevelBasePp(null, row.difficultyFace, false, row.ratingType),
         minPercent: 100,
         mode: LevelMode.CLASSIC,
       })),
@@ -165,7 +165,7 @@ export async function syncGdvnSheet(): Promise<GdvnSheetSyncResult> {
               data.vnPlacement = row.vnPlacement;
             }
             if (cur && cur.placement == null) {
-              data.basePp = calculateLevelBasePp(null, row.difficultyFace, cur.isChallenge);
+              data.basePp = calculateLevelBasePp(null, row.difficultyFace, cur.isChallenge, row.ratingType);
             }
             return prisma.level.update({ where: { id }, data });
           })

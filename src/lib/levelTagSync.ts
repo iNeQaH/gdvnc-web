@@ -49,6 +49,51 @@ export async function assignCategoryTagsToLevel(
   }
 }
 
+export async function syncCategoryTagsForLevel(
+  levelId: string,
+  rawTagNames: string[],
+  tagColors?: Record<string, string>
+) {
+  const names = normalizeTagList(rawTagNames).slice(0, MAX_LEVEL_CATEGORY_TAGS);
+  const targetTagIds: string[] = [];
+
+  for (const name of names) {
+    let tag = await prisma.levelCategoryTag.findFirst({
+      where: { name: { equals: name, mode: 'insensitive' } },
+    });
+    if (!tag) {
+      const picked = tagColors?.[name];
+      const color = picked && /^#[0-9a-fA-F]{3,8}$/.test(picked) ? picked : '#3b82f6';
+      tag = await prisma.levelCategoryTag.create({
+        data: {
+          name,
+          group: 'CUSTOM',
+          color,
+          icon: 'Tag',
+        },
+      });
+    }
+    if (!targetTagIds.includes(tag.id)) {
+      targetTagIds.push(tag.id);
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.levelTagAssignment.deleteMany({
+      where: {
+        levelId,
+        ...(targetTagIds.length > 0 ? { tagId: { notIn: targetTagIds } } : {}),
+      },
+    });
+    if (targetTagIds.length > 0) {
+      await tx.levelTagAssignment.createMany({
+        data: targetTagIds.map((tagId) => ({ levelId, tagId })),
+        skipDuplicates: true,
+      });
+    }
+  });
+}
+
 export async function linkLdmVariantOnApprove(input: {
   parentGdLevelId: number;
   ldmGdLevelId: number;

@@ -144,7 +144,7 @@ async function restoreRecords(backup) {
 
 async function recalculateUsers(userIds) {
   const unique = [...new Set(userIds)];
-  console.log(`Recalculating PP for ${unique.length} users...`);
+  console.log(`Recalculating Pt for ${unique.length} users...`);
   for (const userId of unique) {
     const userRecords = await prisma.record.findMany({
       where: { userId, status: 'APPROVED' },

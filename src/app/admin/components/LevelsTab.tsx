@@ -599,6 +599,29 @@ export default function LevelsTab({
     });
   };
 
+  const handleSyncAredlCopies = () => {
+    showConfirm('Import toàn bộ Custom Copies (LDM/Bugfix/Other) từ AREDL & AREPL?', async () => {
+      setSyncingLists(true);
+      try {
+        const res = await fetch('/api/admin/lists/sync-aredl-copies', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Lỗi đồng bộ Custom Copies.', 'error');
+          return;
+        }
+        const s = data.stats || {};
+        showToast(
+          `AREDL Copies: +${s.created || 0} mới, ~${s.updated || 0} cập nhật, gộp ${s.mergedStubs || 0} stub (${s.levelsWithCopies || 0} levels).`,
+          'success'
+        );
+      } catch {
+        showToast('Lỗi kết nối máy chủ.', 'error');
+      } finally {
+        setSyncingLists(false);
+      }
+    });
+  };
+
   const handleSyncSheet = () => {
     showConfirm(t('admin.sync_sheet_confirm'), async () => {
       setSyncingSheet(true);
@@ -657,16 +680,16 @@ export default function LevelsTab({
   };
 
   const handleRecalculateScores = () => {
-    showConfirm('Xác nhận tính toán lại điểm hệ thống? Thao tác này sẽ cập nhật điểm Base Pt cho tất cả màn chơi (tối thiểu 7 điểm) và tính lại toàn bộ điểm cho người chơi.', async () => {
+    showConfirm('Xác nhận tính toán lại điểm Pt hệ thống? Thao tác này sẽ cập nhật điểm Base Pt cho tất cả màn chơi và tính lại toàn bộ Pt cho người chơi.', async () => {
       setRecalculatingScores(true);
       try {
         const res = await fetch('/api/admin/levels/recalc-scores', { method: 'POST' });
         const data = await res.json();
         if (!res.ok || !data.success) {
-          showToast(data.error || 'Lỗi tính toán lại điểm', 'error');
+          showToast(data.error || 'Lỗi tính toán lại điểm Pt', 'error');
           return;
         }
-        showToast(`Đã cập nhật ${data.levelsUpdated || 0} màn chơi và tính lại điểm cho ${data.usersRecalculated || 0} người chơi!`, 'success');
+        showToast(`Đã cập nhật ${data.levelsUpdated || 0} màn chơi và tính lại Pt cho ${data.usersRecalculated || 0} người chơi!`, 'success');
       } catch {
         showToast('Lỗi kết nối máy chủ', 'error');
       } finally {
@@ -741,6 +764,16 @@ export default function LevelsTab({
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingLists ? 'animate-spin' : ''}`} />
             Đồng bộ AREDL Platformer
+          </button>
+          <button
+            type="button"
+            disabled={syncingLists}
+            onClick={handleSyncAredlCopies}
+            className="px-4 py-2.5 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingLists ? 'animate-spin' : ''}`} />
+            Import AREDL Custom Copies
           </button>
           <button
             type="button"

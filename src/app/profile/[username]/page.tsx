@@ -1716,7 +1716,7 @@ export default function ProfilePage() {
                 {showClassicPoints ? (data.classicPp?.toFixed(2) || '0.00') : ((data.classicPp || 0) > 0.005 && data.classicRank ? "#" + data.classicRank : '#-')}
               </div>
               <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
-                {showClassicPoints ? 'Points (Pt)' : 'Xếp hạng'}
+                {showClassicPoints ? 'Pt' : 'Xếp hạng'}
               </div>
             </button>
 
@@ -1746,7 +1746,7 @@ export default function ProfilePage() {
                 {showPlatformerPoints ? (data.platformerPp?.toFixed(2) || '0.00') : ((data.platformerPp || 0) > 0.005 && data.platformerRank ? "#" + data.platformerRank : '#-')}
               </div>
               <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
-                {showPlatformerPoints ? 'Points (Pt)' : 'Xếp hạng'}
+                {showPlatformerPoints ? 'Pt' : 'Xếp hạng'}
               </div>
             </button>
 
@@ -1900,7 +1900,7 @@ export default function ProfilePage() {
                   <th className="px-4 py-2.5">{t("profile.col_level")}</th>
                   <th className="px-3 py-2.5 text-center w-24">{t("profile.col_device") || 'Thiết bị'}</th>
                   <th className="px-4 py-2.5 text-center">{t("profile.col_progress")}</th>
-                  <th className="px-4 py-2.5 text-right">Base Points</th>
+                  <th className="px-4 py-2.5 text-right">Base Pt</th>
                   <th className="px-4 py-2.5 text-center">{t("profile.col_weight")}</th>
                   <th className="px-4 py-2.5 text-right">{t("profile.col_pp")}</th>
                   <th className="px-4 py-2.5 text-center w-24">Video</th>
@@ -1993,7 +1993,7 @@ export default function ProfilePage() {
                   <th className="px-4 py-2.5">{t("profile.col_level")}</th>
                   <th className="px-3 py-2.5 text-center w-24">{t("profile.col_device") || 'Thiết bị'}</th>
                   <th className="px-4 py-2.5 text-center">{t("profile.col_time")}</th>
-                  <th className="px-4 py-2.5 text-right">Base Points</th>
+                  <th className="px-4 py-2.5 text-right">Base Pt</th>
                   <th className="px-4 py-2.5 text-center">Video</th>
                 </tr>
               </thead>
@@ -2057,7 +2057,7 @@ export default function ProfilePage() {
               <thead>
                 <tr className="border-b text-[11px] font-bold uppercase ui-dim" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
                   <th className="px-4 py-2.5">Level Name</th>
-                  <th className="px-4 py-2.5 text-center">Base Points</th>
+                  <th className="px-4 py-2.5 text-center">Base Pt</th>
                   <th className="px-4 py-2.5 text-center">Rating</th>
                   <th className="px-4 py-2.5 text-center">Mode</th>
                   {isStaff && <th className="px-4 py-2.5 text-center w-16"></th>}

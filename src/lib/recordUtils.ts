@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { LevelMode, RecordStatus } from '@prisma/client';
-import { awardedPpForProgress, calculatePlayerPp, UNRANKED_MIN_PP } from '@/lib/ScoringEngine';
+import { awardedPpForProgress, calculatePlayerPp, isRatedLevel, UNRANKED_MIN_PP } from '@/lib/ScoringEngine';
 
 export const RECORD_SCORING_LEVEL_SELECT = {
   id: true,
@@ -11,6 +11,7 @@ export const RECORD_SCORING_LEVEL_SELECT = {
   basePp: true,
   placement: true,
   isChallenge: true,
+  ratingType: true,
 } as const;
 
 const recordLevelInclude = { level: { select: RECORD_SCORING_LEVEL_SELECT } } as const;
@@ -36,6 +37,7 @@ type RecordWithLevel = RecordLike & {
     placement: number | null;
     name: string;
     isChallenge?: boolean;
+    ratingType?: string | null;
     gdLevelId?: number;
   };
 };
@@ -58,6 +60,7 @@ function collectModeAwardedPp(
       minPercent: number;
       basePp: number;
       isChallenge?: boolean;
+      ratingType?: string | null;
       placement?: number | null;
     };
   }>,
@@ -71,6 +74,9 @@ function collectModeAwardedPp(
   const unranked: number[] = [];
 
   for (const rec of deduped) {
+    if (!rec.level.isChallenge && !isRatedLevel(rec.level.ratingType)) {
+      continue;
+    }
     const pp =
       rec.level.mode === LevelMode.PLATFORMER
         ? isQualifyingPlatformerRecord(rec) && Number.isFinite(rec.level.basePp) && rec.level.basePp > 0
@@ -98,6 +104,7 @@ export function calculateModePp(
       minPercent: number;
       basePp: number;
       isChallenge?: boolean;
+      ratingType?: string | null;
       placement?: number | null;
     };
   }>,

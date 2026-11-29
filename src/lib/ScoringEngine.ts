@@ -8,7 +8,26 @@
 export const MAX_PP = 400;
 export const MIN_PP = 20;
 export const LIST_SIZE = 1000;
-const BASE_PP_EXP_K = Math.log(MAX_PP / MIN_PP) / (LIST_SIZE - 1);
+
+const RATED_TYPES = new Set([
+  'RATE',
+  'RATED',
+  'FEATURE',
+  'FEATURED',
+  'EPIC',
+  'LEGENDARY',
+  'MYTHIC',
+]);
+
+export function isRatedLevel(ratingType?: string | null): boolean {
+  if (!ratingType) return false;
+  return RATED_TYPES.has(String(ratingType).trim().toUpperCase());
+}
+
+function getExpK(listSize: number): number {
+  const effectiveSize = Math.max(LIST_SIZE, Math.round(listSize));
+  return Math.log(MAX_PP / MIN_PP) / (effectiveSize - 1);
+}
 
 export const RANKED_DECAY = 0.95;
 export const UNRANKED_DECAY = 0.7;
@@ -36,16 +55,22 @@ export function unrankedBonusPp(difficultyFace: number | null | undefined): numb
 }
 
 /**
- * Base PP stored on a level.
- * Ranked placement always wins (placement 1..1000 gives 20..400 PP).
- * Unranked levels scale by difficulty: Extreme 7, Insane 6, Hard 5, Medium 4, Easy 3.
+ * Base Pt stored on a level.
+ * Unrated non-challenge levels always receive 0 Pt.
+ * Ranked placement always wins (placement 1..listSize gives 20..400 Pt).
+ * Unranked rated levels scale by difficulty: Extreme 7, Insane 6, Hard 5, Medium 4, Easy 3.
  */
 export function calculateLevelBasePp(
   placement: number | null | undefined,
   difficultyFace?: number | null,
-  isChallenge = false
+  isChallenge = false,
+  ratingType?: string | null,
+  listSize: number = LIST_SIZE
 ): number {
-  if (placement != null && placement >= 1) return calculateBasePp(placement);
+  if (!isChallenge && ratingType !== undefined && !isRatedLevel(ratingType)) {
+    return 0;
+  }
+  if (placement != null && placement >= 1) return calculateBasePp(placement, listSize);
   return unrankedBonusPp(difficultyFace);
 }
 
@@ -80,14 +105,18 @@ export function awardedPpForProgress(
 }
 
 /**
- * Base PP for a ranked list level.
- * P(x) = MIN_PP * exp(k * (LIST_SIZE - x))
+ * Base Pt for a ranked list level.
+ * P(x) = MIN_PP * exp(k * (effectiveSize - x))
  */
-export function calculateBasePp(placement: number | null | undefined): number {
+export function calculateBasePp(
+  placement: number | null | undefined,
+  listSize: number = LIST_SIZE
+): number {
   if (placement == null || placement < 1) return 0;
-  if (placement > LIST_SIZE) return MIN_PP;
+  const effectiveSize = Math.max(LIST_SIZE, Math.round(listSize));
+  if (placement > effectiveSize) return MIN_PP;
 
-  const pp = MIN_PP * Math.exp(BASE_PP_EXP_K * (LIST_SIZE - placement));
+  const pp = MIN_PP * Math.exp(getExpK(effectiveSize) * (effectiveSize - placement));
   return Number(pp.toFixed(2));
 }
 

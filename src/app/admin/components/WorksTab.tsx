@@ -25,6 +25,7 @@ import { gdNamesEqual } from '@/lib/gdName';
 import MediaExpandEmbed, { WorkImageEmbeds } from '@/components/MediaExpandEmbed';
 import GdLevelMeta from '@/components/GdLevelMeta';
 import BadgePickerModal from '@/components/BadgePickerModal';
+import { isValidTagName, MAX_LEVEL_CATEGORY_TAGS, MAX_TAG_NAME_LENGTH, sanitizeTagName } from '@/lib/levelTagsCatalog';
 import {
   QueueStatusFilters,
   queueFilterTotal,
@@ -192,7 +193,6 @@ export default function WorksTab({
     levelName: '',
     username: '',
     videoUrl: '',
-    description: '',
     minPercent: '100',
     placement: '',
     vnPlacement: '',
@@ -203,20 +203,24 @@ export default function WorksTab({
     isSlop: false,
     isLdm: false,
     ldmParentGdId: '',
+    categoryTags: [] as string[],
     difficultyFace: 10,
     ratingType: 'NONE',
   });
+  const [editCustomTagInput, setEditCustomTagInput] = useState('');
+  const [editTagSearch, setEditTagSearch] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [fetchingEditGd, setFetchingEditGd] = useState(false);
 
   const openEditRequest = (kind: 'work' | 'sub', item: any) => {
     setEditingRequest({ kind, item });
+    setEditCustomTagInput('');
+    setEditTagSearch('');
     setEditForm({
       gdLevelId: item.gdLevelId != null ? String(item.gdLevelId) : '',
       levelName: item.levelName || item.linkedLevel?.name || '',
       username: item.username || item.user?.gdUsername || item.user?.username || '',
       videoUrl: item.videoUrl || '',
-      description: item.description || '',
       minPercent: item.minPercent != null ? String(item.minPercent) : '100',
       placement: item.placement != null ? String(item.placement) : '',
       vnPlacement: item.vnPlacement != null ? String(item.vnPlacement) : '',
@@ -227,6 +231,7 @@ export default function WorksTab({
       isSlop: Boolean(item.isSlop),
       isLdm: Boolean(item.isLdm),
       ldmParentGdId: item.ldmParentGdId != null ? String(item.ldmParentGdId) : '',
+      categoryTags: Array.isArray(item.categoryTags) ? [...item.categoryTags] : [],
       difficultyFace: typeof item.difficultyFace === 'number' ? item.difficultyFace : 10,
       ratingType: item.ratingType || 'NONE',
     });
@@ -270,12 +275,15 @@ export default function WorksTab({
         editingRequest.kind === 'work'
           ? `/api/admin/works/${editingRequest.item.id}`
           : `/api/admin/level-submissions/${editingRequest.item.id}`;
+      const isSlopComputed =
+        !editForm.isLdm && !editForm.isDemonList && !editForm.isVN && !editForm.isChallenge;
       const res = await fetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'EDIT',
           ...editForm,
+          isSlop: isSlopComputed,
         }),
       });
       const data = await res.json();
@@ -1364,36 +1372,213 @@ const confirmWorkReviews = async () => {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 sm:col-span-2 pt-1">
-                    <label className="inline-flex items-center gap-2 font-bold ui-title cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editForm.isVN}
-                        onChange={(e) => setEditForm({ ...editForm, isVN: e.target.checked })}
-                      />
-                      VN Level
-                    </label>
-                    <label className="inline-flex items-center gap-2 font-bold ui-title cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editForm.isChallenge}
-                        onChange={(e) => setEditForm({ ...editForm, isChallenge: e.target.checked })}
-                      />
-                      Challenge
-                    </label>
+                  <div className="space-y-2 sm:col-span-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold ui-title">Tag hệ thống</label>
+                      {!editForm.isLdm && !editForm.isDemonList && !editForm.isVN && !editForm.isChallenge && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-[#0c0a09] text-red-500 border border-red-800">
+                          SLOP
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 font-bold ui-title cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editForm.isLdm}
+                          onChange={(e) => setEditForm({ ...editForm, isLdm: e.target.checked })}
+                        />
+                        LDM
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 font-bold ui-title cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editForm.isDemonList}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setEditForm({
+                              ...editForm,
+                              isDemonList: next,
+                              isChallenge: next ? false : editForm.isChallenge,
+                            });
+                          }}
+                        />
+                        Demon List
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 font-bold ui-title cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editForm.isVN}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setEditForm({
+                              ...editForm,
+                              isVN: next,
+                              isChallenge: next ? false : editForm.isChallenge,
+                            });
+                          }}
+                        />
+                        VN Level
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 font-bold ui-title cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editForm.isChallenge}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setEditForm({
+                              ...editForm,
+                              isChallenge: next,
+                              isDemonList: next ? false : editForm.isDemonList,
+                              isVN: next ? false : editForm.isVN,
+                              vnPlacement: next ? '' : editForm.vnPlacement,
+                            });
+                          }}
+                        />
+                        Challenge
+                      </label>
+                    </div>
+                    {editForm.isLdm && (
+                      <div className="space-y-1 pt-1">
+                        <label className="font-bold text-sky-500">ID Level gốc (cho bản LDM)</label>
+                        <input
+                          type="number"
+                          value={editForm.ldmParentGdId}
+                          onChange={(e) => setEditForm({ ...editForm, ldmParentGdId: e.target.value })}
+                          placeholder="VD: 10565740"
+                          className="w-full px-2.5 py-1.5 rounded-lg ui-input font-mono"
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  {editingRequest.kind === 'work' && (
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="font-bold ui-title">Mô tả</label>
-                      <textarea
-                        rows={3}
-                        value={editForm.description}
-                        onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                        className="w-full px-2.5 py-1.5 rounded-lg ui-input resize-y"
+                  <div className="space-y-2 sm:col-span-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-bold ui-title">
+                        Category Tags ({editForm.categoryTags.length}/{MAX_LEVEL_CATEGORY_TAGS})
+                      </label>
+                      <input
+                        type="text"
+                        value={editTagSearch}
+                        onChange={(e) => setEditTagSearch(e.target.value)}
+                        placeholder="Tìm tag..."
+                        className="w-36 px-2 py-1 rounded-lg ui-input text-[11px]"
                       />
                     </div>
-                  )}
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        maxLength={MAX_TAG_NAME_LENGTH}
+                        value={editCustomTagInput}
+                        onChange={(e) => setEditCustomTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const clean = sanitizeTagName(editCustomTagInput);
+                            if (!clean) return;
+                            if (!isValidTagName(clean)) {
+                              showToast(`Tag tối đa ${MAX_TAG_NAME_LENGTH} ký tự.`, 'error');
+                              return;
+                            }
+                            if (editForm.categoryTags.length >= MAX_LEVEL_CATEGORY_TAGS) {
+                              showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag.`, 'error');
+                              return;
+                            }
+                            if (!editForm.categoryTags.some((tg) => tg.toLowerCase() === clean.toLowerCase())) {
+                              setEditForm((prev) => ({ ...prev, categoryTags: [...prev.categoryTags, clean] }));
+                            }
+                            setEditCustomTagInput('');
+                          }
+                        }}
+                        placeholder={`Nhập tag mới (<= ${MAX_TAG_NAME_LENGTH} ký tự)...`}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg ui-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = sanitizeTagName(editCustomTagInput);
+                          if (!clean) return;
+                          if (!isValidTagName(clean)) {
+                            showToast(`Tag tối đa ${MAX_TAG_NAME_LENGTH} ký tự.`, 'error');
+                            return;
+                          }
+                          if (editForm.categoryTags.length >= MAX_LEVEL_CATEGORY_TAGS) {
+                            showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag.`, 'error');
+                            return;
+                          }
+                          if (!editForm.categoryTags.some((tg) => tg.toLowerCase() === clean.toLowerCase())) {
+                            setEditForm((prev) => ({ ...prev, categoryTags: [...prev.categoryTags, clean] }));
+                          }
+                          setEditCustomTagInput('');
+                        }}
+                        className="px-3 py-1.5 rounded-lg font-bold border ui-title cursor-pointer"
+                        style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)' }}
+                      >
+                        Thêm
+                      </button>
+                    </div>
+                    {editForm.categoryTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {editForm.categoryTags.map((tagName) => (
+                          <span
+                            key={tagName}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-sky-500/15 text-sky-500 border border-sky-500/30"
+                          >
+                            {tagName}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditForm((prev) => ({
+                                  ...prev,
+                                  categoryTags: prev.categoryTags.filter((x) => x !== tagName),
+                                }))
+                              }
+                              className="hover:text-red-500 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {levelTagsCatalog.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                        {levelTagsCatalog
+                          .filter((tg: any) => !editTagSearch.trim() || tg.name.toLowerCase().includes(editTagSearch.trim().toLowerCase()))
+                          .map((tg: any) => {
+                            const picked = editForm.categoryTags.some((s) => s.toLowerCase() === tg.name.toLowerCase());
+                            return (
+                              <button
+                                key={tg.id || tg.name}
+                                type="button"
+                                onClick={() => {
+                                  if (picked) {
+                                    setEditForm((prev) => ({
+                                      ...prev,
+                                      categoryTags: prev.categoryTags.filter((s) => s.toLowerCase() !== tg.name.toLowerCase()),
+                                    }));
+                                  } else {
+                                    if (editForm.categoryTags.length >= MAX_LEVEL_CATEGORY_TAGS) {
+                                      showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag.`, 'error');
+                                      return;
+                                    }
+                                    setEditForm((prev) => ({ ...prev, categoryTags: [...prev.categoryTags, tg.name] }));
+                                  }
+                                }}
+                                className="px-2 py-0.5 rounded text-[10px] font-black uppercase border cursor-pointer transition-all"
+                                style={{
+                                  backgroundColor: picked ? tg.color : '#0c0e14',
+                                  borderColor: tg.color || '#3b82f6',
+                                  color: picked ? '#090a0f' : '#f8fafc',
+                                }}
+                              >
+                                {tg.name}
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>

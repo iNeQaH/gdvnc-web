@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
-// Exponential PP Formula for reference
+// Exponential Pt Formula for reference
 function calcBasePp(placement: number): number {
   if (placement < 1) return 0;
   if (placement > 150) return 10.0;
@@ -181,7 +181,7 @@ async function main() {
     }
   }
 
-  // 7. Calculate and Update Total PP for all users
+  // 7. Calculate and Update Total Pt for all users
   const allUsers = await prisma.user.findMany({
     include: {
       records: {
@@ -207,7 +207,7 @@ async function main() {
       where: { id: u.id },
       data: { classicPp, platformerPp },
     });
-    console.log(`Updated ${u.username}: Classic PP = ${classicPp}, Platformer PP = ${platformerPp}`);
+    console.log(`Updated ${u.username}: Classic Pt = ${classicPp}, Platformer Pt = ${platformerPp}`);
   }
 
   console.log('Seeding finished successfully!');

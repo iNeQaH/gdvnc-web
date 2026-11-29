@@ -1,10 +1,11 @@
 import { LevelMode } from '@prisma/client';
 import prisma from '@/lib/prisma';
-import { calculateBasePp, calculateLevelBasePp } from '@/lib/ScoringEngine';
+import { calculateBasePp, calculateLevelBasePp, LIST_SIZE } from '@/lib/ScoringEngine';
 import { extractYoutubeId, preferMinPercent, preferText, preferYoutubeId } from '@/lib/upsertLevel';
 import { loadListSnapshot, persistLocalListSnapshot } from '@/lib/listSnapshot';
 import classicMedia from '@/lib/data/pointercrateClassicMedia.json';
 import { diffAndLogListChanges, LevelSnapshot } from '@/lib/listChangeLog';
+import { clearDynamicListSizeCache } from '@/lib/listSize';
 
 export type ExternalListLevel = {
   gdLevelId: number;
@@ -55,12 +56,10 @@ async function fetchJson(url: string) {
   }
 }
 
-async function fetchPointercrateListed(): Promise<ExternalListLevel[]> {
+async function fetchPointercrateListed(maxPlacement = 2000): Promise<ExternalListLevel[]> {
   const all: ExternalListLevel[] = [];
   let after = 0;
-  // Official list is large; stop once we have enough ranked entries for our PP curve.
-  const maxPlacement = 1000;
-  for (let page = 0; page < 15; page++) {
+  for (let page = 0; page < 25; page++) {
     const data = await fetchJson(
       `https://pointercrate.com/api/v2/demons/listed/?limit=100&after=${after}`
     );
@@ -157,13 +156,38 @@ async function fetchAredl(mode: 'CLASSIC' | 'PLATFORMER'): Promise<ExternalListL
 }
 
 async function fetchClassicListed(): Promise<ExternalListLevel[]> {
-  try {
-    const listed = await fetchPointercrateListed();
-    if (listed.length >= 10) return applyClassicMedia(listed);
-  } catch (error) {
-    console.warn('Pointercrate classic failed, falling back to AREDL + snapshot', error);
+  const [pcRes, aredlRes] = await Promise.allSettled([
+    fetchPointercrateListed(150),
+    fetchAredl('CLASSIC'),
+  ]);
+
+  const pc = pcRes.status === 'fulfilled' ? pcRes.value.filter((l) => l.placement <= 150) : [];
+  const aredl = aredlRes.status === 'fulfilled' ? aredlRes.value : [];
+
+  if (pc.length >= 10 && aredl.length >= 10) {
+    const aredlByGd = new Map(aredl.map((l) => [l.gdLevelId, l]));
+    const pcIds = new Set(pc.map((l) => l.gdLevelId));
+    const merged: ExternalListLevel[] = pc.map((l) => {
+      const a = aredlByGd.get(l.gdLevelId);
+      return {
+        ...l,
+        description: l.description ?? a?.description ?? null,
+      };
+    });
+    let nextPos = merged.length + 1;
+    for (const a of aredl) {
+      if (pcIds.has(a.gdLevelId)) continue;
+      merged.push({
+        ...a,
+        placement: nextPos++,
+      });
+    }
+    return applyClassicMedia(merged);
   }
-  return applyClassicMedia(await fetchAredl('CLASSIC'));
+
+  if (pc.length >= 10) return applyClassicMedia(pc);
+  if (aredl.length >= 10) return applyClassicMedia(aredl);
+  throw new Error('Both Pointercrate and AREDL Classic upstream fetches failed');
 }
 
 async function fetchPlatformerListed(): Promise<ExternalListLevel[]> {
@@ -304,17 +328,19 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
   }> = [];
   const toUpdate: Array<{ id: string; placement: number; basePp: number; youtubeId?: string; minPercent?: number }> = [];
 
+  const dynamicListSize = mode === 'CLASSIC' ? Math.max(LIST_SIZE, external.length) : LIST_SIZE;
+
   for (const row of external) {
     seen.add(row.gdLevelId);
-    const basePp = calculateBasePp(row.placement);
     const cur = byGd.get(row.gdLevelId);
     if (!cur) {
+      const basePp = calculateLevelBasePp(row.placement, 14, false, 'RATE', dynamicListSize);
       toCreate.push({
         gdLevelId: row.gdLevelId,
         name: row.name,
         mode: levelMode,
-        difficulty: 'Demon',
-        difficultyFace: 0,
+        difficulty: 'Extreme Demon',
+        difficultyFace: 14,
         placement: row.placement,
         basePp,
         minPercent: row.minPercent,
@@ -327,6 +353,8 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
       });
       continue;
     }
+
+    const basePp = calculateLevelBasePp(row.placement, cur.difficultyFace, false, cur.ratingType, dynamicListSize);
 
     const nextYoutube = preferYoutubeId(row.youtubeId, cur.youtubeId);
     const nextMin = preferMinPercent(row.minPercent, cur.minPercent);
@@ -396,7 +424,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
             where: { id: lvl.id },
             data: {
               placement: null,
-              basePp: calculateLevelBasePp(null, lvl.difficultyFace, lvl.isChallenge),
+              basePp: calculateLevelBasePp(null, lvl.difficultyFace, lvl.isChallenge, lvl.ratingType, dynamicListSize),
             },
           })
         )
@@ -425,6 +453,8 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
     console.error('Failed to diff and log list changes:', err);
   }
 
+  clearDynamicListSizeCache();
+
   return {
     mode,
     synced: external.length,
@@ -432,10 +462,11 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
     updated,
     stale: staleIds.length,
     affectedIds,
+    createdGdIds: toCreate.map((r) => r.gdLevelId),
   };
 }
 
-/** Sync rank from Pointercrate / Pemonlist. Only placement/PP on update; fill empty youtubeId; create new levels. */
+/** Sync rank from Pointercrate / Pemonlist. Only placement/Pt on update; fill empty youtubeId; create new levels. */
 export async function syncExternalListToDb(
   mode: 'CLASSIC' | 'PLATFORMER',
   opts?: { force?: boolean; source?: 'POINTERCRATE' | 'PEMONLIST' | 'AREDL_CLASSIC' | 'AREDL_PLATFORMER' }

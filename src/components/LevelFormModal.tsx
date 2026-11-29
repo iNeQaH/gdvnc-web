@@ -284,7 +284,9 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
       return;
     }
 
-    const finalRatingType = (hasFetchedGd && form.ratingType === fetchedRatingType) ? form.ratingType : 'NONE';
+    const finalRatingType = creatorSubmit
+      ? ((hasFetchedGd && form.ratingType === fetchedRatingType) ? form.ratingType : 'NONE')
+      : form.ratingType;
 
     if (creatorSubmit && form.isLdm && (!form.ldmParentGdId.trim() || !/^\d+$/.test(form.ldmParentGdId.trim()))) {
       showToast('Vui lòng nhập ID Level gốc hợp lệ cho bản LDM.', 'error');
