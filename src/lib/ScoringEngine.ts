@@ -24,11 +24,6 @@ export function isRatedLevel(ratingType?: string | null): boolean {
   return RATED_TYPES.has(String(ratingType).trim().toUpperCase());
 }
 
-function getExpK(listSize: number): number {
-  const effectiveSize = Math.max(LIST_SIZE, Math.round(listSize));
-  return Math.log(MAX_PT / MIN_PT) / (effectiveSize - 1);
-}
-
 export const RANKED_DECAY = 0.95;
 export const UNRANKED_DECAY = 0.7;
 export const UNRANKED_MAX_COUNT = 15;
@@ -106,7 +101,8 @@ export function awardedPtForProgress(
 
 /**
  * Base Pt for a ranked list level.
- * P(x) = MIN_PT * exp(k * (effectiveSize - x))
+ * Concave quadratic curve (y = x^2 shape):
+ * P(x) = MIN_PT + (MAX_PT - MIN_PT) * ((effectiveSize - x) / (effectiveSize - 1))^2
  */
 export function calculateBasePt(
   placement: number | null | undefined,
@@ -116,7 +112,8 @@ export function calculateBasePt(
   const effectiveSize = Math.max(LIST_SIZE, Math.round(listSize));
   if (placement > effectiveSize) return MIN_PT;
 
-  const pt = MIN_PT * Math.exp(getExpK(effectiveSize) * (effectiveSize - placement));
+  const ratio = (effectiveSize - placement) / (effectiveSize - 1);
+  const pt = MIN_PT + (MAX_PT - MIN_PT) * ratio * ratio;
   return Number(pt.toFixed(2));
 }
 

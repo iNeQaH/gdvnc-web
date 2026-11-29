@@ -5,12 +5,12 @@ const prisma = new PrismaClient();
 const LIST_SIZE = 1000;
 const MAX_PT = 400;
 const MIN_PT = 20;
-const BASE_PT_EXP_K = Math.log(MAX_PT / MIN_PT) / (LIST_SIZE - 1);
 
 function calculateBasePt(placement) {
   if (placement == null || placement < 1) return 0;
   if (placement > LIST_SIZE) return MIN_PT;
-  const pt = MIN_PT * Math.exp(BASE_PT_EXP_K * (LIST_SIZE - placement));
+  const ratio = (LIST_SIZE - placement) / (LIST_SIZE - 1);
+  const pt = MIN_PT + (MAX_PT - MIN_PT) * ratio * ratio;
   return Number(pt.toFixed(2));
 }
 
