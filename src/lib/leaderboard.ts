@@ -80,6 +80,7 @@ const recordSelect = {
       gdLevelId: true,
       isChallenge: true,
       ratingType: true,
+      difficultyFace: true,
     },
   },
 } as const;
@@ -225,6 +226,7 @@ function buildLegacyLeaderboardEntries(
       gdLevelId: number;
       isChallenge: boolean;
       ratingType: string | null;
+      difficultyFace: number | null;
     };
   }>,
   claimedUsers: Array<{ gdUsername: string | null }>,

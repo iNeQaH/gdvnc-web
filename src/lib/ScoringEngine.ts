@@ -6,8 +6,12 @@
  */
 
 export const MAX_PT = 400;
-export const MIN_PT = 20;
+export const MIN_PT = 1;
 export const LIST_SIZE = 1000;
+export const MAIN_LIST_END = 75;
+export const EXTENDED_LIST_END = 150;
+export const MAIN_LIST_END_PT = 180;
+export const EXTENDED_LIST_END_PT = 115;
 
 const RATED_TYPES = new Set([
   'RATE',
@@ -27,26 +31,21 @@ export function isRatedLevel(ratingType?: string | null): boolean {
 export const RANKED_DECAY = 0.95;
 export const UNRANKED_DECAY = 0.7;
 export const UNRANKED_MAX_COUNT = 15;
-export const MIN_SCORING_DIFFICULTY_FACE = 10;
-export const UNRANKED_MIN_PT = 1;
-export const UNRANKED_EASY_DEMON_PT = 3;
-export const UNRANKED_MEDIUM_DEMON_PT = 4;
-export const UNRANKED_HARD_DEMON_PT = 5;
-export const UNRANKED_INSANE_PT = 6;
-export const UNRANKED_EXTREME_PT = 7;
+export const MIN_SCORING_DIFFICULTY_FACE = 14;
+export const UNRANKED_MIN_PT = 0;
+export const UNRANKED_EASY_DEMON_PT = 0;
+export const UNRANKED_MEDIUM_DEMON_PT = 0;
+export const UNRANKED_HARD_DEMON_PT = 0;
+export const UNRANKED_INSANE_PT = 0;
+export const UNRANKED_EXTREME_PT = 1;
 
 /** Pointercrate: reaching the requirement awards 10% of the level's points. */
 export const MIN_PROGRESS_SCORE_RATIO = 0.1;
 
 export function unrankedBonusPt(difficultyFace: number | null | undefined): number {
   const face = difficultyFace ?? 0;
-  if (face >= 14) return UNRANKED_EXTREME_PT; // 7 (Extreme Demon tối thiểu +7)
-  if (face === 13) return UNRANKED_INSANE_PT;  // 6 (Insane Demon +6)
-  if (face === 12) return UNRANKED_HARD_DEMON_PT; // 5 (Hard Demon +5)
-  if (face === 11) return UNRANKED_MEDIUM_DEMON_PT; // 4 (Medium Demon +4)
-  if (face === 10) return UNRANKED_EASY_DEMON_PT; // 3 (Easy Demon +3)
-  if (face >= 8) return 2; // Insane non-demon (8-9 stars)
-  return UNRANKED_MIN_PT; // 1 (các màn khác / unrated)
+  if (face >= MIN_SCORING_DIFFICULTY_FACE) return UNRANKED_EXTREME_PT;
+  return 0;
 }
 
 /**
@@ -100,9 +99,10 @@ export function awardedPtForProgress(
 }
 
 /**
- * Base Pt for a ranked list level.
- * Concave quadratic curve (y = x^2 shape):
- * P(x) = MIN_PT + (MAX_PT - MIN_PT) * ((effectiveSize - x) / (effectiveSize - 1))^2
+ * Base Pt for a ranked list level (Mẫu B):
+ * - Top 1..75: concave quadratic from 400 down to 180 Pt
+ * - Top 75..150: linear bridge from 180 down to 115 Pt
+ * - Top 151..effectiveSize: steep concave decay (p=8) from 115 down to 1 Pt
  */
 export function calculateBasePt(
   placement: number | null | undefined,
@@ -110,10 +110,22 @@ export function calculateBasePt(
 ): number {
   if (placement == null || placement < 1) return 0;
   const effectiveSize = Math.max(LIST_SIZE, Math.round(listSize));
-  if (placement > effectiveSize) return MIN_PT;
+  if (placement >= effectiveSize) return MIN_PT;
 
-  const ratio = (effectiveSize - placement) / (effectiveSize - 1);
-  const pt = MIN_PT + (MAX_PT - MIN_PT) * ratio * ratio;
+  if (placement <= MAIN_LIST_END) {
+    const s = (placement - 1) / (MAIN_LIST_END - 1);
+    const pt = MAIN_LIST_END_PT + (MAX_PT - MAIN_LIST_END_PT) * Math.pow(1 - s, 2);
+    return Number(pt.toFixed(2));
+  }
+
+  if (placement <= EXTENDED_LIST_END) {
+    const s = (placement - MAIN_LIST_END) / (EXTENDED_LIST_END - MAIN_LIST_END);
+    const pt = MAIN_LIST_END_PT + (EXTENDED_LIST_END_PT - MAIN_LIST_END_PT) * s;
+    return Number(pt.toFixed(2));
+  }
+
+  const s = (placement - EXTENDED_LIST_END) / (effectiveSize - EXTENDED_LIST_END);
+  const pt = MIN_PT + (EXTENDED_LIST_END_PT - MIN_PT) * Math.pow(1 - s, 8);
   return Number(pt.toFixed(2));
 }
 

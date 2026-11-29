@@ -12,6 +12,7 @@ export const RECORD_SCORING_LEVEL_SELECT = {
   placement: true,
   isChallenge: true,
   ratingType: true,
+  difficultyFace: true,
 } as const;
 
 const recordLevelInclude = { level: { select: RECORD_SCORING_LEVEL_SELECT } } as const;
@@ -38,6 +39,7 @@ type RecordWithLevel = RecordLike & {
     name: string;
     isChallenge?: boolean;
     ratingType?: string | null;
+    difficultyFace?: number | null;
     gdLevelId?: number;
   };
 };
@@ -61,6 +63,7 @@ function collectModeAwardedPt(
       basePt: number;
       isChallenge?: boolean;
       ratingType?: string | null;
+      difficultyFace?: number | null;
       placement?: number | null;
     };
   }>,
@@ -75,6 +78,9 @@ function collectModeAwardedPt(
 
   for (const rec of deduped) {
     if (!rec.level.isChallenge && !isRatedLevel(rec.level.ratingType)) {
+      continue;
+    }
+    if (!rec.level.isChallenge && rec.level.placement == null && (rec.level.difficultyFace ?? 0) < 14) {
       continue;
     }
     const pt =
@@ -105,6 +111,7 @@ export function calculateModePt(
       basePt: number;
       isChallenge?: boolean;
       ratingType?: string | null;
+      difficultyFace?: number | null;
       placement?: number | null;
     };
   }>,
