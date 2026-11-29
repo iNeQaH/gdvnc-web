@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { placeholderVideoWhere, isPlaceholderRecordVideo } from '@/lib/placeholderRecordVideo';
-import { recalculateUserPp } from '@/lib/recordUtils';
+import { recalculateUserPt } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 
 export async function POST(req: Request) {
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
     if (ids.length > 0) {
       await prisma.record.deleteMany({ where: { id: { in: ids } } });
-      await Promise.all(userIds.map((id) => recalculateUserPp(id)));
+      await Promise.all(userIds.map((id) => recalculateUserPt(id)));
     }
 
     clearLeaderboardCache();

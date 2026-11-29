@@ -19,7 +19,7 @@ const highlightSelect = {
   creatorName: true,
   placement: true,
   vnPlacement: true,
-  basePp: true,
+  basePt: true,
   mode: true,
 } as const;
 
@@ -28,8 +28,8 @@ const userHighlightSelect = {
   username: true,
   gdUsername: true,
   avatarUrl: true,
-  classicPp: true,
-  platformerPp: true,
+  classicPt: true,
+  platformerPt: true,
   creatorPoints: true,
   role: true,
 } as const;
@@ -75,13 +75,13 @@ export async function GET(req: Request) {
             select: highlightSelect,
           }),
           prisma.user.findFirst({
-            where: { classicPp: { gt: 0 } },
-            orderBy: { classicPp: 'desc' },
+            where: { classicPt: { gt: 0 } },
+            orderBy: { classicPt: 'desc' },
             select: userHighlightSelect,
           }),
           prisma.user.findFirst({
-            where: { platformerPp: { gt: 0 } },
-            orderBy: { platformerPp: 'desc' },
+            where: { platformerPt: { gt: 0 } },
+            orderBy: { platformerPt: 'desc' },
             select: userHighlightSelect,
           }),
           prisma.user.findFirst({
@@ -122,8 +122,8 @@ export async function GET(req: Request) {
                   user: {
                     select: {
                       id: true,
-                      classicPp: true,
-                      platformerPp: true,
+                      classicPt: true,
+                      platformerPt: true,
                       creatorPoints: true,
                     },
                   },
@@ -175,8 +175,8 @@ export async function GET(req: Request) {
             totalSp += Math.min(contrib.spPledged, userMax);
           }
           const tierInfo = getClanTier(totalSp);
-          const totalClassicPp = c.members.reduce((sum, m) => sum + (m.user?.classicPp || 0), 0);
-          const totalPlatformerPp = c.members.reduce((sum, m) => sum + (m.user?.platformerPp || 0), 0);
+          const totalClassicPt = c.members.reduce((sum, m) => sum + (m.user?.classicPt || 0), 0);
+          const totalPlatformerPt = c.members.reduce((sum, m) => sum + (m.user?.platformerPt || 0), 0);
           const totalCreatorPoints = c.members.reduce((sum, m) => sum + (m.user?.creatorPoints || 0), 0);
           const memberCount = c.members.length;
 
@@ -192,16 +192,16 @@ export async function GET(req: Request) {
 
           return {
             clan: clanInfo,
-            classicPp: totalClassicPp,
-            platformerPp: totalPlatformerPp,
+            classicPt: totalClassicPt,
+            platformerPt: totalPlatformerPt,
             creatorPoints: totalCreatorPoints,
             totalSp,
             memberCount,
           };
         });
 
-        const topClanClassic = [...clanStats].sort((a, b) => b.classicPp - a.classicPp)[0] || null;
-        const topClanPlatformer = [...clanStats].sort((a, b) => b.platformerPp - a.platformerPp)[0] || null;
+        const topClanClassic = [...clanStats].sort((a, b) => b.classicPt - a.classicPt)[0] || null;
+        const topClanPlatformer = [...clanStats].sort((a, b) => b.platformerPt - a.platformerPt)[0] || null;
         const topClanCreator = [...clanStats].sort((a, b) => b.creatorPoints - a.creatorPoints)[0] || null;
         const topClanSp = [...clanStats].sort((a, b) => b.totalSp - a.totalSp)[0] || null;
         const topClanMembers = [...clanStats].sort((a, b) => b.memberCount - a.memberCount)[0] || null;
@@ -218,7 +218,7 @@ export async function GET(req: Request) {
                   gdUsername: topPlayerRow.gdUsername,
                   displayName: playerDisplayName(topPlayerRow),
                   avatarUrl: topPlayerRow.avatarUrl,
-                  classicPp: topPlayerRow.classicPp,
+                  classicPt: topPlayerRow.classicPt,
                   isLegacy: false,
                 }
               : null,
@@ -229,7 +229,7 @@ export async function GET(req: Request) {
                   gdUsername: topPlatformerPlayerRow.gdUsername,
                   displayName: playerDisplayName(topPlatformerPlayerRow),
                   avatarUrl: topPlatformerPlayerRow.avatarUrl,
-                  platformerPp: topPlatformerPlayerRow.platformerPp,
+                  platformerPt: topPlatformerPlayerRow.platformerPt,
                   isLegacy: false,
                 }
               : null,
@@ -246,8 +246,8 @@ export async function GET(req: Request) {
               : null,
             topSupporter,
             topClans: {
-              classic: topClanClassic ? { clan: topClanClassic.clan, value: topClanClassic.classicPp } : null,
-              platformer: topClanPlatformer ? { clan: topClanPlatformer.clan, value: topClanPlatformer.platformerPp } : null,
+              classic: topClanClassic ? { clan: topClanClassic.clan, value: topClanClassic.classicPt } : null,
+              platformer: topClanPlatformer ? { clan: topClanPlatformer.clan, value: topClanPlatformer.platformerPt } : null,
               creator: topClanCreator ? { clan: topClanCreator.clan, value: topClanCreator.creatorPoints } : null,
               sp: topClanSp ? { clan: topClanSp.clan, value: topClanSp.totalSp } : null,
               members: topClanMembers ? { clan: topClanMembers.clan, value: topClanMembers.memberCount } : null,

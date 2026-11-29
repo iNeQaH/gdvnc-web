@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { LevelMode } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { syncExternalListToDb } from '@/lib/externalLists';
-import { triggerBackgroundPpRecalc } from '@/lib/upsertLevel';
+import { triggerBackgroundPtRecalc } from '@/lib/upsertLevel';
 import { syncAredlCustomCopiesForLevels } from '@/lib/aredlCustomCopies';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 
@@ -138,7 +138,7 @@ async function runCheckAndSync(opts?: { force?: boolean }): Promise<AutoSyncResu
     result.classicTriggered = true;
     const syncRes = await syncExternalListToDb('CLASSIC', { force: true });
     if (syncRes.affectedIds.length > 0) {
-      await triggerBackgroundPpRecalc(syncRes.affectedIds, LevelMode.CLASSIC);
+      await triggerBackgroundPtRecalc(syncRes.affectedIds, LevelMode.CLASSIC);
     }
     const copiesImported = await importCopiesForNewGdIds(syncRes.createdGdIds || [], LevelMode.CLASSIC);
     result.classicResult = {
@@ -157,7 +157,7 @@ async function runCheckAndSync(opts?: { force?: boolean }): Promise<AutoSyncResu
     result.platformerTriggered = true;
     const syncRes = await syncExternalListToDb('PLATFORMER', { force: true });
     if (syncRes.affectedIds.length > 0) {
-      await triggerBackgroundPpRecalc(syncRes.affectedIds, LevelMode.PLATFORMER);
+      await triggerBackgroundPtRecalc(syncRes.affectedIds, LevelMode.PLATFORMER);
     }
     const copiesImported = await importCopiesForNewGdIds(syncRes.createdGdIds || [], LevelMode.PLATFORMER);
     result.platformerResult = {

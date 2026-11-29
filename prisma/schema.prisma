@@ -64,9 +64,9 @@ model User {
 
   // Points and rankings
   displayName   String?
-  classicPp     Float     @default(0)
-  platformerPp  Float     @default(0)
-  challengePp   Float     @default(0)
+  classicPt     Float     @default(0)
+  platformerPt  Float     @default(0)
+  challengePt   Float     @default(0)
   creatorPoints Float     @default(0)
   spPoints      Int       @default(0)
   gdStars       Int       @default(0)
@@ -139,8 +139,8 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  @@index([classicPp(sort: Desc)])
-  @@index([platformerPp(sort: Desc)])
+  @@index([classicPt(sort: Desc)])
+  @@index([platformerPt(sort: Desc)])
   @@index([creatorPoints(sort: Desc)])
   @@index([gdStars(sort: Desc)])
   @@index([gdMoons(sort: Desc)])
@@ -167,7 +167,7 @@ model Level {
   placement     Int?       // 1, 2, 3... main / demonlist / pemonlist
   vnPlacement   Int?       // 1, 2, 3... VN tag list (independent of placement)
   classicRank   Int?       // 1, 2, 3... Classic List rank (independent, persistent)
-  basePp        Float
+  basePt        Float
   minPercent    Int        @default(100) // Qualifying %
   
   creatorName   String?

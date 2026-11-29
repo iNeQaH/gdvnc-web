@@ -25,8 +25,8 @@ CREATE TABLE "User" (
     "gdVerified" BOOLEAN NOT NULL DEFAULT false,
     "country" TEXT DEFAULT 'Vietnam',
     "supporterUntil" TIMESTAMP(3),
-    "classicPp" DOUBLE PRECISION NOT NULL DEFAULT 0,
-    "platformerPp" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "classicPt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "platformerPt" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "creatorPoints" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "spPoints" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -47,7 +47,7 @@ CREATE TABLE "Level" (
     "isVN" BOOLEAN NOT NULL DEFAULT false,
     "isChallenge" BOOLEAN NOT NULL DEFAULT false,
     "placement" INTEGER,
-    "basePp" DOUBLE PRECISION NOT NULL,
+    "basePt" DOUBLE PRECISION NOT NULL,
     "minPercent" INTEGER NOT NULL DEFAULT 100,
     "creatorName" TEXT,
     "creatorId" TEXT,
@@ -225,10 +225,10 @@ CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
-CREATE INDEX "User_classicPp_idx" ON "User"("classicPp" DESC);
+CREATE INDEX "User_classicPt_idx" ON "User"("classicPt" DESC);
 
 -- CreateIndex
-CREATE INDEX "User_platformerPp_idx" ON "User"("platformerPp" DESC);
+CREATE INDEX "User_platformerPt_idx" ON "User"("platformerPt" DESC);
 
 -- CreateIndex
 CREATE INDEX "User_creatorPoints_idx" ON "User"("creatorPoints" DESC);

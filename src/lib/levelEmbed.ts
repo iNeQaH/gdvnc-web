@@ -11,7 +11,7 @@ export async function getLevelEmbedData(level: {
   ratingType: string;
   mode: any;
   minPercent: number;
-  basePp: number;
+  basePt: number;
   records: any[];
 }) {
   const victors = victorCountForLevel(level);

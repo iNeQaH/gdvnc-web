@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { RecordStatus } from '@prisma/client';
-import { isRecordBetter, recalculateUserPp } from '@/lib/recordUtils';
+import { isRecordBetter, recalculateUserPt } from '@/lib/recordUtils';
 
 export async function claimLegacyRecords(userId: string, gdUsername: string | null | undefined) {
   const name = gdUsername?.trim();
@@ -89,6 +89,6 @@ export async function claimLegacyRecords(userId: string, gdUsername: string | nu
     }
   });
 
-  await recalculateUserPp(userId);
+  await recalculateUserPt(userId);
   return { claimed };
 }

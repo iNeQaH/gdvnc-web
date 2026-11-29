@@ -43,7 +43,7 @@ export async function autoLinkUserCreatedLevels(
         name: true,
         mode: true,
         placement: true,
-        basePp: true,
+        basePt: true,
         difficulty: true,
         ratingType: true,
         youtubeId: true,

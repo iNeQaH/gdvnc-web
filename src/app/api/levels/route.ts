@@ -24,7 +24,7 @@ const dbLevelSelect = {
   placement: true,
   vnPlacement: true,
   classicRank: true,
-  basePp: true,
+  basePt: true,
   minPercent: true,
   creatorName: true,
   youtubeId: true,

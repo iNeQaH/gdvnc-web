@@ -16,7 +16,7 @@ export default async function DemonDetailPage({ params }: { params: Promise<{ id
       level: {
         mode: level.mode,
         minPercent: level.minPercent,
-        basePp: level.basePp,
+        basePt: level.basePt,
         placement: level.placement,
         name: level.name,
       },

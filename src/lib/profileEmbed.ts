@@ -43,8 +43,8 @@ export interface ProfileEmbedData {
   role: Role;
   avatarUrl: string | null;
   coverUrl: string | null;
-  classicPp: number;
-  platformerPp: number;
+  classicPt: number;
+  platformerPt: number;
   creatorPoints: number;
   supporterUntil: Date | null;
   badges: Array<{ color: string; icon: string }>;
@@ -117,8 +117,8 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
         role: user.role,
         avatarUrl: null,
         coverUrl: null,
-        classicPp: 0,
-        platformerPp: 0,
+        classicPt: 0,
+        platformerPt: 0,
         creatorPoints: 0,
         supporterUntil: null,
         badges: [],
@@ -141,14 +141,14 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
 
   const dedupedRecords = dedupeRecordsByLevel(user.records);
 
-  const classicForPp = dedupedRecords
+  const classicForPt = dedupedRecords
     .filter((r) => !r.level.isChallenge && r.level.mode === LevelMode.CLASSIC && isQualifyingClassicRecord(r, r.level))
     .map((r) => ({
       name: r.level.name,
       placement: r.level.placement ?? 999,
     }));
 
-  const platformerForPp = dedupedRecords
+  const platformerForPt = dedupedRecords
     .filter((r) => !r.level.isChallenge && r.level.mode === LevelMode.PLATFORMER && isQualifyingPlatformerRecord(r))
     .map((r) => ({
       name: r.level.name,
@@ -156,13 +156,13 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
     }));
 
   const hardestClassic =
-    classicForPp.length > 0
-      ? [...classicForPp].sort((a, b) => a.placement - b.placement)[0]
+    classicForPt.length > 0
+      ? [...classicForPt].sort((a, b) => a.placement - b.placement)[0]
       : null;
 
   const hardestPlatformer =
-    platformerForPp.length > 0
-      ? [...platformerForPp].sort((a, b) => a.placement - b.placement)[0]
+    platformerForPt.length > 0
+      ? [...platformerForPt].sort((a, b) => a.placement - b.placement)[0]
       : null;
 
   const badges = user.userBadges
@@ -191,8 +191,8 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
   const showBadgeRow = user.role !== Role.USER || allBadges.length > 0 || isSupporter;
 
   const pointLines: string[] = [];
-  if (user.classicPp > 0) pointLines.push(`Classic: ${Math.floor(user.classicPp)} Pt`);
-  if (user.platformerPp > 0) pointLines.push(`Platformer: ${Math.floor(user.platformerPp)} Pt`);
+  if (user.classicPt > 0) pointLines.push(`Classic: ${Math.floor(user.classicPt)} Pt`);
+  if (user.platformerPt > 0) pointLines.push(`Platformer: ${Math.floor(user.platformerPt)} Pt`);
   if (user.creatorPoints > 0) pointLines.push(`Creator: ${Math.floor(user.creatorPoints)} CP`);
 
   const hardestLines: string[] = [];
@@ -201,11 +201,11 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
 
   // Query ranks for categories where points > 0
   const [rankClassic, rankPlatformer, rankCreator] = await Promise.all([
-    user.classicPp > 0.005
-      ? prisma.user.count({ where: { isBanned: false, classicPp: { gt: user.classicPp } } }).then((c) => c + 1)
+    user.classicPt > 0.005
+      ? prisma.user.count({ where: { isBanned: false, classicPt: { gt: user.classicPt } } }).then((c) => c + 1)
       : Promise.resolve(null),
-    user.platformerPp > 0.005
-      ? prisma.user.count({ where: { isBanned: false, platformerPp: { gt: user.platformerPp } } }).then((c) => c + 1)
+    user.platformerPt > 0.005
+      ? prisma.user.count({ where: { isBanned: false, platformerPt: { gt: user.platformerPt } } }).then((c) => c + 1)
       : Promise.resolve(null),
     user.creatorPoints > 0.005
       ? prisma.user.count({ where: { isBanned: false, creatorPoints: { gt: user.creatorPoints } } }).then((c) => c + 1)
@@ -248,8 +248,8 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
     role: isSuperAdmin ? ('SUPER_ADMIN' as any) : user.role,
     avatarUrl: user.avatarUrl,
     coverUrl: user.coverUrl,
-    classicPp: user.classicPp,
-    platformerPp: user.platformerPp,
+    classicPt: user.classicPt,
+    platformerPt: user.platformerPt,
     creatorPoints: user.creatorPoints,
     supporterUntil: user.supporterUntil,
     badges: allBadges,

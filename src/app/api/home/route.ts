@@ -17,7 +17,7 @@ const highlightSelect = {
   creatorName: true,
   placement: true,
   vnPlacement: true,
-  basePp: true,
+  basePt: true,
   mode: true,
 } as const;
 
@@ -27,8 +27,8 @@ const userHighlightSelect = {
   displayName: true,
   gdUsername: true,
   avatarUrl: true,
-  classicPp: true,
-  platformerPp: true,
+  classicPt: true,
+  platformerPt: true,
   creatorPoints: true,
   role: true,
   nameColor: true,
@@ -170,15 +170,15 @@ export async function GET() {
 
           // 8. Highlights: Top 1 Classic Player
           prisma.user.findFirst({
-            where: { isBanned: false, classicPp: { gt: 0 } },
-            orderBy: { classicPp: 'desc' },
+            where: { isBanned: false, classicPt: { gt: 0 } },
+            orderBy: { classicPt: 'desc' },
             select: userHighlightSelect,
           }),
 
           // 9. Highlights: Top 1 Platformer Player
           prisma.user.findFirst({
-            where: { isBanned: false, platformerPp: { gt: 0 } },
-            orderBy: { platformerPp: 'desc' },
+            where: { isBanned: false, platformerPt: { gt: 0 } },
+            orderBy: { platformerPt: 'desc' },
             select: userHighlightSelect,
           }),
 
@@ -248,8 +248,8 @@ export async function GET() {
                 select: {
                   user: {
                     select: {
-                      classicPp: true,
-                      platformerPp: true,
+                      classicPt: true,
+                      platformerPt: true,
                       activityPoints: true,
                       activityDate: true,
                       supporterUntil: true,

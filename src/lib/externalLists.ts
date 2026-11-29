@@ -1,6 +1,6 @@
 import { LevelMode } from '@prisma/client';
 import prisma from '@/lib/prisma';
-import { calculateBasePp, calculateLevelBasePp, LIST_SIZE } from '@/lib/ScoringEngine';
+import { calculateBasePt, calculateLevelBasePt, LIST_SIZE } from '@/lib/ScoringEngine';
 import { extractYoutubeId, preferMinPercent, preferText, preferYoutubeId } from '@/lib/upsertLevel';
 import { loadListSnapshot, persistLocalListSnapshot } from '@/lib/listSnapshot';
 import classicMedia from '@/lib/data/pointercrateClassicMedia.json';
@@ -294,7 +294,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
       verifierName: true,
       youtubeId: true,
       minPercent: true,
-      basePp: true,
+      basePt: true,
       difficultyFace: true,
       ratingType: true,
       isChallenge: true,
@@ -317,7 +317,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
     difficulty: string;
     difficultyFace: number;
     placement: number;
-    basePp: number;
+    basePt: number;
     minPercent: number;
     creatorName: string | null;
     verifierName: string | null;
@@ -326,7 +326,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
     ratingType?: string;
     isChallenge: boolean;
   }> = [];
-  const toUpdate: Array<{ id: string; placement: number; basePp: number; youtubeId?: string; minPercent?: number }> = [];
+  const toUpdate: Array<{ id: string; placement: number; basePt: number; youtubeId?: string; minPercent?: number }> = [];
 
   const dynamicListSize = mode === 'CLASSIC' ? Math.max(LIST_SIZE, external.length) : LIST_SIZE;
 
@@ -334,7 +334,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
     seen.add(row.gdLevelId);
     const cur = byGd.get(row.gdLevelId);
     if (!cur) {
-      const basePp = calculateLevelBasePp(row.placement, 14, false, 'RATE', dynamicListSize);
+      const basePt = calculateLevelBasePt(row.placement, 14, false, 'RATE', dynamicListSize);
       toCreate.push({
         gdLevelId: row.gdLevelId,
         name: row.name,
@@ -342,7 +342,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
         difficulty: 'Extreme Demon',
         difficultyFace: 14,
         placement: row.placement,
-        basePp,
+        basePt,
         minPercent: row.minPercent,
         creatorName: row.creatorName,
         verifierName: row.verifierName,
@@ -354,13 +354,13 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
       continue;
     }
 
-    const basePp = calculateLevelBasePp(row.placement, cur.difficultyFace, false, cur.ratingType, dynamicListSize);
+    const basePt = calculateLevelBasePt(row.placement, cur.difficultyFace, false, cur.ratingType, dynamicListSize);
 
     const nextYoutube = preferYoutubeId(row.youtubeId, cur.youtubeId);
     const nextMin = preferMinPercent(row.minPercent, cur.minPercent);
     const needsUpdate =
       cur.placement !== row.placement ||
-      Math.abs(cur.basePp - basePp) > 0.01 ||
+      Math.abs(cur.basePt - basePt) > 0.01 ||
       cur.youtubeId !== nextYoutube ||
       cur.minPercent !== nextMin;
 
@@ -368,7 +368,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
       toUpdate.push({
         id: cur.id,
         placement: row.placement,
-        basePp,
+        basePt,
         ...(nextYoutube && nextYoutube !== cur.youtubeId ? { youtubeId: nextYoutube } : {}),
         ...(nextMin !== cur.minPercent ? { minPercent: nextMin } : {}),
       });
@@ -403,7 +403,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
           where: { id: u.id },
           data: {
             placement: u.placement,
-            basePp: u.basePp,
+            basePt: u.basePt,
             ...(u.youtubeId ? { youtubeId: u.youtubeId } : {}),
             ...(u.minPercent != null ? { minPercent: u.minPercent } : {}),
           },
@@ -424,7 +424,7 @@ async function applyListedLevelsToDb(mode: 'CLASSIC' | 'PLATFORMER', external: E
             where: { id: lvl.id },
             data: {
               placement: null,
-              basePp: calculateLevelBasePp(null, lvl.difficultyFace, lvl.isChallenge, lvl.ratingType, dynamicListSize),
+              basePt: calculateLevelBasePt(null, lvl.difficultyFace, lvl.isChallenge, lvl.ratingType, dynamicListSize),
             },
           })
         )
@@ -547,7 +547,7 @@ export function mergeExternalWithDb(
       isChallenge: false,
       placement: ext.placement,
       vnPlacement: local?.vnPlacement ?? null,
-      basePp: calculateBasePp(ext.placement),
+      basePt: calculateBasePt(ext.placement),
       minPercent: preferMinPercent(ext.minPercent, local?.minPercent),
       creatorName: preferText(ext.creatorName, local?.creatorName),
       youtubeId: preferYoutubeId(ext.youtubeId, local?.youtubeId),

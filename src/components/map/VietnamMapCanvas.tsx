@@ -1451,9 +1451,9 @@ function VietnamMapCanvasComponent({
             if (currentMode !== 'POPULATION') {
               const scoreVal = Math.round(
                 b.player.score ??
-                  b.player.classicPp ??
-                  b.player.platformerPp ??
-                  b.player.challengePp ??
+                  b.player.classicPt ??
+                  b.player.platformerPt ??
+                  b.player.challengePt ??
                   b.player.creatorPoints ??
                   b.player.statValue ??
                   b.player.gdStars ??
@@ -1659,9 +1659,9 @@ function VietnamMapCanvasComponent({
               if (currentMode !== 'POPULATION') {
                 const scoreVal = Math.round(
                   player.score ??
-                    player.classicPp ??
-                    player.platformerPp ??
-                    player.challengePp ??
+                    player.classicPt ??
+                    player.platformerPt ??
+                    player.challengePt ??
                     player.creatorPoints ??
                     player.statValue ??
                     player.gdStars ??

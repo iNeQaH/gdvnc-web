@@ -6,7 +6,7 @@ import { requireSuperAdmin } from '@/lib/auth';
 import { getClientIp } from '@/lib/requestIp';
 import { rateLimit, rateLimitResponse } from '@/lib/rateLimit';
 import { syncExternalListToDb } from '@/lib/externalLists';
-import { triggerBackgroundPpRecalc } from '@/lib/upsertLevel';
+import { triggerBackgroundPtRecalc } from '@/lib/upsertLevel';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 
 export const maxDuration = 60;
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       const result = await syncExternalListToDb(target.mode, { force: true, source: target.source });
       const levelMode = target.mode === 'PLATFORMER' ? LevelMode.PLATFORMER : LevelMode.CLASSIC;
       if (result.affectedIds.length > 0) {
-        await triggerBackgroundPpRecalc(result.affectedIds, levelMode);
+        await triggerBackgroundPtRecalc(result.affectedIds, levelMode);
       }
       results.push({
         mode: target.source || result.mode,

@@ -1,11 +1,11 @@
-import { refreshAllLevelBasePp } from '../src/lib/upsertLevel';
-import { recalculateAllUsersPp } from '../src/lib/recordUtils';
+import { refreshAllLevelBasePt } from '../src/lib/upsertLevel';
+import { recalculateAllUsersPt } from '../src/lib/recordUtils';
 import prisma from '../src/lib/prisma';
 
 async function main() {
-  const levels = await refreshAllLevelBasePp();
-  const users = await recalculateAllUsersPp();
-  console.log(`Updated ${levels} level basePp values and recalculated ${users} players.`);
+  const levels = await refreshAllLevelBasePt();
+  const users = await recalculateAllUsersPt();
+  console.log(`Updated ${levels} level basePt values and recalculated ${users} players.`);
 }
 
 main()

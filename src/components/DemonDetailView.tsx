@@ -10,7 +10,7 @@ import LevelTagChips from '@/components/LevelTagChips';
 import { useLanguage } from '@/components/LanguageContext';
 import { useToast } from '@/components/GlobalToast';
 import LevelNeighborNav from '@/components/LevelNeighborNav';
-import { awardedPpForProgress } from '@/lib/ScoringEngine';
+import { awardedPtForProgress } from '@/lib/ScoringEngine';
 import { DifficultyRatingIcon } from '@/components/DifficultyRatingIcon';
 import LevelFormModal from '@/components/LevelFormModal';
 import { UserDisplayName } from '@/components/UserDisplayName';
@@ -321,7 +321,7 @@ export default function DemonDetailView({
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
                     <div className="text-[10px] uppercase font-bold ui-dim">{t('leaderboard.points')} (100%)</div>
                     <div className="text-base font-black font-mono mt-0.5" style={{ color: 'var(--accent)' }}>
-                      {Number(level.basePp).toFixed(2)} Pt
+                      {Number(level.basePt).toFixed(2)} Pt
                     </div>
                   </div>
 
@@ -330,7 +330,7 @@ export default function DemonDetailView({
                       <>
                         <div className="text-[10px] uppercase font-bold ui-dim">Điểm tối thiểu ({level.minPercent}%)</div>
                         <div className="text-base font-black font-mono ui-title mt-0.5">
-                          {awardedPpForProgress(level.minPercent, level.minPercent, level.basePp).toFixed(2)} Pt
+                          {awardedPtForProgress(level.minPercent, level.minPercent, level.basePt).toFixed(2)} Pt
                         </div>
                       </>
                     ) : (

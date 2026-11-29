@@ -1,4 +1,4 @@
-import { calculateLevelBasePp } from '@/lib/ScoringEngine';
+import { calculateLevelBasePt } from '@/lib/ScoringEngine';
 import { LevelMode } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { clipText } from '@/lib/validate';
@@ -130,7 +130,7 @@ export async function syncGdvnSheet(): Promise<GdvnSheetSyncResult> {
         isChallenge: false,
         placement: null,
         vnPlacement: row.vnPlacement ?? null,
-        basePp: calculateLevelBasePp(null, row.difficultyFace, false, row.ratingType),
+        basePt: calculateLevelBasePt(null, row.difficultyFace, false, row.ratingType),
         minPercent: 100,
         mode: LevelMode.CLASSIC,
       })),
@@ -151,7 +151,7 @@ export async function syncGdvnSheet(): Promise<GdvnSheetSyncResult> {
               difficultyFace: number;
               ratingType: string;
               isVN: boolean;
-              basePp?: number;
+              basePt?: number;
               vnPlacement?: number | null;
             } = {
               name: clipText(row.name, 160),
@@ -165,7 +165,7 @@ export async function syncGdvnSheet(): Promise<GdvnSheetSyncResult> {
               data.vnPlacement = row.vnPlacement;
             }
             if (cur && cur.placement == null) {
-              data.basePp = calculateLevelBasePp(null, row.difficultyFace, cur.isChallenge, row.ratingType);
+              data.basePt = calculateLevelBasePt(null, row.difficultyFace, cur.isChallenge, row.ratingType);
             }
             return prisma.level.update({ where: { id }, data });
           })

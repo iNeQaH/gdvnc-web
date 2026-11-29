@@ -2,8 +2,8 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { publicApiError } from '@/lib/apiError';
-import { refreshAllLevelBasePp } from '@/lib/upsertLevel';
-import { recalculateAllUsersPp } from '@/lib/recordUtils';
+import { refreshAllLevelBasePt } from '@/lib/upsertLevel';
+import { recalculateAllUsersPt } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 
@@ -20,8 +20,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const levelsUpdated = await refreshAllLevelBasePp();
-    const usersRecalculated = await recalculateAllUsersPp();
+    const levelsUpdated = await refreshAllLevelBasePt();
+    const usersRecalculated = await recalculateAllUsersPt();
 
     bustPublicCache(CACHE_TAGS.leaderboard, CACHE_TAGS.highlights, CACHE_TAGS.levels);
     clearLeaderboardCache();

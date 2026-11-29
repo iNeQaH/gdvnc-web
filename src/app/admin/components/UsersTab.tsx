@@ -110,7 +110,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [userSortOrder, setUserSortOrder] = useState<'asc' | 'desc'>('asc');
   const [userPage, setUserPage] = useState(1);
-  const [userSort, setUserSort] = useState<'createdAt' | 'role' | 'pp' | 'lastActive'>('createdAt');
+  const [userSort, setUserSort] = useState<'createdAt' | 'role' | 'pt' | 'lastActive'>('createdAt');
 
   const [deleteUserTarget, setDeleteUserTarget] = useState<{ id: string; username: string } | null>(null);
   const [deleteUserReason, setDeleteUserReason] = useState('');
@@ -456,8 +456,8 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
       const weightA = roleWeight[a.role as keyof typeof roleWeight] || 0;
       const weightB = roleWeight[b.role as keyof typeof roleWeight] || 0;
       return userSortOrder === 'desc' ? weightB - weightA : weightA - weightB;
-    } else if (userSort === 'pp') {
-      return userSortOrder === 'desc' ? b.classicPp - a.classicPp : a.classicPp - b.classicPp;
+    } else if (userSort === 'pt') {
+      return userSortOrder === 'desc' ? b.classicPt - a.classicPt : a.classicPt - b.classicPt;
     } else if (userSort === 'lastActive') {
       const timeA = a.lastActiveAt ? new Date(a.lastActiveAt).getTime() : 0;
       const timeB = b.lastActiveAt ? new Date(b.lastActiveAt).getTime() : 0;
@@ -504,7 +504,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 onChange={(e) => {
                   const val = e.target.value as any;
                   setUserSort(val);
-                  if (val === 'lastActive' || val === 'pp') setUserSortOrder('desc');
+                  if (val === 'lastActive' || val === 'pt') setUserSortOrder('desc');
                 }}
                 className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold"
                 style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
@@ -512,7 +512,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 <option value="createdAt">{t('admin.sort_created')}</option>
                 <option value="lastActive">{language === 'en' ? 'Last Active' : 'Lần cuối hoạt động'}</option>
                 <option value="role">{t('admin.sort_role')}</option>
-                <option value="pp">Classic Pt</option>
+                <option value="pt">Classic Pt</option>
               </select>
               <button
                 onClick={() => setUserSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
@@ -677,7 +677,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                           </div>
                         </td>
                         <td className="px-5 py-3.5 text-right font-black" style={{ color: 'var(--accent)' }}>
-                          {user.classicPp.toFixed(1)}
+                          {user.classicPt.toFixed(1)}
                           <span className="text-[10px] font-normal ui-dim ml-1">Pt</span>
                         </td>
                         <td className="px-5 py-3.5 text-right flex justify-end gap-1 items-center">

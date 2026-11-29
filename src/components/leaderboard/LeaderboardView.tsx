@@ -79,7 +79,7 @@ function LeaderboardPodium({
     if (mode === 'ACTIVITY') {
       return `${Number(player.activityPoints ?? 0).toLocaleString()} Act`;
     }
-    const pts = mode === 'PLATFORMER' ? player.platformerPp : mode === 'CHALLENGE' ? player.challengePp : player.classicPp;
+    const pts = mode === 'PLATFORMER' ? player.platformerPt : mode === 'CHALLENGE' ? player.challengePt : player.classicPt;
     return `${Number(pts || 0).toFixed(2)} Pt`;
   };
 
@@ -360,7 +360,7 @@ function QuickStatsGrid({
                     : 'ui-dim'
                 }`}>
                   {isPlayer
-                    ? (p ? `${Number(p.classicPp || 0).toFixed(2)} ${t('leaderboard.points')}` : '—')
+                    ? (p ? `${Number(p.classicPt || 0).toFixed(2)} ${t('leaderboard.points')}` : '—')
                     : (lvl?.creatorName
                         ? `${t('common.by')} ${lvl.creatorName}`
                         : lvl?.vnPlacement
@@ -426,7 +426,7 @@ function QuickStatsGrid({
                     : 'ui-dim'
                 }`}>
                   {isPlayer
-                    ? (p ? `${Number(p.platformerPp || 0).toFixed(2)} ${t('leaderboard.points')}` : '—')
+                    ? (p ? `${Number(p.platformerPt || 0).toFixed(2)} ${t('leaderboard.points')}` : '—')
                     : (lvl?.creatorName
                         ? `${t('common.by')} ${lvl.creatorName}`
                         : lvl
@@ -659,7 +659,7 @@ export default function HomePage({
   }, []);
 
   useEffect(() => {
-    const cached = getCachedPageState<any>('lb_highlights');
+    const cached = getCachedPageState<any>('lb_highlights_v2');
     if (cached) {
       setHighlights(cached);
     }
@@ -668,7 +668,7 @@ export default function HomePage({
       .then((data) => {
         if (data.success) {
           setHighlights(data.highlights);
-          setCachedPageState('lb_highlights', data.highlights);
+          setCachedPageState('lb_highlights_v2', data.highlights);
         }
       })
       .catch(() => {});
@@ -697,7 +697,7 @@ export default function HomePage({
   }, [mode, deviceFilter, activityWeek]);
 
   const fetchLeaderboard = async (currentMode: string, currentDevice: string = 'ALL', currentWeek: string = 'this') => {
-    const cacheKey = `lb_v5_${currentMode}_${currentDevice}_${currentWeek}`;
+    const cacheKey = `lb_v6_${currentMode}_${currentDevice}_${currentWeek}`;
     const cached = getCachedPageState<any[]>(cacheKey);
 
     if (cached) {
@@ -742,7 +742,7 @@ export default function HomePage({
       if (mode === 'STARS') return (item.statValue ?? item.gdStars ?? 0) > 0;
       if (mode === 'MOONS') return (item.statValue ?? item.gdMoons ?? 0) > 0;
       if (mode === 'DEMONS') return (item.statValue ?? item.gdDemons ?? 0) > 0;
-      const pts = mode === 'PLATFORMER' ? item.platformerPp : mode === 'CHALLENGE' ? item.challengePp : item.classicPp;
+      const pts = mode === 'PLATFORMER' ? item.platformerPt : mode === 'CHALLENGE' ? item.challengePt : item.classicPt;
       return (pts || 0) > 0.005;
     });
   }, [leaderboard, mode]);
@@ -1188,7 +1188,7 @@ export default function HomePage({
                               )}
                             </td>
                             <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: customRow.hasCustomBg ? '#38bdf8' : 'var(--accent)' }}>
-                              {(mode === 'PLATFORMER' ? (player.platformerPp || 0) : mode === 'CHALLENGE' ? (player.challengePp || 0) : (player.classicPp || 0)).toFixed(2)}
+                              {(mode === 'PLATFORMER' ? (player.platformerPt || 0) : mode === 'CHALLENGE' ? (player.challengePt || 0) : (player.classicPt || 0)).toFixed(2)}
                             </td>
                           </>
                         )}

@@ -2,7 +2,7 @@ import { getVnWeekString, getVnPreviousWeekString } from '@/lib/activityPoints';
 import prisma from '@/lib/prisma';
 import { LevelMode, RecordStatus } from '@prisma/client';
 import { pickDecoAndLayoutBadges, cpFromVnLevels } from '@/lib/creatorPoints';
-import { calculateModePp, pickHardestLevel, type HardestLevel } from '@/lib/recordUtils';
+import { calculateModePt, pickHardestLevel, type HardestLevel } from '@/lib/recordUtils';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 import { invalidateLeaderboardMemoryCache } from '@/lib/leaderboardMemoryCache';
 import { isSuperAdminUser } from '@/lib/roles';
@@ -74,11 +74,12 @@ const recordSelect = {
       id: true,
       mode: true,
       minPercent: true,
-      basePp: true,
+      basePt: true,
       placement: true,
       name: true,
       gdLevelId: true,
       isChallenge: true,
+      ratingType: true,
     },
   },
 } as const;
@@ -206,9 +207,72 @@ async function backfillMissingHardest(
   }
 }
 
+function buildLegacyLeaderboardEntries(
+  orphanRecords: Array<{
+    legacyPlayerName: string | null;
+    progress: number | null;
+    timeMs: number | null;
+    submittedAt: Date;
+    levelId: string;
+    userId: string | null;
+    level: {
+      id: string;
+      mode: LevelMode;
+      minPercent: number;
+      basePt: number;
+      placement: number | null;
+      name: string;
+      gdLevelId: number;
+      isChallenge: boolean;
+      ratingType: string | null;
+    };
+  }>,
+  claimedUsers: Array<{ gdUsername: string | null }>,
+  mode: 'CLASSIC' | 'PLATFORMER' | 'CHALLENGE'
+) {
+  const claimedGd = new Set(
+    claimedUsers
+      .map((p) => p.gdUsername?.trim().toLowerCase())
+      .filter((n): n is string => Boolean(n))
+  );
+
+  const byLegacy = new Map<string, typeof orphanRecords>();
+  for (const rec of orphanRecords) {
+    const key = (rec.legacyPlayerName || '').trim().toLowerCase();
+    if (!key || claimedGd.has(key)) continue;
+    const list = byLegacy.get(key);
+    if (list) list.push(rec);
+    else byLegacy.set(key, [rec]);
+  }
+
+  const legacy = [];
+  for (const [key, recs] of byLegacy) {
+    const pt = calculateModePt(recs, mode);
+    if (pt <= 0) continue;
+    const displayName = (recs[0].legacyPlayerName || key).trim();
+    legacy.push({
+      id: `legacy:${key}`,
+      username: null as string | null,
+      displayName,
+      gdUsername: displayName,
+      avatarUrl: null as string | null,
+      role: 'USER' as const,
+      country: null as string | null,
+      supporterUntil: null as Date | null,
+      classicPt: mode === 'CLASSIC' ? pt : 0,
+      platformerPt: mode === 'PLATFORMER' ? pt : 0,
+      challengePt: mode === 'CHALLENGE' ? pt : 0,
+      isLegacy: true as const,
+      hardestLevel: pickHardestLevel(recs, mode === 'CHALLENGE' ? 'CHALLENGE' : undefined),
+    });
+  }
+
+  return legacy;
+}
+
 export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHALLENGE', device: 'ALL' | 'PC' | 'MOBILE' = 'ALL') {
   const levelMode = mode === 'PLATFORMER' ? LevelMode.PLATFORMER : LevelMode.CLASSIC;
-  const ppField = mode === 'PLATFORMER' ? 'platformerPp' : mode === 'CHALLENGE' ? 'challengePp' : 'classicPp';
+  const ptField = mode === 'PLATFORMER' ? 'platformerPt' : mode === 'CHALLENGE' ? 'challengePt' : 'classicPt';
 
   if (device !== 'ALL') {
     const deviceWhere =
@@ -228,18 +292,44 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
               { device: { contains: 'ipad', mode: 'insensitive' as const } },
             ],
           };
-    const userRecords = await prisma.record.findMany({
-      where: {
-        status: RecordStatus.APPROVED,
-        userId: { not: null },
-        level: { 
-          mode: mode === 'CHALLENGE' ? undefined : levelMode, 
-          isChallenge: mode === 'CHALLENGE' 
+    const [userRecords, orphanDeviceRecords, claimedUsers] = await Promise.all([
+      prisma.record.findMany({
+        where: {
+          status: RecordStatus.APPROVED,
+          userId: { not: null },
+          level: {
+            mode: mode === 'CHALLENGE' ? undefined : levelMode,
+            isChallenge: mode === 'CHALLENGE',
+          },
+          ...deviceWhere,
         },
-        ...deviceWhere,
-      },
-      select: recordSelect,
-    });
+        select: recordSelect,
+      }),
+      prisma.record.findMany({
+        where: {
+          userId: null,
+          status: RecordStatus.APPROVED,
+          legacyPlayerName: { not: null },
+          level: {
+            mode: mode === 'CHALLENGE' ? undefined : levelMode,
+            isChallenge: mode === 'CHALLENGE',
+          },
+          ...deviceWhere,
+        },
+        select: {
+          legacyPlayerName: true,
+          ...recordSelect,
+        },
+      }),
+      prisma.user.findMany({
+        where: {
+          gdUsername: { not: null },
+          isBanned: false,
+          OR: [{ [ptField]: { gt: 0 } }, { gdVerified: true }],
+        },
+        select: { gdUsername: true },
+      }),
+    ]);
 
     const byUser = new Map<string, typeof userRecords>();
     for (const rec of userRecords) {
@@ -249,22 +339,23 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       else byUser.set(rec.userId, [rec]);
     }
 
-    if (byUser.size === 0) return [];
-
     const userIds = Array.from(byUser.keys());
-    const users = await prisma.user.findMany({
-      where: { id: { in: userIds }, isBanned: false },
-      select: {
-        ...publicUser,
-        classicPp: true,
-        platformerPp: true,
-        userBadges: { include: { badge: true } },
-      },
-    });
+    const users = userIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds }, isBanned: false },
+          select: {
+            ...publicUser,
+            classicPt: true,
+            platformerPt: true,
+            challengePt: true,
+            userBadges: { include: { badge: true } },
+          },
+        })
+      : [];
 
-    const result = users.map((player) => {
+    const registeredDevice = users.map((player) => {
       const recs = byUser.get(player.id) || [];
-      const calculatedPp = calculateModePp(recs, mode);
+      const calculatedPt = calculateModePt(recs, mode);
       return {
         id: player.id,
         username: player.username,
@@ -281,8 +372,9 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
         nameFont: player.nameFont,
         clan: sanitizeUserClan(player.clanMember?.clan),
         clanRole: player.clanMember?.role,
-        classicPp: mode === 'CLASSIC' ? calculatedPp : player.classicPp,
-        platformerPp: mode === 'PLATFORMER' ? calculatedPp : player.platformerPp,
+        classicPt: mode === 'CLASSIC' ? calculatedPt : player.classicPt,
+        platformerPt: mode === 'PLATFORMER' ? calculatedPt : player.platformerPt,
+        challengePt: mode === 'CHALLENGE' ? calculatedPt : player.challengePt,
         displayName: playerDisplayName(player),
         isLegacy: false as const,
         hardestLevel: pickHardestLevel(recs, mode === 'CHALLENGE' ? 'CHALLENGE' : undefined),
@@ -292,24 +384,26 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       };
     });
 
-    return result
-      .filter((p) => (mode === 'PLATFORMER' ? p.platformerPp : p.classicPp) > 0.005)
+    const legacyDevice = buildLegacyLeaderboardEntries(orphanDeviceRecords, claimedUsers, mode);
+
+    return [...registeredDevice, ...legacyDevice]
+      .filter((p) => (mode === 'PLATFORMER' ? p.platformerPt : mode === 'CHALLENGE' ? p.challengePt : p.classicPt) > 0.005)
       .sort((a, b) => {
-        const ap = mode === 'PLATFORMER' ? a.platformerPp : a.classicPp;
-        const bp = mode === 'PLATFORMER' ? b.platformerPp : b.classicPp;
+        const ap = mode === 'PLATFORMER' ? a.platformerPt : mode === 'CHALLENGE' ? a.challengePt : a.classicPt;
+        const bp = mode === 'PLATFORMER' ? b.platformerPt : mode === 'CHALLENGE' ? b.challengePt : b.classicPt;
         return bp - ap;
       });
   }
 
   const [players, orphanRecords, claimedUsers] = await Promise.all([
     prisma.user.findMany({
-      where: { [ppField]: { gt: 0 }, isBanned: false },
-      orderBy: { [ppField]: 'desc' },
+      where: { [ptField]: { gt: 0 }, isBanned: false },
+      orderBy: { [ptField]: 'desc' },
       select: {
         ...publicUser,
-        classicPp: true,
-        platformerPp: true,
-        challengePp: true,
+        classicPt: true,
+        platformerPt: true,
+        challengePt: true,
         hardestClassicLevel: { select: hardestLevelSelect },
         hardestPlatformerLevel: { select: hardestLevelSelect },
         hardestChallengeLevel: { select: hardestLevelSelect },
@@ -335,31 +429,16 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       where: {
         gdUsername: { not: null },
         isBanned: false,
-        OR: [{ [ppField]: { gt: 0 } }, { gdVerified: true }],
+        OR: [{ [ptField]: { gt: 0 } }, { gdVerified: true }],
       },
       select: { gdUsername: true },
     }),
   ]);
 
-  const claimedGd = new Set(
-    claimedUsers
-      .map((p) => p.gdUsername?.trim().toLowerCase())
-      .filter((n): n is string => Boolean(n))
-  );
-
-  const byLegacy = new Map<string, typeof orphanRecords>();
-  for (const rec of orphanRecords) {
-    const key = (rec.legacyPlayerName || '').trim().toLowerCase();
-    if (!key || claimedGd.has(key)) continue;
-    const list = byLegacy.get(key);
-    if (list) list.push(rec);
-    else byLegacy.set(key, [rec]);
-  }
-
   const registered = players.map((player) => {
     const stored =
-      mode === 'PLATFORMER' 
-        ? player.hardestPlatformerLevel 
+      mode === 'PLATFORMER'
+        ? player.hardestPlatformerLevel
         : mode === 'CHALLENGE'
           ? player.hardestChallengeLevel
           : player.hardestClassicLevel;
@@ -379,47 +458,27 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       nameFont: player.nameFont,
       clan: sanitizeUserClan(player.clanMember?.clan),
       clanRole: player.clanMember?.role,
-      classicPp: player.classicPp,
-      platformerPp: player.platformerPp,
-      challengePp: player.challengePp,
+      classicPt: player.classicPt,
+      platformerPt: player.platformerPt,
+      challengePt: player.challengePt,
       displayName: playerDisplayName(player),
       isLegacy: false as const,
       hardestLevel: hardestFromLevel(stored),
       topBadges: [...(player.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(player)]
         .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-        .slice(0, 3)
+        .slice(0, 3),
     };
   });
 
   await backfillMissingHardest(registered, mode);
 
-  const legacy = [];
-  for (const [key, recs] of byLegacy) {
-    const pp = calculateModePp(recs, mode);
-    if (pp <= 0) continue;
-    const displayName = (recs[0].legacyPlayerName || key).trim();
-    legacy.push({
-      id: `legacy:${key}`,
-      username: null as string | null,
-      displayName,
-      gdUsername: displayName,
-      avatarUrl: null as string | null,
-      role: 'USER' as const,
-      country: null as string | null,
-      supporterUntil: null as Date | null,
-      classicPp: mode === 'CLASSIC' ? pp : 0,
-      platformerPp: mode === 'PLATFORMER' ? pp : 0,
-      challengePp: mode === 'CHALLENGE' ? pp : 0,
-      isLegacy: true as const,
-      hardestLevel: pickHardestLevel(recs, mode === 'CHALLENGE' ? 'CHALLENGE' : undefined),
-    });
-  }
+  const legacy = buildLegacyLeaderboardEntries(orphanRecords, claimedUsers, mode);
 
   return [...registered, ...legacy]
-    .filter((p) => (mode === 'PLATFORMER' ? p.platformerPp : mode === 'CHALLENGE' ? p.challengePp : p.classicPp) > 0.005)
+    .filter((p) => (mode === 'PLATFORMER' ? p.platformerPt : mode === 'CHALLENGE' ? p.challengePt : p.classicPt) > 0.005)
     .sort((a, b) => {
-      const ap = mode === 'PLATFORMER' ? a.platformerPp : mode === 'CHALLENGE' ? a.challengePp : a.classicPp;
-      const bp = mode === 'PLATFORMER' ? b.platformerPp : mode === 'CHALLENGE' ? b.challengePp : b.classicPp;
+      const ap = mode === 'PLATFORMER' ? a.platformerPt : mode === 'CHALLENGE' ? a.challengePt : a.classicPt;
+      const bp = mode === 'PLATFORMER' ? b.platformerPt : mode === 'CHALLENGE' ? b.challengePt : b.classicPt;
       return bp - ap;
     });
 }
@@ -559,8 +618,8 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
     orderBy: { [field]: 'desc' },
     select: {
       ...publicUser,
-      classicPp: true,
-      platformerPp: true,
+      classicPt: true,
+      platformerPt: true,
       gdStars: true,
       gdMoons: true,
       gdDemons: true,
@@ -589,8 +648,8 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
       clan: sanitizeUserClan(p.clanMember?.clan),
       clanRole: p.clanMember?.role,
       statValue: statVal,
-      classicPp: stat === 'stars' ? statVal : p.classicPp,
-      platformerPp: stat === 'moons' ? statVal : p.platformerPp,
+      classicPt: stat === 'stars' ? statVal : p.classicPt,
+      platformerPt: stat === 'moons' ? statVal : p.platformerPt,
       gdStars: p.gdStars,
       gdMoons: p.gdMoons,
       gdDemons: p.gdDemons,
@@ -695,8 +754,8 @@ export async function getActivityLeaderboard(week: string = 'this') {
         moonsGained: p.moonsGained || 0,
         demonsGained: p.demonsGained || 0,
         statValue: p.points || 0,
-        classicPp: p.points || 0,
-        platformerPp: 0,
+        classicPt: p.points || 0,
+        platformerPt: 0,
         gdStars: 0,
         gdMoons: 0,
         gdDemons: 0,
@@ -794,8 +853,8 @@ export async function getActivityLeaderboard(week: string = 'this') {
       moonsGained,
       demonsGained,
       statValue: p.activityPoints,
-      classicPp: p.activityPoints,
-      platformerPp: 0,
+      classicPt: p.activityPoints,
+      platformerPt: 0,
       gdStars: p.gdStars,
       gdMoons: p.gdMoons,
       gdDemons: p.gdDemons,

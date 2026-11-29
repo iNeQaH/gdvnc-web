@@ -2,7 +2,7 @@ import prisma from '@/lib/prisma';
 import { MAX_LEVEL_CATEGORY_TAGS, normalizeTagList } from '@/lib/levelTagsCatalog';
 import { fetchGdLevel } from '@/lib/boomlings';
 import { pickGdCreatorName, pickGdLevelName } from '@/lib/gdDifficulty';
-import { recalculateUserPp } from '@/lib/recordUtils';
+import { recalculateUserPt } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 
@@ -174,7 +174,7 @@ export async function linkLdmVariantOnApprove(input: {
 
   for (let i = 0; i < movedUserIds.length; i += 5) {
     const chunk = movedUserIds.slice(i, i + 5);
-    await Promise.all(chunk.map((uid) => recalculateUserPp(uid)));
+    await Promise.all(chunk.map((uid) => recalculateUserPt(uid)));
   }
   if (movedUserIds.length > 0) clearLeaderboardCache();
   bustPublicCache(CACHE_TAGS.levels, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);

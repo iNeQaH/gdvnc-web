@@ -17,8 +17,8 @@ const userSelect = {
   spGrants: {
     select: { id: true, amount: true, expiresAt: true, reason: true },
   },
-  classicPp: true,
-  platformerPp: true,
+  classicPt: true,
+  platformerPt: true,
   creatorPoints: true,
   createdAt: true,
   updatedAt: true,

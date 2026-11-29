@@ -33,8 +33,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             nameGradient: true,
             nameGlow: true,
             nameFont: true,
-            classicPp: true,
-            platformerPp: true,
+            classicPt: true,
+            platformerPt: true,
             creatorPoints: true,
             gdStars: true,
             gdMoons: true,
@@ -56,7 +56,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             ratingType: true,
             creatorName: true,
             youtubeId: true,
-            basePp: true,
+            basePt: true,
             mode: true,
           },
         },
@@ -73,8 +73,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
                 nameGradient: true,
                 nameGlow: true,
                 nameFont: true,
-                classicPp: true,
-                platformerPp: true,
+                classicPt: true,
+                platformerPt: true,
                 creatorPoints: true,
                 gdStars: true,
                 gdMoons: true,
@@ -133,7 +133,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             placement: true,
             classicRank: true,
             vnPlacement: true,
-            basePp: true,
+            basePt: true,
             mode: true,
             youtubeId: true,
           },
@@ -151,11 +151,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           },
         },
       },
-      orderBy: { level: { basePp: 'desc' } },
+      orderBy: { level: { basePt: 'desc' } },
       take: 20,
     });
 
-    // Lọc trùng level, giữ lại record có basePp cao nhất
+    // Lọc trùng level, giữ lại record có basePt cao nhất
     const uniqueBeatenLevelsMap = new Map<string, typeof approvedRecords[0]>();
     for (const rec of approvedRecords) {
       if (!uniqueBeatenLevelsMap.has(rec.levelId)) {
@@ -237,7 +237,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             OR: [
               { ratingType: { not: 'NONE' } },
               { difficultyFace: { gt: 0 } },
-              { basePp: { gt: 0 } },
+              { basePt: { gt: 0 } },
               { isVN: true },
               { isChallenge: true },
             ],
@@ -255,7 +255,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         creatorName: true,
         creatorId: true,
         mode: true,
-        basePp: true,
+        basePt: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -288,7 +288,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           creatorName: true,
           creatorId: true,
           mode: true,
-          basePp: true,
+          basePt: true,
           createdAt: true,
         },
       });
@@ -436,8 +436,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
                 nameGradient: true,
                 nameGlow: true,
                 nameFont: true,
-                classicPp: true,
-                platformerPp: true,
+                classicPt: true,
+                platformerPt: true,
               },
             },
           },

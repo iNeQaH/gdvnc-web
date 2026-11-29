@@ -1125,16 +1125,16 @@ export default function ProfilePage() {
 
   const hardest = data.hardestClassic;
   const breakdown = data.classicBreakdown;
-  const ppByRecordId = new Map<string, any>(
+  const ptByRecordId = new Map<string, any>(
     [...(breakdown?.items || []), ...(breakdown?.unused || [])].map((item: any) => [item.recordId, item])
   );
 
   const classicRecords = [...(data.classicRecords || breakdown?.items || [])].sort((a: any, b: any) => {
-    const ppA = ppByRecordId.get(a.recordId)?.weightedPp ?? (a.qualifiesForPp ? (a.awardedPp ?? 0) : 0);
-    const ppB = ppByRecordId.get(b.recordId)?.weightedPp ?? (b.qualifiesForPp ? (b.awardedPp ?? 0) : 0);
-    if (ppB !== ppA) return ppB - ppA;
-    const awA = a.qualifiesForPp ? (a.awardedPp ?? 0) : 0;
-    const awB = b.qualifiesForPp ? (b.awardedPp ?? 0) : 0;
+    const ptA = ptByRecordId.get(a.recordId)?.weightedPt ?? (a.qualifiesForPt ? (a.awardedPt ?? 0) : 0);
+    const ptB = ptByRecordId.get(b.recordId)?.weightedPt ?? (b.qualifiesForPt ? (b.awardedPt ?? 0) : 0);
+    if (ptB !== ptA) return ptB - ptA;
+    const awA = a.qualifiesForPt ? (a.awardedPt ?? 0) : 0;
+    const awB = b.qualifiesForPt ? (b.awardedPt ?? 0) : 0;
     if (awB !== awA) return awB - awA;
     const progA = a.progress ?? 0;
     const progB = b.progress ?? 0;
@@ -1713,7 +1713,7 @@ export default function ProfilePage() {
               <Star className={`w-5 h-5 mb-1.5 ${isLavender ? 'text-white drop-shadow' : 'text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform'}`} />
               <div className={`text-[11px] font-bold uppercase tracking-wider ${isLavender ? 'text-white/95 drop-shadow-xs' : 'ui-dim'}`}>Classic</div>
               <div className={`text-xl font-black mt-0.5 transition-all ${isLavender ? 'text-white drop-shadow-sm' : 'text-amber-600 dark:text-amber-400'}`}>
-                {showClassicPoints ? (data.classicPp?.toFixed(2) || '0.00') : ((data.classicPp || 0) > 0.005 && data.classicRank ? "#" + data.classicRank : '#-')}
+                {showClassicPoints ? (data.classicPt?.toFixed(2) || '0.00') : ((data.classicPt || 0) > 0.005 && data.classicRank ? "#" + data.classicRank : '#-')}
               </div>
               <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
                 {showClassicPoints ? 'Pt' : 'Xếp hạng'}
@@ -1743,7 +1743,7 @@ export default function ProfilePage() {
               <Moon className={`w-5 h-5 mb-1.5 ${isLavender ? 'text-white drop-shadow' : 'text-sky-500 dark:text-sky-400 group-hover:scale-110 transition-transform'}`} />
               <div className={`text-[11px] font-bold uppercase tracking-wider ${isLavender ? 'text-white/95 drop-shadow-xs' : 'ui-dim'}`}>Platformer</div>
               <div className={`text-xl font-black mt-0.5 transition-all ${isLavender ? 'text-white drop-shadow-sm' : 'text-sky-600 dark:text-sky-400'}`}>
-                {showPlatformerPoints ? (data.platformerPp?.toFixed(2) || '0.00') : ((data.platformerPp || 0) > 0.005 && data.platformerRank ? "#" + data.platformerRank : '#-')}
+                {showPlatformerPoints ? (data.platformerPt?.toFixed(2) || '0.00') : ((data.platformerPt || 0) > 0.005 && data.platformerRank ? "#" + data.platformerRank : '#-')}
               </div>
               <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
                 {showPlatformerPoints ? 'Pt' : 'Xếp hạng'}
@@ -1902,7 +1902,7 @@ export default function ProfilePage() {
                   <th className="px-4 py-2.5 text-center">{t("profile.col_progress")}</th>
                   <th className="px-4 py-2.5 text-right">Base Pt</th>
                   <th className="px-4 py-2.5 text-center">{t("profile.col_weight")}</th>
-                  <th className="px-4 py-2.5 text-right">{t("profile.col_pp")}</th>
+                  <th className="px-4 py-2.5 text-right">{t("profile.col_pt")}</th>
                   <th className="px-4 py-2.5 text-center w-24">Video</th>
                 </tr>
               </thead>
@@ -1914,7 +1914,7 @@ export default function ProfilePage() {
                     </td>
                   </tr>
                 ) : pagedClassic.map((item: any, idx: number) => {
-                  const pp = ppByRecordId.get(item.recordId);
+                  const pt = ptByRecordId.get(item.recordId);
                   const rankNum = (recordPage - 1) * RECORD_PAGE_SIZE + idx + 1;
                   return (
                   <tr key={item.recordId || item.id || `breakdown-${idx}`} className="hover:opacity-90">
@@ -1942,21 +1942,21 @@ export default function ProfilePage() {
                       {item.progress != null ? `${item.progress}%` : '—'}
                     </td>
                     <td className="px-4 py-2.5 text-right ui-dim">
-                      {item.awardedPp != null && item.progress != null && item.progress < 100
-                        ? `${Number(item.awardedPp).toFixed(2)} / ${item.basePp.toFixed(2)}`
-                        : item.basePp.toFixed(2)}
+                      {item.awardedPt != null && item.progress != null && item.progress < 100
+                        ? `${Number(item.awardedPt).toFixed(2)} / ${item.basePt.toFixed(2)}`
+                        : item.basePt.toFixed(2)}
                     </td>
                     <td className="px-4 py-2.5 text-center">
-                      {pp ? (
+                      {pt ? (
                         <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold" style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}>
-                          {pp.weightPercent}%
+                          {pt.weightPercent}%
                         </span>
                       ) : (
                         <span className="text-[10px] ui-dim">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-black" style={{ color: pp && pp.weightedPp > 0 ? 'var(--accent)' : 'var(--text-dim)' }}>
-                      {pp ? pp.weightedPp.toFixed(2) : '—'}
+                    <td className="px-4 py-2.5 text-right font-black" style={{ color: pt && pt.weightedPt > 0 ? 'var(--accent)' : 'var(--text-dim)' }}>
+                      {pt ? pt.weightedPt.toFixed(2) : '—'}
                     </td>
                     <td className="px-4 py-2.5 text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -2024,7 +2024,7 @@ export default function ProfilePage() {
                     <td className="px-4 py-2.5 text-center font-mono font-bold" style={{ color: 'var(--badge-green-text)' }}>
                       {(rec.timeMs / 1000).toFixed(3)}s
                     </td>
-                    <td className="px-4 py-2.5 text-right ui-dim">{rec.basePp.toFixed(2)}</td>
+                    <td className="px-4 py-2.5 text-right ui-dim">{rec.basePt.toFixed(2)}</td>
                     <td className="px-4 py-2.5 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <a href={rec.videoUrl} target="_blank" rel="noreferrer" className="font-semibold hover:underline flex items-center gap-1" style={{ color: 'var(--accent)' }}>
@@ -2076,7 +2076,7 @@ export default function ProfilePage() {
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-center ui-dim">
-                      {level.basePp.toFixed(2)}
+                      {level.basePt.toFixed(2)}
                     </td>
                     <td className="px-4 py-2.5 text-center font-bold">
                       <span className="px-2 py-0.5 rounded text-[10px]" style={{
@@ -2314,7 +2314,7 @@ export default function ProfilePage() {
                     )}
                   </div>
                   <div className="text-[11px] ui-dim flex items-center gap-2">
-                    <span>{t('admin.classic_rank', { n: data.classicPp?.toFixed(1) || '0' })}</span>
+                    <span>{t('admin.classic_rank', { n: data.classicPt?.toFixed(1) || '0' })}</span>
                     <span>·</span>
                     <span>{t('admin.current_role', { role: data.role })}</span>
                   </div>

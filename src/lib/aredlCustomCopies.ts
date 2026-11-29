@@ -1,6 +1,6 @@
 import { LevelMode } from '@prisma/client';
 import prisma from '@/lib/prisma';
-import { recalculateUserPp } from '@/lib/recordUtils';
+import { recalculateUserPt } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 
@@ -263,7 +263,7 @@ export async function syncAredlCustomCopiesForLevels(
   if (movedUserIds.size > 0) {
     const uids = Array.from(movedUserIds);
     for (let i = 0; i < uids.length; i += 5) {
-      await Promise.all(uids.slice(i, i + 5).map((uid) => recalculateUserPp(uid)));
+      await Promise.all(uids.slice(i, i + 5).map((uid) => recalculateUserPt(uid)));
     }
     clearLeaderboardCache();
   }

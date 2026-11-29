@@ -60,7 +60,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         isPlatformer: parent ? parent.mode === 'PLATFORMER' : !!data?.platformer,
         featured: data?.featured || 0,
         epic: data?.epic || 0,
-        basePp: 0,
+        basePt: 0,
         isLdmVariant: Boolean(variant),
         ldmInfo: variant
           ? {

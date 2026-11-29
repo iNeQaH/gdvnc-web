@@ -12,35 +12,35 @@ const WIPE = process.argv.includes('--wipe');
 const ONLY_PEMON = process.argv.includes('--pemonlist');
 const RESTORE_ONLY = process.argv.includes('--restore-backup');
 const SYNC_REQUIREMENT = process.argv.includes('--sync-requirement');
-const MAX_PP = 2500;
-const MIN_PP = 10;
+const MAX_PT = 2500;
+const MIN_PT = 10;
 const LIST_SIZE = 150;
 const MIN_PROGRESS_SCORE_RATIO = 0.1;
 const BACKUP_PATH = path.join(os.tmpdir(), 'gdvnc-records-backup.json');
 
-function calculateBasePp(placement) {
+function calculateBasePt(placement) {
   if (placement < 1) return 0;
-  if (placement > LIST_SIZE) return MIN_PP;
-  const k = Math.log(MAX_PP / MIN_PP) / (LIST_SIZE - 1);
-  return Number((MIN_PP * Math.exp(k * (LIST_SIZE - placement))).toFixed(2));
+  if (placement > LIST_SIZE) return MIN_PT;
+  const k = Math.log(MAX_PT / MIN_PT) / (LIST_SIZE - 1);
+  return Number((MIN_PT * Math.exp(k * (LIST_SIZE - placement))).toFixed(2));
 }
 
-function calculateTotalPp(basePps) {
-  if (!basePps || basePps.length === 0) return 0;
-  const sorted = [...basePps].sort((a, b) => b - a);
+function calculateTotalPt(basePts) {
+  if (!basePts || basePts.length === 0) return 0;
+  const sorted = [...basePts].sort((a, b) => b - a);
   let total = 0;
   for (let i = 0; i < sorted.length; i++) total += sorted[i] * Math.pow(0.95, i);
   return Number(total.toFixed(2));
 }
 
-function awardedPpForProgress(progress, minPercent, basePp) {
+function awardedPtForProgress(progress, minPercent, basePt) {
   const p = progress ?? 0;
   const req = Math.min(100, Math.max(1, minPercent || 100));
   if (p < req) return 0;
-  if (p >= 100 || req >= 100) return Number(basePp.toFixed(2));
+  if (p >= 100 || req >= 100) return Number(basePt.toFixed(2));
   const t = (p - req) / (100 - req);
   const ratio = MIN_PROGRESS_SCORE_RATIO + (1 - MIN_PROGRESS_SCORE_RATIO) * t;
-  return Number((basePp * ratio).toFixed(2));
+  return Number((basePt * ratio).toFixed(2));
 }
 
 function extractYoutubeId(url) {
@@ -158,18 +158,18 @@ async function recalculateUsers(userIds) {
       }
     }
     const deduped = [...byLevel.values()];
-    const classicBasePps = deduped
+    const classicBasePts = deduped
       .filter((r) => r.level.mode === 'CLASSIC' && (r.progress ?? 0) >= r.level.minPercent)
-      .map((r) => awardedPpForProgress(r.progress, r.level.minPercent, r.level.basePp))
-      .filter((pp) => pp > 0);
-    const platformerBasePps = deduped
+      .map((r) => awardedPtForProgress(r.progress, r.level.minPercent, r.level.basePt))
+      .filter((pt) => pt > 0);
+    const platformerBasePts = deduped
       .filter((r) => r.level.mode === 'PLATFORMER' && r.timeMs != null)
-      .map((r) => r.level.basePp);
+      .map((r) => r.level.basePt);
     await prisma.user.update({
       where: { id: userId },
       data: {
-        classicPp: calculateTotalPp(classicBasePps),
-        platformerPp: calculateTotalPp(platformerBasePps),
+        classicPt: calculateTotalPt(classicBasePts),
+        platformerPt: calculateTotalPt(platformerBasePts),
       },
     });
   }
@@ -204,7 +204,7 @@ async function importPointercrate() {
       verifierName: demon.verifier?.name || null,
       youtubeId: extractYoutubeId(demon.video),
       placement,
-      basePp: calculateBasePp(placement),
+      basePt: calculateBasePt(placement),
       minPercent: Number.isFinite(demon.requirement) ? demon.requirement : 100,
       mode: 'CLASSIC',
       difficulty: 'Extreme Demon',
@@ -260,7 +260,7 @@ async function importPemonlist(classicIds) {
       verifierName: demon.verifier?.name || null,
       youtubeId: extractYoutubeId(demon.video_id || demon.video),
       placement,
-      basePp: calculateBasePp(placement),
+      basePt: calculateBasePt(placement),
       mode: 'PLATFORMER',
       difficulty: 'Extreme Demon',
     });
@@ -296,14 +296,14 @@ async function main() {
     if (SYNC_REQUIREMENT) {
       await importPointercrate();
       const users = await prisma.user.findMany({
-        where: { OR: [{ classicPp: { gt: 0 } }, { records: { some: {} } }] },
+        where: { OR: [{ classicPt: { gt: 0 } }, { records: { some: {} } }] },
         select: { id: true },
       });
       await recalculateUsers(users.map((u) => u.id));
       const sample = await prisma.level.findMany({
         where: { mode: 'CLASSIC', placement: { lte: 3 } },
         orderBy: { placement: 'asc' },
-        select: { placement: true, name: true, minPercent: true, basePp: true },
+        select: { placement: true, name: true, minPercent: true, basePt: true },
       });
       console.log('sample', sample);
     } else if (RESTORE_ONLY) {
@@ -320,13 +320,13 @@ async function main() {
       } else if (!ONLY_PEMON) {
         const cleared = await prisma.level.updateMany({
           where: { isChallenge: false, placement: { not: null } },
-          data: { placement: null, basePp: 0 },
+          data: { placement: null, basePt: 0 },
         });
         console.log(`Cleared ${cleared.count} old placements before Pointercrate/Pemonlist ranks`);
       } else {
         const cleared = await prisma.level.updateMany({
           where: { mode: 'PLATFORMER', isChallenge: false, placement: { not: null } },
-          data: { placement: null, basePp: 0 },
+          data: { placement: null, basePt: 0 },
         });
         console.log(`Cleared ${cleared.count} old platformer placements`);
       }
@@ -343,14 +343,14 @@ async function main() {
       await importPemonlist(classicIds);
       const ranked = await prisma.level.findMany({
         where: { isChallenge: false, placement: { not: null } },
-        select: { id: true, placement: true, basePp: true, mode: true },
+        select: { id: true, placement: true, basePt: true, mode: true },
       });
-      let ppFixed = 0;
+      let ptFixed = 0;
       for (const lvl of ranked) {
-        const correctPp = calculateBasePp(lvl.placement);
-        if (Math.abs(correctPp - lvl.basePp) > 0.01) {
-          await prisma.level.update({ where: { id: lvl.id }, data: { basePp: correctPp } });
-          ppFixed++;
+        const correctPt = calculateBasePt(lvl.placement);
+        if (Math.abs(correctPt - lvl.basePt) > 0.01) {
+          await prisma.level.update({ where: { id: lvl.id }, data: { basePt: correctPt } });
+          ptFixed++;
         }
       }
       const classicRanked = ranked.filter((l) => l.mode === 'CLASSIC');
@@ -358,12 +358,12 @@ async function main() {
       const classicPlaces = new Set(classicRanked.map((l) => l.placement));
       const platPlaces = new Set(platRanked.map((l) => l.placement));
       console.log(
-        `Ranks unique? classic ${classicPlaces.size}/${classicRanked.length} platformer ${platPlaces.size}/${platRanked.length} ppFixed=${ppFixed}`
+        `Ranks unique? classic ${classicPlaces.size}/${classicRanked.length} platformer ${platPlaces.size}/${platRanked.length} ptFixed=${ptFixed}`
       );
       if (WIPE) {
         const userIds = await restoreRecords(backup);
         const extra = await prisma.user.findMany({
-          where: { OR: [{ classicPp: { gt: 0 } }, { platformerPp: { gt: 0 } }] },
+          where: { OR: [{ classicPt: { gt: 0 } }, { platformerPt: { gt: 0 } }] },
           select: { id: true },
         });
         await recalculateUsers([...userIds, ...extra.map((u) => u.id)]);

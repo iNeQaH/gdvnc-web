@@ -130,7 +130,7 @@ export default function LevelsListPage({
   }, [search, listTab, currentPage, filterModes, filterTiers, filterFaces, filterVN, filterLdm, filterTagIds, filterUnranked]);
 
   const fetchLevels = (force = false) => {
-    const cacheKey = `levels_${listTab}_${search}_${currentPage}_${filterModes.join(',')}_${filterTiers.join(',')}_${filterFaces.join(',')}_${filterVN ? 1 : 0}_${filterLdm ? 1 : 0}_${filterTagIds.join(',')}_${filterUnranked ? 1 : 0}`;
+    const cacheKey = `levels_v2_${listTab}_${search}_${currentPage}_${filterModes.join(',')}_${filterTiers.join(',')}_${filterFaces.join(',')}_${filterVN ? 1 : 0}_${filterLdm ? 1 : 0}_${filterTagIds.join(',')}_${filterUnranked ? 1 : 0}`;
     if (!force) {
       const cached = getCachedPageState<{ levels: any[]; totalPages: number }>(cacheKey);
       if (cached) {
@@ -450,7 +450,7 @@ export default function LevelsListPage({
 
                     <div className="hidden sm:flex items-center gap-4 text-xs shrink-0 pr-2">
                       <span className="text-[11px] font-semibold text-[var(--accent)]">
-                        {lvl.basePp ? lvl.basePp.toFixed(1) + ' Pt' : ''}
+                        {lvl.basePt ? lvl.basePt.toFixed(1) + ' Pt' : ''}
                       </span>
                       {lvl.minPercent && lvl.minPercent < 100 && (
                         <span className="text-[10px] font-bold ui-dim">

@@ -85,7 +85,7 @@ export async function GET(req: Request) {
       lvl.isVN ? 'Có' : 'Không',
       lvl.isChallenge ? 'Có' : 'Không',
       lvl.minPercent ?? 100,
-      lvl.basePp != null ? Number(lvl.basePp).toFixed(1) : '',
+      lvl.basePt != null ? Number(lvl.basePt).toFixed(1) : '',
       lvl.youtubeId ?? '',
       lvl.youtubeId ? `https://youtu.be/${lvl.youtubeId}` : '',
       lvl.description ?? '',

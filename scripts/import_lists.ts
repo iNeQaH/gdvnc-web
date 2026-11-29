@@ -1,16 +1,16 @@
 ﻿const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-const MAX_PP = 2500;
-const MIN_PP = 10;
+const MAX_PT = 2500;
+const MIN_PT = 10;
 const LIST_SIZE = 150;
 
-function calculateBasePp(placement: number): number {
+function calculateBasePt(placement: number): number {
   if (placement < 1) return 0;
-  if (placement > LIST_SIZE) return MIN_PP;
-  const k = Math.log(MAX_PP / MIN_PP) / (LIST_SIZE - 1);
-  const pp = MIN_PP * Math.exp(k * (LIST_SIZE - placement));
-  return Number(pp.toFixed(2));
+  if (placement > LIST_SIZE) return MIN_PT;
+  const k = Math.log(MAX_PT / MIN_PT) / (LIST_SIZE - 1);
+  const pt = MIN_PT * Math.exp(k * (LIST_SIZE - placement));
+  return Number(pt.toFixed(2));
 }
 
 function extractYoutubeId(url?: string | null): string | null {
@@ -52,7 +52,7 @@ async function importPointercrate() {
           creatorName: demon.publisher?.name || existing.creatorName,
           youtubeId: youtubeId || existing.youtubeId,
           difficulty: existing.difficulty || 'Extreme Demon',
-          basePp: placement ? calculateBasePp(placement) : existing.basePp,
+          basePt: placement ? calculateBasePt(placement) : existing.basePt,
         },
       });
     } else {
@@ -61,7 +61,7 @@ async function importPointercrate() {
         data: {
           gdLevelId,
           placement,
-          basePp: calculateBasePp(placement),
+          basePt: calculateBasePt(placement),
           name: demon.name,
           creatorName: demon.publisher?.name || 'Unknown',
           youtubeId,
@@ -94,7 +94,7 @@ async function importPemonlist() {
         data: {
           name: demon.name,
           creatorName: demon.creator || existing.creatorName,
-          basePp: placement ? calculateBasePp(placement) : existing.basePp,
+          basePt: placement ? calculateBasePt(placement) : existing.basePt,
         },
       });
     } else {
@@ -103,7 +103,7 @@ async function importPemonlist() {
         data: {
           gdLevelId,
           placement,
-          basePp: calculateBasePp(placement),
+          basePt: calculateBasePt(placement),
           name: demon.name,
           creatorName: demon.creator || 'Unknown',
           mode: 'PLATFORMER',
@@ -115,19 +115,19 @@ async function importPemonlist() {
   console.log('Pemonlist import complete!');
 }
 
-async function recalcAllServerPp() {
+async function recalcAllServerPt() {
   console.log('Recalculating all ranked levels with server formula...');
   const ranked = await prisma.level.findMany({
     where: { placement: { not: null } },
-    select: { id: true, placement: true, basePp: true },
+    select: { id: true, placement: true, basePt: true },
   });
   let updated = 0;
   for (const lvl of ranked) {
-    const correctPp = calculateBasePp(lvl.placement!);
-    if (Math.abs(correctPp - lvl.basePp) > 0.01) {
+    const correctPt = calculateBasePt(lvl.placement!);
+    if (Math.abs(correctPt - lvl.basePt) > 0.01) {
       await prisma.level.update({
         where: { id: lvl.id },
-        data: { basePp: correctPp },
+        data: { basePt: correctPt },
       });
       updated++;
     }
@@ -139,7 +139,7 @@ async function main() {
   try {
     await importPointercrate();
     await importPemonlist();
-    await recalcAllServerPp();
+    await recalcAllServerPt();
   } catch (e) {
     console.error(e);
   } finally {

@@ -4,20 +4,20 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 // Exponential Pt Formula for reference
-function calcBasePp(placement: number): number {
+function calcBasePt(placement: number): number {
   if (placement < 1) return 0;
   if (placement > 150) return 10.0;
-  const MAX_PP = 2500;
-  const MIN_PP = 10;
-  const k = Math.log(MAX_PP / MIN_PP) / 149;
-  const pp = MIN_PP * Math.exp(k * (150 - placement));
-  return Number(pp.toFixed(2));
+  const MAX_PT = 2500;
+  const MIN_PT = 10;
+  const k = Math.log(MAX_PT / MIN_PT) / 149;
+  const pt = MIN_PT * Math.exp(k * (150 - placement));
+  return Number(pt.toFixed(2));
 }
 
-function calcTotalPp(basePps: number[]): number {
-  if (!basePps.length) return 0;
-  const sorted = [...basePps].sort((a, b) => b - a);
-  return Number(sorted.reduce((acc, pp, i) => acc + pp * Math.pow(0.95, i), 0).toFixed(2));
+function calcTotalPt(basePts: number[]): number {
+  if (!basePts.length) return 0;
+  const sorted = [...basePts].sort((a, b) => b - a);
+  return Number(sorted.reduce((acc, pt, i) => acc + pt * Math.pow(0.95, i), 0).toFixed(2));
 }
 
 async function main() {
@@ -45,8 +45,8 @@ async function main() {
       discordTag: 'iNeQaH#0001',
       gdUsername: 'iNeQaH',
       country: 'Vietnam',
-      classicPp: 0,
-      platformerPp: 0,
+      classicPt: 0,
+      platformerPt: 0,
       creatorPoints: 240,
     },
   });
@@ -67,7 +67,7 @@ async function main() {
     players[p.username] = await prisma.user.upsert({
       where: { username: p.username },
       update: { passwordHash: userPasswordHash, ...p },
-      create: { ...p, passwordHash: userPasswordHash, classicPp: 0, platformerPp: 0 },
+      create: { ...p, passwordHash: userPasswordHash, classicPt: 0, platformerPt: 0 },
     });
   }
 
@@ -87,11 +87,11 @@ async function main() {
 
   const classicLevels: Record<string, any> = {};
   for (const l of classicLevelsData) {
-    const basePp = calcBasePp(l.placement);
+    const basePt = calcBasePt(l.placement);
     classicLevels[l.name] = await prisma.level.upsert({
       where: { gdLevelId: l.gdLevelId },
-      update: { ...l, mode: LevelMode.CLASSIC, basePp },
-      create: { ...l, mode: LevelMode.CLASSIC, basePp },
+      update: { ...l, mode: LevelMode.CLASSIC, basePt },
+      create: { ...l, mode: LevelMode.CLASSIC, basePt },
     });
   }
 
@@ -106,11 +106,11 @@ async function main() {
 
   const platformerLevels: Record<string, any> = {};
   for (const l of platformerLevelsData) {
-    const basePp = calcBasePp(l.placement);
+    const basePt = calcBasePt(l.placement);
     platformerLevels[l.name] = await prisma.level.upsert({
       where: { gdLevelId: l.gdLevelId },
-      update: { ...l, mode: LevelMode.PLATFORMER, basePp },
-      create: { ...l, mode: LevelMode.PLATFORMER, basePp },
+      update: { ...l, mode: LevelMode.PLATFORMER, basePt },
+      create: { ...l, mode: LevelMode.PLATFORMER, basePt },
     });
   }
 
@@ -192,22 +192,22 @@ async function main() {
   });
 
   for (const u of allUsers) {
-    const classicBasePps = u.records
+    const classicBasePts = u.records
       .filter((rec) => rec.level.mode === LevelMode.CLASSIC && (rec.progress || 0) >= 100)
-      .map((rec) => rec.level.basePp);
+      .map((rec) => rec.level.basePt);
     
-    const platformerBasePps = u.records
+    const platformerBasePts = u.records
       .filter((rec) => rec.level.mode === LevelMode.PLATFORMER && rec.timeMs !== null)
-      .map((rec) => rec.level.basePp);
+      .map((rec) => rec.level.basePt);
 
-    const classicPp = calcTotalPp(classicBasePps);
-    const platformerPp = calcTotalPp(platformerBasePps);
+    const classicPt = calcTotalPt(classicBasePts);
+    const platformerPt = calcTotalPt(platformerBasePts);
 
     await prisma.user.update({
       where: { id: u.id },
-      data: { classicPp, platformerPp },
+      data: { classicPt, platformerPt },
     });
-    console.log(`Updated ${u.username}: Classic Pt = ${classicPp}, Platformer Pt = ${platformerPp}`);
+    console.log(`Updated ${u.username}: Classic Pt = ${classicPt}, Platformer Pt = ${platformerPt}`);
   }
 
   console.log('Seeding finished successfully!');

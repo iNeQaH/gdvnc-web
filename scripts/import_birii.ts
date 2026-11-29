@@ -1,5 +1,5 @@
 import { PrismaClient, RecordStatus } from '@prisma/client';
-import { recalculateUserPp } from '../src/lib/recordUtils';
+import { recalculateUserPt } from '../src/lib/recordUtils';
 
 const prisma = new PrismaClient();
 
@@ -62,12 +62,12 @@ async function importBirii() {
   }
 
   console.log(`Processed records, inserted/updated: ${records.length} total (${insertedCount} new)`);
-  await recalculateUserPp(user.id);
+  await recalculateUserPt(user.id);
 
   const updatedUser = await prisma.user.findUnique({ where: { id: user.id } });
   console.log('Updated user stats:', {
     username: updatedUser?.username,
-    classicPp: updatedUser?.classicPp,
+    classicPt: updatedUser?.classicPt,
     hardestClassicLevelId: updatedUser?.hardestClassicLevelId,
   });
 }

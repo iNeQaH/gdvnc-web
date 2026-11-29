@@ -5,7 +5,7 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { publicApiError } from '@/lib/apiError';
 import { fetchGdLevel } from '@/lib/boomlings';
 import { pickGdCreatorName, pickGdLevelName } from '@/lib/gdDifficulty';
-import { recalculateUserPp } from '@/lib/recordUtils';
+import { recalculateUserPt } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 import { clipText } from '@/lib/validate';
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
 
     for (let i = 0; i < movedUserIds.length; i += 5) {
       const chunk = movedUserIds.slice(i, i + 5);
-      await Promise.all(chunk.map((uid) => recalculateUserPp(uid)));
+      await Promise.all(chunk.map((uid) => recalculateUserPt(uid)));
     }
 
     if (movedUserIds.length > 0) {

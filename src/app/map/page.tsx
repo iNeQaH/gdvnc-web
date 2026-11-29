@@ -257,10 +257,10 @@ export default function VietnamMapPage() {
     }
     const pts = player.score ?? (
       mode === 'PLATFORMER'
-        ? player.platformerPp
+        ? player.platformerPt
         : mode === 'CHALLENGE'
-        ? player.challengePp
-        : player.classicPp
+        ? player.challengePt
+        : player.classicPt
     );
     return `${Number(pts || 0).toFixed(2)} Pt`;
   };

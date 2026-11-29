@@ -53,9 +53,9 @@ export async function GET(req: Request) {
           hardestClassicLevel?: { id: string; name: string; difficulty?: string | null; placement?: number | null } | null;
           score: number;
           rankInProvince: number;
-          classicPp?: number;
-          platformerPp?: number;
-          challengePp?: number;
+          classicPt?: number;
+          platformerPt?: number;
+          challengePt?: number;
           creatorPoints?: number;
           gdStars?: number;
           gdMoons?: number;
@@ -102,9 +102,9 @@ export async function GET(req: Request) {
           profileTheme: true,
           profileConfig: true,
           country: true,
-          classicPp: true,
-          platformerPp: true,
-          challengePp: true,
+          classicPt: true,
+          platformerPt: true,
+          challengePt: true,
           creatorPoints: true,
           gdStars: true,
           gdMoons: true,
@@ -120,13 +120,13 @@ export async function GET(req: Request) {
           },
           clanMember: { select: { clan: { select: { tag: true, name: true, color: true, colorGradient: true } } } },
         },
-        orderBy: { classicPp: 'desc' },
+        orderBy: { classicPt: 'desc' },
       });
 
       for (const u of allUsers) {
         const prov = extractProvinceFromLocation(u.country);
         if (prov && provinceMap[prov]) {
-          const displayScore = u.classicPp || u.platformerPp || u.gdStars || 0;
+          const displayScore = u.classicPt || u.platformerPt || u.gdStars || 0;
           const userClan = (u as any).clanMember?.clan || null;
           provinceMap[prov].players.push({
             id: u.id,
@@ -146,9 +146,9 @@ export async function GET(req: Request) {
             hardestClassicLevel: (u as any).hardestClassicLevel || null,
             score: Math.round(displayScore * 100) / 100,
             rankInProvince: 0,
-            classicPp: u.classicPp || 0,
-            platformerPp: u.platformerPp || 0,
-            challengePp: u.challengePp || 0,
+            classicPt: u.classicPt || 0,
+            platformerPt: u.platformerPt || 0,
+            challengePt: u.challengePt || 0,
             creatorPoints: u.creatorPoints || 0,
             gdStars: u.gdStars || 0,
             gdMoons: u.gdMoons || 0,
@@ -171,25 +171,25 @@ export async function GET(req: Request) {
         let topCreator: any = null;
 
         for (const p of list) {
-          if ((p.classicPp || 0) > (topClassic?.classicPp || 0)) topClassic = p;
-          if ((p.platformerPp || 0) > (topPlatformer?.platformerPp || 0)) topPlatformer = p;
+          if ((p.classicPt || 0) > (topClassic?.classicPt || 0)) topClassic = p;
+          if ((p.platformerPt || 0) > (topPlatformer?.platformerPt || 0)) topPlatformer = p;
           if ((p.gdDemons || 0) > (topDemons?.gdDemons || 0)) topDemons = p;
           if ((p.gdStars || 0) > (topStars?.gdStars || 0)) topStars = p;
           if ((p.creatorPoints || 0) > (topCreator?.creatorPoints || 0)) topCreator = p;
         }
 
         provinceMap[prov].topStats = {
-          classic: topClassic && topClassic.classicPp > 0 ? {
+          classic: topClassic && topClassic.classicPt > 0 ? {
             username: topClassic.username,
             displayName: topClassic.displayName,
             avatarUrl: topClassic.avatarUrl,
-            score: Number(topClassic.classicPp.toFixed(2)),
+            score: Number(topClassic.classicPt.toFixed(2)),
           } : null,
-          platformer: topPlatformer && topPlatformer.platformerPp > 0 ? {
+          platformer: topPlatformer && topPlatformer.platformerPt > 0 ? {
             username: topPlatformer.username,
             displayName: topPlatformer.displayName,
             avatarUrl: topPlatformer.avatarUrl,
-            score: Number(topPlatformer.platformerPp.toFixed(2)),
+            score: Number(topPlatformer.platformerPt.toFixed(2)),
           } : null,
           demons: topDemons && topDemons.gdDemons > 0 ? {
             username: topDemons.username,
@@ -236,9 +236,9 @@ export async function GET(req: Request) {
         if (mode === 'MOONS') return p.statValue ?? p.gdMoons ?? 0;
         if (mode === 'DEMONS') return p.statValue ?? p.gdDemons ?? 0;
         if (mode === 'ACTIVITY') return p.activityPoints || 0;
-        if (mode === 'PLATFORMER') return p.platformerPp || 0;
-        if (mode === 'CHALLENGE') return p.challengePp || 0;
-        return p.classicPp || 0;
+        if (mode === 'PLATFORMER') return p.platformerPt || 0;
+        if (mode === 'CHALLENGE') return p.challengePt || 0;
+        return p.classicPt || 0;
       };
 
       for (const player of rawLeaderboard) {
@@ -267,9 +267,9 @@ export async function GET(req: Request) {
             hardestClassicLevel: (player as any).hardestClassicLevel || null,
             score: Math.round(score * 100) / 100,
             rankInProvince: 0,
-            classicPp: player.classicPp || 0,
-            platformerPp: player.platformerPp || 0,
-            challengePp: player.challengePp || 0,
+            classicPt: player.classicPt || 0,
+            platformerPt: player.platformerPt || 0,
+            challengePt: player.challengePt || 0,
             creatorPoints: player.creatorPoints || 0,
             gdStars: player.gdStars || 0,
             gdMoons: player.gdMoons || 0,

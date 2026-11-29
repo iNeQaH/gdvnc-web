@@ -171,7 +171,7 @@ export default function ClanDiscordMemberSidebar({
                         return (
                           <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold block mt-0.5">
                             {act > 0 && <span className="text-amber-500 mr-1.5"><Flame className="w-2.5 h-2.5 inline mr-0.5" />+{act} Act •</span>}
-                            {(leader.user?.classicPp || 0).toLocaleString()} Pt
+                            {(leader.user?.classicPt || 0).toLocaleString()} Pt
                           </span>
                         );
                       })()}
@@ -231,7 +231,7 @@ export default function ClanDiscordMemberSidebar({
                         return (
                           <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400/90 font-bold block mt-0.5">
                             {act > 0 && <span className="text-amber-500 mr-1.5"><Flame className="w-2.5 h-2.5 inline mr-0.5" />+{act} Act •</span>}
-                            {(m.user?.classicPp || 0).toLocaleString()} Pt
+                            {(m.user?.classicPt || 0).toLocaleString()} Pt
                           </span>
                         );
                       })()}
@@ -304,7 +304,7 @@ export default function ClanDiscordMemberSidebar({
                           return (
                             <span className="font-mono text-[10px] ui-dim font-bold block mt-0.5">
                               {act > 0 && <span className="text-amber-500 mr-1.5"><Flame className="w-2.5 h-2.5 inline mr-0.5" />+{act} Act •</span>}
-                              {(m.user.classicPp || 0).toLocaleString()} Pt
+                              {(m.user.classicPt || 0).toLocaleString()} Pt
                             </span>
                           );
                         })()}
@@ -355,7 +355,7 @@ export default function ClanDiscordMemberSidebar({
                         return (
                           <span className="font-mono text-[10px] ui-dim font-bold block mt-0.5">
                             {act > 0 && <span className="text-amber-500 mr-1.5"><Flame className="w-2.5 h-2.5 inline mr-0.5" />+{act} Act •</span>}
-                            {(m.user?.classicPp || 0).toLocaleString()} Pt
+                            {(m.user?.classicPt || 0).toLocaleString()} Pt
                           </span>
                         );
                       })()}

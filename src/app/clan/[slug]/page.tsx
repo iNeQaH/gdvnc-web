@@ -324,7 +324,7 @@ function ClanHardestSlideshow({
                       className="w-7 h-7 drop-shadow-md"
                     />
                     <span className="font-mono text-xs font-black text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-xl backdrop-blur-md">
-                      {level.basePp || 0} Pt
+                      {level.basePt || 0} Pt
                     </span>
                   </div>
                 </div>
@@ -602,9 +602,9 @@ function CompactClanLevelsSlideshow({
                     <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/60 text-white/90 border border-white/15 backdrop-blur-xs">
                       ID: {item.gdLevelId || '—'}
                     </span>
-                    {mLevel?.basePp ? (
+                    {mLevel?.basePt ? (
                       <span className="font-mono font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded text-[10px]">
-                        {mLevel.basePp} Pt
+                        {mLevel.basePt} Pt
                       </span>
                     ) : null}
                   </div>
@@ -1234,15 +1234,15 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
     const actA = getMemberActivityPoints(a);
     const actB = getMemberActivityPoints(b);
     if (actB !== actA) return actB - actA;
-    return (b.user?.classicPp ?? 0) - (a.user?.classicPp ?? 0);
+    return (b.user?.classicPt ?? 0) - (a.user?.classicPt ?? 0);
   });
 
-  const totalClanPt = allMembers.reduce((sum: number, m: any) => sum + (m.user?.classicPp || 0), 0);
+  const totalClanPt = allMembers.reduce((sum: number, m: any) => sum + (m.user?.classicPt || 0), 0);
 
   // 3 Key Members for the Profile-style Cards:
   const leaderMember = clan.membersGrouped?.leader;
   const bestPlayer = allMembers.length > 0
-    ? [...allMembers].sort((a, b) => (b.user?.classicPp || 0) - (a.user?.classicPp || 0))[0]
+    ? [...allMembers].sort((a, b) => (b.user?.classicPt || 0) - (a.user?.classicPt || 0))[0]
     : null;
   const bestCreator = allMembers.length > 0
     ? [...allMembers].sort((a, b) => (b.user?.creatorPoints || 0) - (a.user?.creatorPoints || 0))[0]
@@ -1722,7 +1722,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                     <UserDisplayName user={leaderMember.user} showClanTag={false} />
                   </div>
                   <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1 font-mono">
-                    {(leaderMember.user?.classicPp || 0).toLocaleString()} Pt
+                    {(leaderMember.user?.classicPt || 0).toLocaleString()} Pt
                   </div>
                 </Link>
               ) : (
@@ -1761,7 +1761,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                     <UserDisplayName user={bestPlayer.user} showClanTag={false} />
                   </div>
                   <div className="text-[10px] font-bold text-sky-600 dark:text-sky-400 mt-1 font-mono">
-                    {(bestPlayer.user?.classicPp || 0).toLocaleString()} Pt
+                    {(bestPlayer.user?.classicPt || 0).toLocaleString()} Pt
                   </div>
                 </Link>
               ) : (

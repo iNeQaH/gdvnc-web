@@ -50,7 +50,7 @@ export function HomeTopStats({
       hueDuration: '8s',
       hueDelay: '0s',
       name: pClassic?.displayName || pClassic?.username || '—',
-      detail: pClassic ? `${Number(pClassic.classicPp || 0).toFixed(2)} Điểm số` : '—',
+      detail: pClassic ? `${Number(pClassic.classicPt || 0).toFixed(2)} Điểm số` : '—',
       href: pClassic?.username ? `/profile/${pClassic.username}` : '#',
     },
     {
@@ -69,7 +69,7 @@ export function HomeTopStats({
       hueDuration: '9.5s',
       hueDelay: '1.2s',
       name: pPlat?.displayName || pPlat?.username || '—',
-      detail: pPlat ? `${Number(pPlat.platformerPp || 0).toFixed(2)} Điểm số` : '—',
+      detail: pPlat ? `${Number(pPlat.platformerPt || 0).toFixed(2)} Điểm số` : '—',
       href: pPlat?.username ? `/profile/${pPlat.username}` : '#',
     },
     {

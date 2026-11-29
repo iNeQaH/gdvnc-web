@@ -1471,7 +1471,7 @@ export default function ClanSettingsPage({
                           <UserDisplayName user={req.user} showClanTag={false} />
                         </Link>
                         <span className="font-mono text-[11px] text-amber-400 font-bold">
-                          {(req.user?.classicPp || 0).toLocaleString()} Pt
+                          {(req.user?.classicPt || 0).toLocaleString()} Pt
                         </span>
                         <span className="text-[10px] ui-dim flex items-center gap-1 font-mono">
                           <Clock className="w-3 h-3" />

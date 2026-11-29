@@ -5,8 +5,8 @@ import { getClientIp } from '@/lib/requestIp';
 import { requireAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateBasePp, calculateLevelBasePp, LIST_SIZE } from '@/lib/ScoringEngine';
-import { upsertLevelFromForm, triggerBackgroundPpRecalc, shiftChallengePlacements } from '@/lib/upsertLevel';
+import { calculateBasePt, calculateLevelBasePt, LIST_SIZE } from '@/lib/ScoringEngine';
+import { upsertLevelFromForm, triggerBackgroundPtRecalc, shiftChallengePlacements } from '@/lib/upsertLevel';
 import { clearDynamicListSizeCache, getDynamicExtremeListSize } from '@/lib/listSize';
 import { schedulePersistLocalListSnapshot } from '@/lib/listSnapshot';
 import { LevelMode, Prisma, RecordStatus } from '@prisma/client';
@@ -54,23 +54,23 @@ export async function PATCH(req: Request) {
       await prisma.$transaction(async (tx) => {
         if (!body.isChallenge) {
           const unrankedFace = level.difficultyFace || 0;
-          const newBasePp = calculateLevelBasePp(null, unrankedFace, false);
+          const newBasePt = calculateLevelBasePt(null, unrankedFace, false);
           await tx.level.update({
             where: { id: body.id },
-            data: { isChallenge: false, placement: null, basePp: newBasePp },
+            data: { isChallenge: false, placement: null, basePt: newBasePt },
           });
           const { affectedIds: shifted } = await shiftChallengePlacements(tx, null, body.id);
           affectedIds.push(...shifted);
         } else {
-          const newBasePp = calculateLevelBasePp(null, level.difficultyFace, true);
+          const newBasePt = calculateLevelBasePt(null, level.difficultyFace, true);
           await tx.level.update({
             where: { id: body.id },
-            data: { isChallenge: true, placement: null, basePp: newBasePp },
+            data: { isChallenge: true, placement: null, basePt: newBasePt },
           });
         }
       });
       if (affectedIds.length > 0) {
-        await triggerBackgroundPpRecalc(affectedIds, level.mode);
+        await triggerBackgroundPtRecalc(affectedIds, level.mode);
       }
       bustPublicCache(CACHE_TAGS.levels, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);
       return NextResponse.json({ success: true });
@@ -141,28 +141,28 @@ export async function DELETE(req: Request) {
 
           const allRankedLevels = await tx.level.findMany({
             where: { mode, isChallenge: false, placement: { not: null } },
-            select: { id: true, placement: true, basePp: true, difficultyFace: true, ratingType: true },
+            select: { id: true, placement: true, basePt: true, difficultyFace: true, ratingType: true },
           });
 
           const listSize = mode === LevelMode.CLASSIC ? await getDynamicExtremeListSize(tx) : LIST_SIZE;
-          const updatesToRun: { id: string; correctPp: number }[] = [];
+          const updatesToRun: { id: string; correctPt: number }[] = [];
           for (const lvl of allRankedLevels) {
-            const correctPp = calculateLevelBasePp(lvl.placement!, lvl.difficultyFace, false, lvl.ratingType, listSize);
-            if (Math.abs(correctPp - lvl.basePp) > 0.01) {
+            const correctPt = calculateLevelBasePt(lvl.placement!, lvl.difficultyFace, false, lvl.ratingType, listSize);
+            if (Math.abs(correctPt - lvl.basePt) > 0.01) {
               affectedLevelIds.push(lvl.id);
-              updatesToRun.push({ id: lvl.id, correctPp });
+              updatesToRun.push({ id: lvl.id, correctPt });
             }
           }
           if (updatesToRun.length > 0) {
             for (let i = 0; i < updatesToRun.length; i += 500) {
               const chunk = updatesToRun.slice(i, i + 500);
               const caseSql = Prisma.join(
-                chunk.map((u) => Prisma.sql`WHEN ${u.id} THEN ${u.correctPp}`),
+                chunk.map((u) => Prisma.sql`WHEN ${u.id} THEN ${u.correctPt}`),
                 ' '
               );
               const ids = Prisma.join(chunk.map((u) => Prisma.sql`${u.id}`));
               await tx.$executeRaw`
-                UPDATE "Level" SET "basePp" = CASE "id" ${caseSql} END WHERE "id" IN (${ids})
+                UPDATE "Level" SET "basePt" = CASE "id" ${caseSql} END WHERE "id" IN (${ids})
               `;
             }
           }
@@ -171,14 +171,14 @@ export async function DELETE(req: Request) {
     }, { maxWait: 15000, timeout: 30000 });
 
     if (deletedLevelUserIds.length > 0) {
-      const { recalculateUserPp } = await import('@/lib/recordUtils');
+      const { recalculateUserPt } = await import('@/lib/recordUtils');
       for (let i = 0; i < deletedLevelUserIds.length; i += 5) {
         const chunk = deletedLevelUserIds.slice(i, i + 5);
-        await Promise.all(chunk.map((uid) => recalculateUserPp(uid)));
+        await Promise.all(chunk.map((uid) => recalculateUserPt(uid)));
       }
     }
     if (affectedLevelIds.length > 0) {
-      await triggerBackgroundPpRecalc(affectedLevelIds, mode);
+      await triggerBackgroundPtRecalc(affectedLevelIds, mode);
     }
 
     bustPublicCache(CACHE_TAGS.levels, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);

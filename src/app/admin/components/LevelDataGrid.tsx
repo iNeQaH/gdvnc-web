@@ -39,7 +39,7 @@ const COLUMNS = [
   { key: 'isVN', label: 'VN', type: 'checkbox', w: 50 },
   { key: 'isChallenge', label: 'Challenge', type: 'checkbox', w: 70 },
   { key: 'minPercent', label: 'Min %', type: 'number', w: 60 },
-  { key: 'basePp', label: 'Base Pt', type: 'readonly', w: 70 },
+  { key: 'basePt', label: 'Base Pt', type: 'readonly', w: 70 },
   { key: 'youtubeId', label: 'YouTube ID', type: 'text', w: 120 },
 ] as const;
 
@@ -136,7 +136,7 @@ export default function LevelDataGrid({ currentUser }: { currentUser: any }) {
         lvl.isVN ? 'Có' : 'Không',
         lvl.isChallenge ? 'Có' : 'Không',
         lvl.minPercent ?? 100,
-        lvl.basePp != null ? Number(lvl.basePp).toFixed(1) : '',
+        lvl.basePt != null ? Number(lvl.basePt).toFixed(1) : '',
         lvl.youtubeId ?? '',
         lvl.youtubeId ? `https://youtu.be/${lvl.youtubeId}` : '',
         lvl.description ?? '',
@@ -242,7 +242,7 @@ export default function LevelDataGrid({ currentUser }: { currentUser: any }) {
       );
     }
     items.sort((a, b) => {
-      const isNumeric = sortKey === "placement" || sortKey === "vnPlacement" || sortKey === "classicRank" || sortKey === "gdLevelId" || sortKey === "difficultyFace" || sortKey === "minPercent" || sortKey === "basePp";
+      const isNumeric = sortKey === "placement" || sortKey === "vnPlacement" || sortKey === "classicRank" || sortKey === "gdLevelId" || sortKey === "difficultyFace" || sortKey === "minPercent" || sortKey === "basePt";
       
       let va = a[sortKey];
       let vb = b[sortKey];

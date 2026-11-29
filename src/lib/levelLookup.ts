@@ -10,8 +10,8 @@ const publicUserSelect = {
   displayName: true,
   gdUsername: true,
   avatarUrl: true,
-  classicPp: true,
-  platformerPp: true,
+  classicPt: true,
+  platformerPt: true,
   gdVerified: true,
   supporterUntil: true,
   nameColor: true,
@@ -141,7 +141,7 @@ export async function resolvePublicLevel(id: string) {
 export function victorCountForLevel(level: {
   mode: any;
   minPercent: number;
-  basePp: number;
+  basePt: number;
   placement: number | null;
   name: string;
   records: any[];
@@ -152,7 +152,7 @@ export function victorCountForLevel(level: {
       level: {
         mode: level.mode,
         minPercent: level.minPercent,
-        basePp: level.basePp,
+        basePt: level.basePt,
         placement: level.placement,
         name: level.name,
       },

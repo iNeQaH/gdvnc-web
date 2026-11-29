@@ -1,8 +1,8 @@
 import { fetchGdLevel } from '@/lib/boomlings';
 import prisma from '@/lib/prisma';
 import { LevelMode, Prisma, RecordStatus } from '@prisma/client';
-import { calculateBasePp, calculateLevelBasePp, LIST_SIZE, normalizeMinPercent } from '@/lib/ScoringEngine';
-import { recalculateUserPp as recalcUserPp } from '@/lib/recordUtils';
+import { calculateBasePt, calculateLevelBasePt, LIST_SIZE, normalizeMinPercent } from '@/lib/ScoringEngine';
+import { recalculateUserPt as recalcUserPt } from '@/lib/recordUtils';
 import { schedulePersistLocalListSnapshot } from '@/lib/listSnapshot';
 import { formatDifficultyLabel, mapDifficultyFace, mapRatingType, pickGdCreatorName, pickGdLevelName } from '@/lib/gdDifficulty';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
@@ -10,7 +10,7 @@ import { diffAndLogListChanges } from '@/lib/listChangeLog';
 import { clearDynamicListSizeCache, getDynamicExtremeListSize } from '@/lib/listSize';
 import { syncCategoryTagsForLevel } from '@/lib/levelTagSync';
 
-export async function triggerBackgroundPpRecalc(levelIds: string[], mode: LevelMode) {
+export async function triggerBackgroundPtRecalc(levelIds: string[], mode: LevelMode) {
   const records = await prisma.record.findMany({
     where: { levelId: { in: levelIds }, status: RecordStatus.APPROVED },
     select: { userId: true },
@@ -22,12 +22,12 @@ export async function triggerBackgroundPpRecalc(levelIds: string[], mode: LevelM
   (async () => {
     for (let i = 0; i < userIds.length; i += 5) {
       const chunk = userIds.slice(i, i + 5);
-      await Promise.all(chunk.map((id) => recalcUserPp(id)));
+      await Promise.all(chunk.map((id) => recalcUserPt(id)));
     }
   })().catch(console.error);
 }
 
-export async function refreshAllLevelBasePp() {
+export async function refreshAllLevelBasePt() {
   clearDynamicListSizeCache();
   await normalizeAllChallengePlacements();
   const classicListSize = await getDynamicExtremeListSize();
@@ -39,32 +39,32 @@ export async function refreshAllLevelBasePp() {
       difficultyFace: true,
       isChallenge: true,
       ratingType: true,
-      basePp: true,
+      basePt: true,
     },
   });
-  const updates: { id: string; correctPp: number }[] = [];
+  const updates: { id: string; correctPt: number }[] = [];
   for (const lvl of levels) {
     const listSize = lvl.mode === LevelMode.CLASSIC && !lvl.isChallenge ? classicListSize : LIST_SIZE;
-    const correctPp = calculateLevelBasePp(
+    const correctPt = calculateLevelBasePt(
       lvl.placement,
       lvl.difficultyFace,
       lvl.isChallenge,
       lvl.ratingType,
       listSize
     );
-    if (Math.abs(correctPp - lvl.basePp) > 0.01) {
-      updates.push({ id: lvl.id, correctPp });
+    if (Math.abs(correctPt - lvl.basePt) > 0.01) {
+      updates.push({ id: lvl.id, correctPt });
     }
   }
   for (let i = 0; i < updates.length; i += 500) {
     const chunk = updates.slice(i, i + 500);
     const caseSql = Prisma.join(
-      chunk.map((u) => Prisma.sql`WHEN ${u.id} THEN ${u.correctPp}`),
+      chunk.map((u) => Prisma.sql`WHEN ${u.id} THEN ${u.correctPt}`),
       ' '
     );
     const ids = Prisma.join(chunk.map((u) => Prisma.sql`${u.id}`));
     await prisma.$executeRaw`
-      UPDATE "Level" SET "basePp" = CASE "id" ${caseSql} END WHERE "id" IN (${ids})
+      UPDATE "Level" SET "basePt" = CASE "id" ${caseSql} END WHERE "id" IN (${ids})
     `;
   }
   return updates.length;
@@ -112,7 +112,7 @@ export async function fetchGdBrowser(gdLevelId: number): Promise<any | null> {
   return fetchGdLevel(gdLevelId);
 }
 
-async function shiftPlacementsAndRecalcPp(
+async function shiftPlacementsAndRecalcPt(
   tx: any,
   pMode: LevelMode,
   targetPlacement: number | null,
@@ -151,28 +151,28 @@ async function shiftPlacementsAndRecalcPp(
 
   const allRankedLevels = await tx.level.findMany({
     where: { mode: pMode, isChallenge: false, placement: { not: null } },
-    select: { id: true, placement: true, basePp: true, difficultyFace: true, ratingType: true },
+    select: { id: true, placement: true, basePt: true, difficultyFace: true, ratingType: true },
   });
 
   const listSize = pMode === LevelMode.CLASSIC ? await getDynamicExtremeListSize(tx) : LIST_SIZE;
-  const updatesToRun: { id: string; correctPp: number }[] = [];
+  const updatesToRun: { id: string; correctPt: number }[] = [];
   for (const lvl of allRankedLevels) {
-    const correctPp = calculateLevelBasePp(lvl.placement!, lvl.difficultyFace, false, lvl.ratingType, listSize);
-    if (Math.abs(correctPp - lvl.basePp) > 0.01) {
+    const correctPt = calculateLevelBasePt(lvl.placement!, lvl.difficultyFace, false, lvl.ratingType, listSize);
+    if (Math.abs(correctPt - lvl.basePt) > 0.01) {
       affectedLevelIds.push(lvl.id);
-      updatesToRun.push({ id: lvl.id, correctPp });
+      updatesToRun.push({ id: lvl.id, correctPt });
     }
   }
   if (updatesToRun.length > 0) {
     for (let i = 0; i < updatesToRun.length; i += 500) {
       const chunk = updatesToRun.slice(i, i + 500);
       const caseSql = Prisma.join(
-        chunk.map((u) => Prisma.sql`WHEN ${u.id} THEN ${u.correctPp}`),
+        chunk.map((u) => Prisma.sql`WHEN ${u.id} THEN ${u.correctPt}`),
         ' '
       );
       const ids = Prisma.join(chunk.map((u) => Prisma.sql`${u.id}`));
       await tx.$executeRaw`
-        UPDATE "Level" SET "basePp" = CASE "id" ${caseSql} END WHERE "id" IN (${ids})
+        UPDATE "Level" SET "basePt" = CASE "id" ${caseSql} END WHERE "id" IN (${ids})
       `;
     }
   }
@@ -245,7 +245,7 @@ export async function shiftChallengePlacements(
       name: true,
       placement: true,
       difficultyFace: true,
-      basePp: true,
+      basePt: true,
     },
     orderBy: [
       { placement: 'asc' },
@@ -255,7 +255,7 @@ export async function shiftChallengePlacements(
     ],
   });
 
-  const updates: { id: string; placement: number; basePp: number }[] = [];
+  const updates: { id: string; placement: number; basePt: number }[] = [];
   let finalPlacement: number | null = null;
 
   if (targetPlacement === null) {
@@ -263,9 +263,9 @@ export async function shiftChallengePlacements(
     let rank = 1;
     for (const lvl of otherLevels) {
       const nextRank = rank++;
-      const correctPp = calculateLevelBasePp(nextRank, lvl.difficultyFace, true);
-      if (lvl.placement !== nextRank || Math.abs((lvl.basePp ?? 0) - correctPp) > 0.01) {
-        updates.push({ id: lvl.id, placement: nextRank, basePp: correctPp });
+      const correctPt = calculateLevelBasePt(nextRank, lvl.difficultyFace, true);
+      if (lvl.placement !== nextRank || Math.abs((lvl.basePt ?? 0) - correctPt) > 0.01) {
+        updates.push({ id: lvl.id, placement: nextRank, basePt: correctPt });
         affectedIds.push(lvl.id);
       }
     }
@@ -278,9 +278,9 @@ export async function shiftChallengePlacements(
         rank++;
       }
       const nextRank = rank++;
-      const correctPp = calculateLevelBasePp(nextRank, lvl.difficultyFace, true);
-      if (lvl.placement !== nextRank || Math.abs((lvl.basePp ?? 0) - correctPp) > 0.01) {
-        updates.push({ id: lvl.id, placement: nextRank, basePp: correctPp });
+      const correctPt = calculateLevelBasePt(nextRank, lvl.difficultyFace, true);
+      if (lvl.placement !== nextRank || Math.abs((lvl.basePt ?? 0) - correctPt) > 0.01) {
+        updates.push({ id: lvl.id, placement: nextRank, basePt: correctPt });
         affectedIds.push(lvl.id);
       }
     }
@@ -289,7 +289,7 @@ export async function shiftChallengePlacements(
   for (const u of updates) {
     await tx.level.update({
       where: { id: u.id },
-      data: { placement: u.placement, basePp: u.basePp },
+      data: { placement: u.placement, basePt: u.basePt },
     });
   }
 
@@ -300,7 +300,7 @@ export async function normalizeAllChallengePlacements(txArg?: any): Promise<numb
   const db = txArg || prisma;
   const levels = await db.level.findMany({
     where: { isChallenge: true, placement: { not: null } },
-    select: { id: true, name: true, placement: true, difficultyFace: true, basePp: true },
+    select: { id: true, name: true, placement: true, difficultyFace: true, basePt: true },
     orderBy: [
       { placement: 'asc' },
       { difficultyFace: 'desc' },
@@ -309,14 +309,14 @@ export async function normalizeAllChallengePlacements(txArg?: any): Promise<numb
     ],
   });
 
-  const updates: { id: string; placement: number; basePp: number }[] = [];
+  const updates: { id: string; placement: number; basePt: number }[] = [];
   const affected: string[] = [];
   let rank = 1;
   for (const lvl of levels) {
     const nextRank = rank++;
-    const correctPp = calculateLevelBasePp(nextRank, lvl.difficultyFace, true);
-    if (lvl.placement !== nextRank || Math.abs((lvl.basePp ?? 0) - correctPp) > 0.01) {
-      updates.push({ id: lvl.id, placement: nextRank, basePp: correctPp });
+    const correctPt = calculateLevelBasePt(nextRank, lvl.difficultyFace, true);
+    if (lvl.placement !== nextRank || Math.abs((lvl.basePt ?? 0) - correctPt) > 0.01) {
+      updates.push({ id: lvl.id, placement: nextRank, basePt: correctPt });
       affected.push(lvl.id);
     }
   }
@@ -324,12 +324,12 @@ export async function normalizeAllChallengePlacements(txArg?: any): Promise<numb
   for (const u of updates) {
     await db.level.update({
       where: { id: u.id },
-      data: { placement: u.placement, basePp: u.basePp },
+      data: { placement: u.placement, basePt: u.basePt },
     });
   }
 
   if (affected.length > 0) {
-    await triggerBackgroundPpRecalc(affected, LevelMode.CLASSIC);
+    await triggerBackgroundPtRecalc(affected, LevelMode.CLASSIC);
   }
   return updates.length;
 }
@@ -391,7 +391,7 @@ export async function getOrCreateStubLevel(input: {
     creatorName: input.creatorName || 'Unknown',
     mode: input.isPlatformer ? LevelMode.PLATFORMER : LevelMode.CLASSIC,
     difficulty: 'Unrated',
-    basePp: 0,
+    basePt: 0,
     minPercent: 100,
     placement: null as number | null,
   };
@@ -523,7 +523,7 @@ export async function upsertLevelFromForm(input: {
     pMode === LevelMode.CLASSIC && !isChallengeLevel
       ? await getDynamicExtremeListSize()
       : LIST_SIZE;
-  const finalPp = calculateLevelBasePp(
+  const finalPt = calculateLevelBasePt(
     targetPlacement,
     derivedFace,
     isChallengeLevel,
@@ -540,7 +540,7 @@ export async function upsertLevelFromForm(input: {
     youtubeId: youtubeId ?? existingLevel?.youtubeId ?? null,
     placement: targetPlacement,
     minPercent: normalizeMinPercent(input.minPercent, existingLevel ? normalizeMinPercent(existingLevel.minPercent, 100) : 100),
-    basePp: finalPp,
+    basePt: finalPt,
     mode: pMode,
     isVN: isVnLevel,
     isChallenge: isChallengeLevel,
@@ -571,7 +571,7 @@ export async function upsertLevelFromForm(input: {
   await prisma.$transaction(
     async (tx) => {
       if (placementChanged) {
-        const shifted = await shiftPlacementsAndRecalcPp(tx, pMode, targetPlacement, existingLevel);
+        const shifted = await shiftPlacementsAndRecalcPt(tx, pMode, targetPlacement, existingLevel);
         affectedLevelIds.push(...shifted);
       }
       if (challengePlacementChanged) {
@@ -583,10 +583,10 @@ export async function upsertLevelFromForm(input: {
         affectedLevelIds.push(...shifted);
         if (isChallengeLevel && finalPlacement !== null) {
           updateData.placement = finalPlacement;
-          updateData.basePp = calculateLevelBasePp(finalPlacement, derivedFace, true, derivedRating);
+          updateData.basePt = calculateLevelBasePt(finalPlacement, derivedFace, true, derivedRating);
         } else if (!isChallengeLevel && existingLevel?.isChallenge) {
           updateData.placement = null;
-          updateData.basePp = calculateLevelBasePp(null, derivedFace, false, derivedRating);
+          updateData.basePt = calculateLevelBasePt(null, derivedFace, false, derivedRating);
         }
       }
       if (vnChanged) {
@@ -624,26 +624,26 @@ export async function upsertLevelFromForm(input: {
     await syncCategoryTagsForLevel(savedLevelId, input.categoryTags);
   }
 
-  if (affectedLevelIds.length > 0 && (placementChanged || challengePlacementChanged || !existingLevel || Math.abs((existingLevel.basePp ?? 0) - finalPp) > 0.01)) {
-    await triggerBackgroundPpRecalc(affectedLevelIds, pMode);
+  if (affectedLevelIds.length > 0 && (placementChanged || challengePlacementChanged || !existingLevel || Math.abs((existingLevel.basePt ?? 0) - finalPt) > 0.01)) {
+    await triggerBackgroundPtRecalc(affectedLevelIds, pMode);
   }
 
   const postListSize = pMode === LevelMode.CLASSIC ? await getDynamicExtremeListSize() : LIST_SIZE;
   const ranked = await prisma.level.findMany({
     where: { mode: pMode, isChallenge: false, placement: { not: null } },
-    select: { id: true, placement: true, basePp: true, difficultyFace: true, ratingType: true },
+    select: { id: true, placement: true, basePt: true, difficultyFace: true, ratingType: true },
   });
   const diffs = ranked.filter(
-    (l) => Math.abs(calculateLevelBasePp(l.placement!, l.difficultyFace, false, l.ratingType, postListSize) - l.basePp) > 0.01
+    (l) => Math.abs(calculateLevelBasePt(l.placement!, l.difficultyFace, false, l.ratingType, postListSize) - l.basePt) > 0.01
   );
   for (const l of diffs) {
     await prisma.level.update({
       where: { id: l.id },
-      data: { basePp: calculateLevelBasePp(l.placement!, l.difficultyFace, false, l.ratingType, postListSize) },
+      data: { basePt: calculateLevelBasePt(l.placement!, l.difficultyFace, false, l.ratingType, postListSize) },
     });
   }
   if (diffs.length > 0) {
-    await triggerBackgroundPpRecalc(diffs.map((d) => d.id), pMode);
+    await triggerBackgroundPtRecalc(diffs.map((d) => d.id), pMode);
   }
 
   if (oldRankedSnapshot.length > 0 || (targetPlacement != null && targetPlacement <= 150)) {

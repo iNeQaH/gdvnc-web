@@ -3,15 +3,15 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const LIST_SIZE = 1000;
-const MAX_PP = 400;
-const MIN_PP = 20;
-const BASE_PP_EXP_K = Math.log(MAX_PP / MIN_PP) / (LIST_SIZE - 1);
+const MAX_PT = 400;
+const MIN_PT = 20;
+const BASE_PT_EXP_K = Math.log(MAX_PT / MIN_PT) / (LIST_SIZE - 1);
 
-function calculateBasePp(placement) {
+function calculateBasePt(placement) {
   if (placement == null || placement < 1) return 0;
-  if (placement > LIST_SIZE) return MIN_PP;
-  const pp = MIN_PP * Math.exp(BASE_PP_EXP_K * (LIST_SIZE - placement));
-  return Number(pp.toFixed(2));
+  if (placement > LIST_SIZE) return MIN_PT;
+  const pt = MIN_PT * Math.exp(BASE_PT_EXP_K * (LIST_SIZE - placement));
+  return Number(pt.toFixed(2));
 }
 
 const DESIRED_ORDER = [
@@ -55,7 +55,7 @@ async function main() {
       name: true,
       placement: true,
       difficultyFace: true,
-      basePp: true,
+      basePt: true,
       createdAt: true,
     },
   });
@@ -78,20 +78,20 @@ async function main() {
   for (let i = 0; i < levels.length; i++) {
     const lvl = levels[i];
     const newRank = i + 1;
-    const correctPp = calculateBasePp(newRank);
+    const correctPt = calculateBasePt(newRank);
 
-    if (lvl.placement !== newRank || Math.abs((lvl.basePp || 0) - correctPp) > 0.01) {
-      console.log(`Updating #${newRank}: "${lvl.name}" (old rank: ${lvl.placement}, old Pt: ${lvl.basePp} -> new Pt: ${correctPp})`);
+    if (lvl.placement !== newRank || Math.abs((lvl.basePt || 0) - correctPt) > 0.01) {
+      console.log(`Updating #${newRank}: "${lvl.name}" (old rank: ${lvl.placement}, old Pt: ${lvl.basePt} -> new Pt: ${correctPt})`);
       await prisma.level.update({
         where: { id: lvl.id },
         data: {
           placement: newRank,
-          basePp: correctPp,
+          basePt: correctPt,
         },
       });
       updatedCount++;
     } else {
-      console.log(`Unchanged #${newRank}: "${lvl.name}" (${correctPp} Pt)`);
+      console.log(`Unchanged #${newRank}: "${lvl.name}" (${correctPt} Pt)`);
     }
   }
 

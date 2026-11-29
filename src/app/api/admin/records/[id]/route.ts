@@ -5,7 +5,7 @@ import { clipReviewNote, notifyWithNote } from '@/lib/reviewNote';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { RecordStatus } from '@prisma/client';
-import { consolidateBeforeApprove, recalculateUserPp } from '@/lib/recordUtils';
+import { consolidateBeforeApprove, recalculateUserPt } from '@/lib/recordUtils';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { resolveStaffReviewerId } from '@/lib/reviewerDisplay';
 
@@ -61,7 +61,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       });
 
       if (action === 'APPROVE') {
-        await recalculateUserPp(record.userId, tx);
+        await recalculateUserPt(record.userId, tx);
 
         if (record.userId) {
           await tx.notification.create({
@@ -115,7 +115,7 @@ export async function DELETE(req: Request, context: any) {
 
     await prisma.$transaction(async (tx) => {
       await tx.record.delete({ where: { id } });
-      await recalculateUserPp(record.userId, tx);
+      await recalculateUserPt(record.userId, tx);
     });
 
     clearLeaderboardCache();

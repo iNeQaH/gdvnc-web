@@ -3,8 +3,8 @@ import prisma from '../src/lib/prisma';
 import { applyPendingSchema } from '../src/lib/ensureSchema';
 import { checkAndSyncExternalLists } from '../src/lib/autoSyncLists';
 import { syncAllAredlCustomCopies } from '../src/lib/aredlCustomCopies';
-import { refreshAllLevelBasePp } from '../src/lib/upsertLevel';
-import { recalculateAllUsersPp } from '../src/lib/recordUtils';
+import { refreshAllLevelBasePt } from '../src/lib/upsertLevel';
+import { recalculateAllUsersPt } from '../src/lib/recordUtils';
 
 async function main() {
   console.log('0) Applying pending schema...');
@@ -28,9 +28,9 @@ async function main() {
   });
   console.log('Custom copies result:', JSON.stringify(copyRes));
 
-  console.log('3) Recalculating all level basePp (dynamic Extreme Demon range + unrated 0 Pt) & user Pt...');
-  const levelsUpdated = await refreshAllLevelBasePp();
-  const usersRecalculated = await recalculateAllUsersPp();
+  console.log('3) Recalculating all level basePt (dynamic Extreme Demon range + unrated 0 Pt) & user Pt...');
+  const levelsUpdated = await refreshAllLevelBasePt();
+  const usersRecalculated = await recalculateAllUsersPt();
   console.log('Recalc result:', { levelsUpdated, usersRecalculated });
 }
 

@@ -7,15 +7,15 @@ const prisma = new PrismaClient();
 const SQL_PATH = process.argv.find((a) => a.endsWith('.sql')) || 'D:\\Downloads\\dl_fl_pl.sql';
 const DRY_RUN = process.argv.includes('--dry-run');
 
-const MAX_PP = 2500;
-const MIN_PP = 10;
+const MAX_PT = 2500;
+const MIN_PT = 10;
 const LIST_SIZE = 150;
 
-function calculateBasePp(placement) {
+function calculateBasePt(placement) {
   if (placement < 1) return 0;
-  if (placement > LIST_SIZE) return MIN_PP;
-  const k = Math.log(MAX_PP / MIN_PP) / (LIST_SIZE - 1);
-  return Number((MIN_PP * Math.exp(k * (LIST_SIZE - placement))).toFixed(2));
+  if (placement > LIST_SIZE) return MIN_PT;
+  const k = Math.log(MAX_PT / MIN_PT) / (LIST_SIZE - 1);
+  return Number((MIN_PT * Math.exp(k * (LIST_SIZE - placement))).toFixed(2));
 }
 
 function youtubeId(videoID) {
@@ -145,7 +145,7 @@ function toLevel(row, mode, placement) {
     ratingType: 'NONE',
     isVN: false,
     isChallenge: !!row.isChallenge,
-    basePp: placement ? calculateBasePp(placement) : 0,
+    basePt: placement ? calculateBasePt(placement) : 0,
   };
 }
 
@@ -167,7 +167,7 @@ async function upsertLevels(levels, label) {
           placement: lvl.placement,
           mode: lvl.mode,
           difficulty: lvl.difficulty,
-          basePp: lvl.basePp,
+          basePt: lvl.basePt,
           isChallenge: lvl.isChallenge || existing.isChallenge,
         },
       });
@@ -183,16 +183,16 @@ async function upsertLevels(levels, label) {
   return { created, updated, skipped };
 }
 
-async function recalcAllServerPp() {
+async function recalcAllServerPt() {
   const ranked = await prisma.level.findMany({
     where: { placement: { not: null } },
-    select: { id: true, placement: true, basePp: true },
+    select: { id: true, placement: true, basePt: true },
   });
   let n = 0;
   for (const lvl of ranked) {
-    const correctPp = calculateBasePp(lvl.placement);
-    if (Math.abs(correctPp - lvl.basePp) > 0.01) {
-      await prisma.level.update({ where: { id: lvl.id }, data: { basePp: correctPp } });
+    const correctPt = calculateBasePt(lvl.placement);
+    if (Math.abs(correctPt - lvl.basePt) > 0.01) {
+      await prisma.level.update({ where: { id: lvl.id }, data: { basePt: correctPt } });
       n++;
     }
   }
@@ -316,7 +316,7 @@ async function main() {
   if (!DRY_RUN) {
     const cleared = await prisma.level.updateMany({
       where: { isChallenge: false, placement: { not: null } },
-      data: { placement: null, basePp: 0 },
+      data: { placement: null, basePt: 0 },
     });
     console.log(`Cleared old placements: ${cleared.count}`);
   }
@@ -334,8 +334,8 @@ async function main() {
   console.log('Legacy records:', { dl: recA, fl: recB, pl: recC });
 
   if (!DRY_RUN) {
-    const pp = await recalcAllServerPp();
-    console.log('Pt recalc:', pp);
+    const pt = await recalcAllServerPt();
+    console.log('Pt recalc:', pt);
   }
 }
 

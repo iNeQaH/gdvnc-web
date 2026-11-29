@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { calculateUserSp, sanitizeUserClan } from '@/lib/clan';
 import { RecordStatus, LevelMode, Prisma } from '@prisma/client';
-import { awardedPpForProgress, getWeightedPpBreakdown, UNRANKED_MIN_PP } from '@/lib/ScoringEngine';
+import { awardedPtForProgress, getWeightedPtBreakdown, UNRANKED_MIN_PT } from '@/lib/ScoringEngine';
 import {
   dedupeRecordsByLevel,
   isQualifyingClassicRecord,
@@ -79,8 +79,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       gdUsername: true,
       gdVerified: true,
       country: true,
-      classicPp: true,
-      platformerPp: true,
+      classicPt: true,
+      platformerPt: true,
       creatorPoints: true,
       totpEnabled: true,
       nameColor: true,
@@ -139,7 +139,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
           name: true,
           mode: true,
           placement: true,
-          basePp: true,
+          basePt: true,
           difficulty: true,
           ratingType: true,
           youtubeId: true,
@@ -276,7 +276,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
             name: true,
             mode: true,
             placement: true,
-            basePp: true,
+            basePt: true,
             difficulty: true,
             ratingType: true,
             youtubeId: true,
@@ -316,8 +316,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
             country: null,
             discordTag: null,
             gdUsername: null,
-            classicPp: 0,
-            platformerPp: 0,
+            classicPt: 0,
+            platformerPt: 0,
             creatorPoints: 0,
             records: [],
             createdLevels: [],
@@ -339,11 +339,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         name: r.level.name,
         gdLevelId: r.level.gdLevelId,
         placement: r.level.placement,
-        basePp: r.level.basePp,
+        basePt: r.level.basePt,
         minPercent: r.level.minPercent,
         progress: r.progress,
-        awardedPp: awardedPpForProgress(r.progress, r.level.minPercent, r.level.basePp),
-        qualifiesForPp: isQualifyingClassicRecord(r, r.level),
+        awardedPt: awardedPtForProgress(r.progress, r.level.minPercent, r.level.basePt),
+        qualifiesForPt: isQualifyingClassicRecord(r, r.level),
         recordId: r.id,
         videoUrl: r.videoUrl,
         hz: r.hz,
@@ -351,20 +351,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         submittedAt: r.submittedAt,
       }));
 
-    const classicForPp = classicRecords.filter((r) => r.qualifiesForPp);
-    const classicBreakdown = getWeightedPpBreakdown(classicForPp);
+    const classicForPt = classicRecords.filter((r) => r.qualifiesForPt);
+    const classicBreakdown = getWeightedPtBreakdown(classicForPt);
 
-    const weightedPpByRecordId = new Map<string, number>();
+    const weightedPtByRecordId = new Map<string, number>();
     for (const item of classicBreakdown.items) {
-      if (item.recordId) weightedPpByRecordId.set(item.recordId, item.weightedPp);
+      if (item.recordId) weightedPtByRecordId.set(item.recordId, item.weightedPt);
     }
 
     classicRecords.sort((a, b) => {
-      const wA = weightedPpByRecordId.get(a.recordId) ?? 0;
-      const wB = weightedPpByRecordId.get(b.recordId) ?? 0;
+      const wA = weightedPtByRecordId.get(a.recordId) ?? 0;
+      const wB = weightedPtByRecordId.get(b.recordId) ?? 0;
       if (wB !== wA) return wB - wA;
-      const awA = a.qualifiesForPp ? (a.awardedPp ?? 0) : 0;
-      const awB = b.qualifiesForPp ? (b.awardedPp ?? 0) : 0;
+      const awA = a.qualifiesForPt ? (a.awardedPt ?? 0) : 0;
+      const awB = b.qualifiesForPt ? (b.awardedPt ?? 0) : 0;
       if (awB !== awA) return awB - awA;
       const progA = a.progress ?? 0;
       const progB = b.progress ?? 0;
@@ -380,7 +380,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         name: r.level.name,
         gdLevelId: r.level.gdLevelId,
         placement: r.level.placement,
-        basePp: r.level.basePp,
+        basePt: r.level.basePt,
         timeMs: r.timeMs,
         recordId: r.id,
         videoUrl: r.videoUrl,
@@ -391,13 +391,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       .sort((a, b) => {
         const pa = a.placement ?? Number.POSITIVE_INFINITY;
         const pb = b.placement ?? Number.POSITIVE_INFINITY;
-        return pa - pb || b.basePp - a.basePp;
+        return pa - pb || b.basePt - a.basePt;
       });
 
     let hardestClassic = null;
     let hardestPlatformer = null;
-    if (classicForPp.length > 0) {
-      hardestClassic = [...classicForPp].sort(
+    if (classicForPt.length > 0) {
+      hardestClassic = [...classicForPt].sort(
         (a, b) => (a.placement ?? Number.POSITIVE_INFINITY) - (b.placement ?? Number.POSITIVE_INFINITY)
       )[0];
     }
@@ -436,7 +436,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         name: work.levelName || `ID ${work.gdLevelId}`,
         mode: 'CLASSIC',
         placement: null,
-        basePp: 0,
+        basePt: 0,
         difficulty: 'Demon',
         ratingType: 'NONE',
         youtubeId: null,
@@ -450,12 +450,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' })
     );
 
-    const classicRank = user.classicPp > 0.005 ? (await prisma.user.count({
-      where: { classicPp: { gt: user.classicPp } },
+    const classicRank = user.classicPt > 0.005 ? (await prisma.user.count({
+      where: { classicPt: { gt: user.classicPt } },
     })) + 1 : null;
 
-    const platformerRank = user.platformerPp > 0.005 ? (await prisma.user.count({
-      where: { platformerPp: { gt: user.platformerPp } },
+    const platformerRank = user.platformerPt > 0.005 ? (await prisma.user.count({
+      where: { platformerPt: { gt: user.platformerPt } },
     })) + 1 : null;
 
     const allCreatorRanks = await prisma.user.count({
@@ -519,8 +519,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         gdUsername: user.gdUsername,
         gdVerified: user.gdVerified,
         country: user.country,
-        classicPp: user.classicPp,
-        platformerPp: user.platformerPp,
+        classicPt: user.classicPt,
+        platformerPt: user.platformerPt,
         creatorPoints: user.creatorPoints,
         totpEnabled: user.totpEnabled,
         nameColor: user.nameColor,

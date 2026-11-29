@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { LevelMode, RecordStatus } from '@prisma/client';
-import { awardedPpForProgress, calculatePlayerPp, isRatedLevel, UNRANKED_MIN_PP } from '@/lib/ScoringEngine';
+import { awardedPtForProgress, calculatePlayerPt, isRatedLevel, UNRANKED_MIN_PT } from '@/lib/ScoringEngine';
 
 export const RECORD_SCORING_LEVEL_SELECT = {
   id: true,
@@ -8,7 +8,7 @@ export const RECORD_SCORING_LEVEL_SELECT = {
   name: true,
   mode: true,
   minPercent: true,
-  basePp: true,
+  basePt: true,
   placement: true,
   isChallenge: true,
   ratingType: true,
@@ -33,7 +33,7 @@ type RecordWithLevel = RecordLike & {
   level: {
     mode: LevelMode;
     minPercent: number;
-    basePp: number;
+    basePt: number;
     placement: number | null;
     name: string;
     isChallenge?: boolean;
@@ -49,7 +49,7 @@ export type HardestLevel = {
   gdLevelId: number;
 };
 
-function collectModeAwardedPp(
+function collectModeAwardedPt(
   records: Array<{
     progress: number | null;
     timeMs: number | null;
@@ -58,7 +58,7 @@ function collectModeAwardedPp(
     level: {
       mode: LevelMode;
       minPercent: number;
-      basePp: number;
+      basePt: number;
       isChallenge?: boolean;
       ratingType?: string | null;
       placement?: number | null;
@@ -77,23 +77,23 @@ function collectModeAwardedPp(
     if (!rec.level.isChallenge && !isRatedLevel(rec.level.ratingType)) {
       continue;
     }
-    const pp =
+    const pt =
       rec.level.mode === LevelMode.PLATFORMER
-        ? isQualifyingPlatformerRecord(rec) && Number.isFinite(rec.level.basePp) && rec.level.basePp > 0
-          ? Math.max(UNRANKED_MIN_PP, rec.level.basePp)
+        ? isQualifyingPlatformerRecord(rec) && Number.isFinite(rec.level.basePt) && rec.level.basePt > 0
+          ? Math.max(UNRANKED_MIN_PT, rec.level.basePt)
           : 0
         : isQualifyingClassicRecord(rec, rec.level)
-          ? awardedPpForProgress(rec.progress, rec.level.minPercent, rec.level.basePp)
+          ? awardedPtForProgress(rec.progress, rec.level.minPercent, rec.level.basePt)
           : 0;
-    if (pp <= 0) continue;
-    if (rec.level.placement != null) ranked.push(pp);
-    else unranked.push(pp);
+    if (pt <= 0) continue;
+    if (rec.level.placement != null) ranked.push(pt);
+    else unranked.push(pt);
   }
 
   return { ranked, unranked };
 }
 
-export function calculateModePp(
+export function calculateModePt(
   records: Array<{
     progress: number | null;
     timeMs: number | null;
@@ -102,7 +102,7 @@ export function calculateModePp(
     level: {
       mode: LevelMode;
       minPercent: number;
-      basePp: number;
+      basePt: number;
       isChallenge?: boolean;
       ratingType?: string | null;
       placement?: number | null;
@@ -110,8 +110,8 @@ export function calculateModePp(
   }>,
   mode: LevelMode | 'CHALLENGE'
 ): number {
-  const { ranked, unranked } = collectModeAwardedPp(records, mode);
-  return calculatePlayerPp(ranked, unranked);
+  const { ranked, unranked } = collectModeAwardedPt(records, mode);
+  return calculatePlayerPt(ranked, unranked);
 }
 
 export function pickHardestLevel(
@@ -203,7 +203,7 @@ export function dedupeRecordsByUser<T extends RecordWithLevel>(records: T[]): T[
   return Array.from(byUser.values());
 }
 
-export async function recalculateUserPp(userId: string | null | undefined, tx: any = prisma) {
+export async function recalculateUserPt(userId: string | null | undefined, tx: any = prisma) {
   if (!userId) return;
   const db = tx || prisma;
 
@@ -214,9 +214,9 @@ export async function recalculateUserPp(userId: string | null | undefined, tx: a
 
   const deduped = dedupeRecordsByLevel(userRecords);
 
-  const classic = collectModeAwardedPp(deduped, LevelMode.CLASSIC);
-  const platformer = collectModeAwardedPp(deduped, LevelMode.PLATFORMER);
-  const challenge = collectModeAwardedPp(deduped, 'CHALLENGE');
+  const classic = collectModeAwardedPt(deduped, LevelMode.CLASSIC);
+  const platformer = collectModeAwardedPt(deduped, LevelMode.PLATFORMER);
+  const challenge = collectModeAwardedPt(deduped, 'CHALLENGE');
 
   const classicHardest = pickHardestLevel(deduped.filter((r: any) => r.level.mode === LevelMode.CLASSIC && !r.level.isChallenge));
   const platformerHardest = pickHardestLevel(deduped.filter((r: any) => r.level.mode === LevelMode.PLATFORMER && !r.level.isChallenge));
@@ -226,9 +226,9 @@ export async function recalculateUserPp(userId: string | null | undefined, tx: a
     await db.user.update({
       where: { id: userId },
       data: {
-        classicPp: calculatePlayerPp(classic.ranked, classic.unranked),
-        platformerPp: calculatePlayerPp(platformer.ranked, platformer.unranked),
-        challengePp: calculatePlayerPp(challenge.ranked, challenge.unranked),
+        classicPt: calculatePlayerPt(classic.ranked, classic.unranked),
+        platformerPt: calculatePlayerPt(platformer.ranked, platformer.unranked),
+        challengePt: calculatePlayerPt(challenge.ranked, challenge.unranked),
         hardestClassicLevelId: classicHardest?.id || null,
         hardestPlatformerLevelId: platformerHardest?.id || null,
         hardestChallengeLevelId: challengeHardest?.id || null,
@@ -236,7 +236,7 @@ export async function recalculateUserPp(userId: string | null | undefined, tx: a
     });
   } catch (error: any) {
     if (error?.code === 'P2025') {
-      console.warn(`recalculateUserPp: User ${userId} not found in database.`);
+      console.warn(`recalculateUserPt: User ${userId} not found in database.`);
       return;
     }
     throw error;
@@ -248,14 +248,14 @@ export async function recalculateUserPp(userId: string | null | undefined, tx: a
   } catch {}
 }
 
-export async function recalculateAllUsersPp() {
+export async function recalculateAllUsersPt() {
   const users = await prisma.user.findMany({
     where: { records: { some: { status: RecordStatus.APPROVED } } },
     select: { id: true },
   });
   for (let i = 0; i < users.length; i += 5) {
     const chunk = users.slice(i, i + 5);
-    await Promise.all(chunk.map((user) => recalculateUserPp(user.id)));
+    await Promise.all(chunk.map((user) => recalculateUserPt(user.id)));
   }
   return users.length;
 }
