@@ -126,7 +126,7 @@ export async function GET(req: Request) {
       for (const u of allUsers) {
         const prov = extractProvinceFromLocation(u.country);
         if (prov && provinceMap[prov]) {
-          const displayScore = u.classicPt || u.platformerPt || u.gdStars || 0;
+          const displayScore = u.classicPt || 0;
           const userClan = (u as any).clanMember?.clan || null;
           provinceMap[prov].players.push({
             id: u.id,
@@ -283,7 +283,17 @@ export async function GET(req: Request) {
     // Sắp xếp người chơi trong từng tỉnh theo điểm giảm dần và gán rankInProvince
     let nationalGrandTotal = 0;
     for (const prov of VN_PROVINCES) {
-      provinceMap[prov].players.sort((a, b) => b.score - a.score);
+      if (mode === 'POPULATION') {
+        provinceMap[prov].players.sort(
+          (a, b) =>
+            (b.classicPt || 0) - (a.classicPt || 0) ||
+            (b.platformerPt || 0) - (a.platformerPt || 0) ||
+            (b.gdStars || 0) - (a.gdStars || 0) ||
+            String(a.username || '').localeCompare(String(b.username || ''))
+        );
+      } else {
+        provinceMap[prov].players.sort((a, b) => b.score - a.score);
+      }
       provinceMap[prov].players.forEach((p, idx) => {
         p.rankInProvince = idx + 1;
       });

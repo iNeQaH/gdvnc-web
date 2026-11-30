@@ -10,14 +10,22 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const rawLimit = Number.parseInt(searchParams.get('limit') || '15', 10);
     const rawOffset = Number.parseInt(searchParams.get('offset') || '0', 10);
+    const typeParam = searchParams.get('type');
     const limit = Number.isFinite(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 15;
     const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
 
+    const whereClause: any = {
+      status: RecordStatus.APPROVED,
+      OR: [{ userId: null }, { user: { isBanned: false } }],
+    };
+    if (typeParam === 'challenge') {
+      whereClause.level = { isChallenge: true };
+    } else if (typeParam === 'demon') {
+      whereClause.level = { isChallenge: false };
+    }
+
     const rows = await prisma.record.findMany({
-      where: {
-        status: RecordStatus.APPROVED,
-        OR: [{ userId: null }, { user: { isBanned: false } }],
-      },
+      where: whereClause,
       orderBy: [
         { reviewedAt: { sort: 'desc', nulls: 'last' } },
         { submittedAt: 'desc' },

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { 
   Sparkles, Megaphone, Heart, Crown, History, Plus, 
   ExternalLink, Trophy, ArrowRight, ArrowDownRight,
-  Pin, Trash2, Pencil, CheckCircle2, Play, Film, ChevronDown, ChevronUp
+  Pin, Trash2, Pencil, CheckCircle2, Play, Film, ChevronDown, ChevronUp, Flame
 } from 'lucide-react';
 import { HomeTopStats } from '@/components/home/HomeTopStats';
 import { HomePostModal } from '@/components/home/HomePostModal';
@@ -104,9 +104,12 @@ export default function HomePage() {
   const [recentSupporters, setRecentSupporters] = useState<Supporter[]>([]);
   const [topSupporters, setTopSupporters] = useState<Supporter[]>([]);
   const [changelogs, setChangelogs] = useState<LevelChangeLog[]>([]);
-  const [approvedRecords, setApprovedRecords] = useState<ApprovedRecordLog[]>([]);
-  const [hasMoreRecords, setHasMoreRecords] = useState(true);
-  const [loadingMoreRecords, setLoadingMoreRecords] = useState(false);
+  const [demonRecords, setDemonRecords] = useState<ApprovedRecordLog[]>([]);
+  const [hasMoreDemon, setHasMoreDemon] = useState(true);
+  const [loadingMoreDemon, setLoadingMoreDemon] = useState(false);
+  const [challengeRecords, setChallengeRecords] = useState<ApprovedRecordLog[]>([]);
+  const [hasMoreChallenge, setHasMoreChallenge] = useState(true);
+  const [loadingMoreChallenge, setLoadingMoreChallenge] = useState(false);
   const [highlights, setHighlights] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<HomePost | null>(null);
@@ -134,9 +137,12 @@ export default function HomePage() {
         setRecentSupporters(data.recentSupporters || []);
         setTopSupporters(data.topSupporters || []);
         setChangelogs(data.changelogs || []);
-        const initRecs = data.approvedRecords || [];
-        setApprovedRecords(initRecs);
-        setHasMoreRecords(initRecs.length >= 15);
+        const initDemons = data.approvedDemonRecords || [];
+        const initChallenges = data.approvedChallengeRecords || [];
+        setDemonRecords(initDemons);
+        setHasMoreDemon(initDemons.length >= 15);
+        setChallengeRecords(initChallenges);
+        setHasMoreChallenge(initChallenges.length >= 15);
         setHighlights(data.highlights || null);
       }
     } catch (err) {
@@ -150,34 +156,44 @@ export default function HomePage() {
     fetchHomeData();
   }, []);
 
-  const loadMoreApprovedRecords = async () => {
-    if (loadingMoreRecords || !hasMoreRecords) return;
-    setLoadingMoreRecords(true);
+  const loadMoreApprovedRecords = async (type: 'demon' | 'challenge') => {
+    const isChallenge = type === 'challenge';
+    const isLoading = isChallenge ? loadingMoreChallenge : loadingMoreDemon;
+    const hasMore = isChallenge ? hasMoreChallenge : hasMoreDemon;
+    const currentList = isChallenge ? challengeRecords : demonRecords;
+    if (isLoading || !hasMore) return;
+
+    if (isChallenge) setLoadingMoreChallenge(true);
+    else setLoadingMoreDemon(true);
+
     try {
       const res = await fetch(
-        `/api/home/approved-records?offset=${approvedRecords.length}&limit=15`,
+        `/api/home/approved-records?type=${type}&offset=${currentList.length}&limit=15`,
         { cache: 'no-store' }
       );
       if (res.ok) {
         const data = await res.json();
         const nextRows: ApprovedRecordLog[] = data.records || [];
-        setApprovedRecords((prev) => {
+        const setter = isChallenge ? setChallengeRecords : setDemonRecords;
+        setter((prev) => {
           const seen = new Set(prev.map((r) => r.id));
           return [...prev, ...nextRows.filter((r) => !seen.has(r.id))];
         });
-        setHasMoreRecords(Boolean(data.hasMore));
+        if (isChallenge) setHasMoreChallenge(Boolean(data.hasMore));
+        else setHasMoreDemon(Boolean(data.hasMore));
       }
     } catch {
       /* ignore */
     } finally {
-      setLoadingMoreRecords(false);
+      if (isChallenge) setLoadingMoreChallenge(false);
+      else setLoadingMoreDemon(false);
     }
   };
 
-  const handleRecordsScroll = (e: React.UIEvent<HTMLDivElement>) => {
+  const handleRecordsScroll = (type: 'demon' | 'challenge') => (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
-      loadMoreApprovedRecords();
+      loadMoreApprovedRecords(type);
     }
   };
 
@@ -567,11 +583,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. 2-COLUMN SECTION AT BOTTOM: NHẬT KÝ THAY ĐỔI DANH SÁCH & NHẬT KÝ RECORD ĐÃ DUYỆT */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* NHẬT KÝ THAY ĐỔI DANH SÁCH LEVEL */}
-        <section className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 flex flex-col justify-between space-y-4">
+      {/* 6. NHẬT KÝ THAY ĐỔI DANH SÁCH */}
+      <section className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2">
@@ -663,147 +676,173 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* NHẬT KÝ CÁC RECORD ĐÃ DUYỆT */}
-        <section className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-sky-400" />
-                Nhật Ký Kỷ Lục Đã Duyệt
-              </h3>
-            </div>
+      {/* 7. 2-COLUMN SECTION AT BOTTOM: QUỶ MỚI ĐƯỢC GẶT & CHALLENGE MỚI ĐƯỢC CÔNG NHẬN */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {(
+          [
+            {
+              key: 'demon' as const,
+              title: 'Quỷ mới được gặt',
+              icon: <Flame className="w-5 h-5 text-rose-400" />,
+              records: demonRecords,
+              loadingMore: loadingMoreDemon,
+              hasMore: hasMoreDemon,
+              emptyText: 'Chưa có kỷ lục Quỷ nào được duyệt gần đây.',
+            },
+            {
+              key: 'challenge' as const,
+              title: 'Challenge mới được công nhận',
+              icon: <CheckCircle2 className="w-5 h-5 text-purple-400" />,
+              records: challengeRecords,
+              loadingMore: loadingMoreChallenge,
+              hasMore: hasMoreChallenge,
+              emptyText: 'Chưa có kỷ lục Challenge nào được duyệt gần đây.',
+            },
+          ] as const
+        ).map((panel) => (
+          <section
+            key={panel.key}
+            className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 flex flex-col justify-between space-y-4"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2">
+                  {panel.icon}
+                  {panel.title}
+                </h3>
+              </div>
 
-            <div
-              onScroll={handleRecordsScroll}
-              className="space-y-2 max-h-[430px] overflow-y-auto pr-1 custom-scrollbar"
-            >
-              {approvedRecords.length > 0 ? (
-                <>
-                  {approvedRecords.map((rec) => {
-                    const submitterName =
-                      rec.user?.gdUsername ||
-                      rec.user?.displayName ||
-                      rec.user?.username ||
-                      rec.legacyPlayerName ||
-                      'Unknown';
-                    const topBadge = rec.level.placement
-                      ? `#${rec.level.placement}`
-                      : rec.level.vnPlacement
-                      ? `VN #${rec.level.vnPlacement}`
-                      : null;
-                    const specs = [
-                      rec.hz ? `${rec.hz}Hz` : null,
-                      rec.fps ? `${rec.fps}FPS` : null,
-                      rec.device || null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ');
-                    const approvedDateStr = rec.reviewedAt
-                      ? new Date(rec.reviewedAt).toLocaleDateString('vi-VN')
-                      : new Date(rec.submittedAt).toLocaleDateString('vi-VN');
+              <div
+                onScroll={handleRecordsScroll(panel.key)}
+                className="space-y-2 max-h-[430px] overflow-y-auto pr-1 custom-scrollbar"
+              >
+                {panel.records.length > 0 ? (
+                  <>
+                    {panel.records.map((rec) => {
+                      const submitterName =
+                        rec.user?.gdUsername ||
+                        rec.user?.displayName ||
+                        rec.user?.username ||
+                        rec.legacyPlayerName ||
+                        'Unknown';
+                      const topBadge = rec.level.placement
+                        ? `#${rec.level.placement}`
+                        : rec.level.vnPlacement
+                        ? `VN #${rec.level.vnPlacement}`
+                        : null;
+                      const specs = [
+                        rec.hz ? `${rec.hz}Hz` : null,
+                        rec.fps ? `${rec.fps}FPS` : null,
+                        rec.device || null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      const approvedDateStr = rec.reviewedAt
+                        ? new Date(rec.reviewedAt).toLocaleDateString('vi-VN')
+                        : new Date(rec.submittedAt).toLocaleDateString('vi-VN');
 
-                    return (
-                      <div
-                        key={rec.id}
-                        className="p-2.5 sm:p-3 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex items-center gap-1.5 flex-wrap text-xs sm:text-sm">
-                            {rec.user?.username ? (
+                      return (
+                        <div
+                          key={rec.id}
+                          className="p-2.5 sm:p-3 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap text-xs sm:text-sm">
+                              {rec.user?.username ? (
+                                <Link
+                                  href={`/profile/${encodeURIComponent(rec.user.username)}`}
+                                  className="font-extrabold text-sky-400 hover:underline truncate"
+                                >
+                                  {submitterName}
+                                </Link>
+                              ) : (
+                                <span className="font-extrabold text-foreground truncate">{submitterName}</span>
+                              )}
+                              <span className="text-muted-foreground">·</span>
                               <Link
-                                href={`/profile/${encodeURIComponent(rec.user.username)}`}
-                                className="font-extrabold text-sky-400 hover:underline truncate"
+                                href={`/levels/${rec.level.gdLevelId}`}
+                                className="font-bold text-foreground hover:text-sky-400 transition-colors truncate"
                               >
-                                {submitterName}
+                                {rec.level.name}
                               </Link>
-                            ) : (
-                              <span className="font-extrabold text-foreground truncate">{submitterName}</span>
-                            )}
-                            <span className="text-muted-foreground">·</span>
-                            <Link
-                              href={`/levels/${rec.level.gdLevelId}`}
-                              className="font-bold text-foreground hover:text-sky-400 transition-colors truncate"
-                            >
-                              {rec.level.name}
-                            </Link>
-                            {topBadge && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                {topBadge}
+                              {topBadge && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                  {topBadge}
+                                </span>
+                              )}
+                              {rec.level.isChallenge && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                                  Challenge
+                                </span>
+                              )}
+                              {rec.level.isVN && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                  VN
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+                              {rec.level.creatorName && (
+                                <span className="truncate">by {rec.level.creatorName}</span>
+                              )}
+                              {specs && (
+                                <span className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] font-semibold text-foreground/80">
+                                  {specs}
+                                </span>
+                              )}
+                              <span className="text-[10px] text-muted-foreground/80 whitespace-nowrap">
+                                · Duyệt: {approvedDateStr}
                               </span>
-                            )}
-                            {rec.level.isChallenge && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                                Challenge
-                              </span>
-                            )}
-                            {rec.level.isVN && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                VN
-                              </span>
-                            )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
-                            {rec.level.creatorName && (
-                              <span className="truncate">by {rec.level.creatorName}</span>
-                            )}
-                            {specs && (
-                              <span className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] font-semibold text-foreground/80">
-                                {specs}
-                              </span>
-                            )}
-                            <span className="text-[10px] text-muted-foreground/80 whitespace-nowrap">
-                              · Duyệt: {approvedDateStr}
-                            </span>
-                          </div>
-                        </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <a
-                            href={rec.videoUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-bold transition-colors"
-                            title="Mở video"
-                          >
-                            <Play className="w-3 h-3" />
-                            <span>Video</span>
-                          </a>
-                          {rec.rawProofUrl && (
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <a
-                              href={rec.rawProofUrl}
+                              href={rec.videoUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors"
-                              title="Mở Raw Footage"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-bold transition-colors"
+                              title="Mở video"
                             >
-                              <Film className="w-3 h-3" />
-                              <span>Raw</span>
+                              <Play className="w-3 h-3" />
+                              <span>Video</span>
                             </a>
-                          )}
+                            {rec.rawProofUrl && (
+                              <a
+                                href={rec.rawProofUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors"
+                                title="Mở Raw Footage"
+                              >
+                                <Film className="w-3 h-3" />
+                                <span>Raw</span>
+                              </a>
+                            )}
+                          </div>
                         </div>
+                      );
+                    })}
+                    {panel.loadingMore && (
+                      <div className="py-2 text-center text-[11px] text-muted-foreground">
+                        Đang tải thêm kỷ lục...
                       </div>
-                    );
-                  })}
-                  {loadingMoreRecords && (
-                    <div className="py-2 text-center text-[11px] text-muted-foreground">
-                      Đang tải thêm kỷ lục...
-                    </div>
-                  )}
-                  {!hasMoreRecords && approvedRecords.length > 0 && (
-                    <div className="py-2 text-center text-[10px] text-muted-foreground/70">
-                      Đã hiển thị toàn bộ danh sách.
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-xs text-muted-foreground py-6 text-center">
-                  Chưa có kỷ lục nào được duyệt gần đây.
-                </p>
-              )}
+                    )}
+                    {!panel.hasMore && panel.records.length > 0 && (
+                      <div className="py-2 text-center text-[10px] text-muted-foreground/70">
+                        Đã hiển thị toàn bộ danh sách.
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground py-6 text-center">
+                    {panel.emptyText}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
-
+          </section>
+        ))}
       </div>
 
       {/* POST CREATION / EDIT MODAL */}

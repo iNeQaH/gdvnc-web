@@ -55,6 +55,8 @@ export async function GET(req: Request) {
       and.push({ role: roleParam as Role });
     } else if (roleParam === 'SUPPORTER') {
       and.push({ supporterUntil: { gt: new Date() } });
+    } else if (roleParam === 'BANNED') {
+      and.push({ isBanned: true });
     }
 
     const where: Prisma.UserWhereInput | undefined = and.length ? { AND: and } : undefined;

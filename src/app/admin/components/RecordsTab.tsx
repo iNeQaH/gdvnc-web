@@ -141,7 +141,8 @@ export default function RecordsTab({
   const [recordFilter, setRecordFilter] = useState<QueueStatus>('PENDING');
   const [recordPage, setRecordPage] = useState(1);
   const [recordQuery, setRecordQuery] = useState('');
-  const [recordSort, setRecordSort] = useState<'newest' | 'oldest'>('newest');
+  const [recordSortBy, setRecordSortBy] = useState<'time' | 'placement' | 'pt' | 'progress'>('time');
+  const [recordOrder, setRecordOrder] = useState<'desc' | 'asc'>('desc');
   const [recordRole, setRecordRole] = useState('ALL');
   const [recordSource, setRecordSource] = useState<'ALL' | 'REVIEWED' | 'IMPORTED'>('ALL');
   const [recordTag, setRecordTag] = useState<'ALL' | 'SLOP' | 'LDM' | 'DEMON_LIST' | 'VN' | 'NON_VN' | 'CHALLENGE' | 'CLASSIC' | 'PLATFORMER'>('ALL');
@@ -157,7 +158,7 @@ export default function RecordsTab({
   const fetchPendingRecords = async (status: QueueStatus = recordFilter, page = 1) => {
     setLoadingRecords(true);
     try {
-      const res = await fetch(`/api/admin/records/pending?status=${status}&page=${page}&q=${encodeURIComponent(recordQuery)}&sort=${recordSort}&role=${recordRole}&source=${recordSource}&tag=${recordTag}`);
+      const res = await fetch(`/api/admin/records/pending?status=${status}&page=${page}&q=${encodeURIComponent(recordQuery)}&sortBy=${recordSortBy}&order=${recordOrder}&role=${recordRole}&source=${recordSource}&tag=${recordTag}`);
       const data = await res.json();
       if (data.success) {
         setPendingRecords(data.records || []);
@@ -183,7 +184,7 @@ export default function RecordsTab({
       fetchPendingRecords(recordFilter, 1);
     }, 500);
     return () => clearTimeout(timer);
-  }, [recordQuery, recordSort, recordRole, recordSource, recordTag]);
+  }, [recordQuery, recordSortBy, recordOrder, recordRole, recordSource, recordTag]);
 
   const handleReview = async (recordId: string, action: 'APPROVE' | 'REJECT') => {
     setActionLoading(recordId);
@@ -277,7 +278,7 @@ export default function RecordsTab({
         </div>
         {(() => {
           const activeFilterCount =
-            (recordSort !== 'newest' ? 1 : 0) +
+            (recordSortBy !== 'time' || recordOrder !== 'desc' ? 1 : 0) +
             (recordRole !== 'ALL' ? 1 : 0) +
             (recordSource !== 'ALL' ? 1 : 0) +
             (recordTag !== 'ALL' ? 1 : 0);
@@ -327,19 +328,45 @@ export default function RecordsTab({
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-[11px] font-bold uppercase ui-dim">Sắp xếp</label>
+                <label className="text-[11px] font-bold uppercase ui-dim">Sắp xếp theo</label>
                 <div className="flex flex-wrap gap-2">
                   {[
-                    { id: 'newest', label: 'Mới nhất' },
-                    { id: 'oldest', label: 'Cũ nhất' },
+                    { id: 'time', label: 'Thời gian' },
+                    { id: 'placement', label: 'Top / Hạng' },
+                    { id: 'pt', label: 'Điểm (Pt)' },
+                    { id: 'progress', label: 'Tiến độ (%)' },
                   ].map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setRecordSort(opt.id as 'newest' | 'oldest')}
+                      onClick={() => setRecordSortBy(opt.id as 'time' | 'placement' | 'pt' | 'progress')}
                       className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
                       style={
-                        recordSort === opt.id
+                        recordSortBy === opt.id
+                          ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                          : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
+                      }
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase ui-dim">Thứ tự</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'desc', label: recordSortBy === 'time' ? 'Giảm dần (Mới nhất)' : 'Giảm dần' },
+                    { id: 'asc', label: recordSortBy === 'time' ? 'Tăng dần (Cũ nhất)' : 'Tăng dần' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setRecordOrder(opt.id as 'desc' | 'asc')}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all"
+                      style={
+                        recordOrder === opt.id
                           ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-fg)' }
                           : { backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-body)' }
                       }
@@ -438,7 +465,8 @@ export default function RecordsTab({
               <button
                 type="button"
                 onClick={() => {
-                  setRecordSort('newest');
+                  setRecordSortBy('time');
+                  setRecordOrder('desc');
                   setRecordRole('ALL');
                   setRecordSource('ALL');
                   setRecordTag('ALL');

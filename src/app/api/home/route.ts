@@ -41,7 +41,43 @@ export async function GET() {
   try {
     checkAndTriggerWeeklyReset().catch(() => {});
     const now = new Date();
-    const [cachedData, freshPosts, approvedRecords] = await Promise.all([
+    const approvedRecordSelect = {
+      id: true,
+      videoUrl: true,
+      rawProofUrl: true,
+      hz: true,
+      fps: true,
+      device: true,
+      legacyPlayerName: true,
+      reviewedAt: true,
+      submittedAt: true,
+      user: {
+        select: {
+          username: true,
+          displayName: true,
+          gdUsername: true,
+        },
+      },
+      level: {
+        select: {
+          gdLevelId: true,
+          name: true,
+          creatorName: true,
+          placement: true,
+          vnPlacement: true,
+          isVN: true,
+          isChallenge: true,
+        },
+      },
+    } as const;
+
+    const approvedRecordOrderBy = [
+      { reviewedAt: { sort: 'desc' as const, nulls: 'last' as const } },
+      { submittedAt: 'desc' as const },
+      { id: 'desc' as const },
+    ];
+
+    const [cachedData, freshPosts, approvedDemonRecords, approvedChallengeRecords] = await Promise.all([
       cachedJson(
         async () => {
           const innerNow = new Date();
@@ -418,46 +454,30 @@ export async function GET() {
         where: {
           status: RecordStatus.APPROVED,
           OR: [{ userId: null }, { user: { isBanned: false } }],
+          level: { isChallenge: false },
         },
-        orderBy: [
-          { reviewedAt: { sort: 'desc', nulls: 'last' } },
-          { submittedAt: 'desc' },
-          { id: 'desc' },
-        ],
+        orderBy: approvedRecordOrderBy,
         take: 15,
-        select: {
-          id: true,
-          videoUrl: true,
-          rawProofUrl: true,
-          hz: true,
-          fps: true,
-          device: true,
-          legacyPlayerName: true,
-          reviewedAt: true,
-          submittedAt: true,
-          user: {
-            select: {
-              username: true,
-              displayName: true,
-              gdUsername: true,
-            },
-          },
-          level: {
-            select: {
-              gdLevelId: true,
-              name: true,
-              creatorName: true,
-              placement: true,
-              vnPlacement: true,
-              isVN: true,
-              isChallenge: true,
-            },
-          },
+        select: approvedRecordSelect,
+      }),
+      prisma.record.findMany({
+        where: {
+          status: RecordStatus.APPROVED,
+          OR: [{ userId: null }, { user: { isBanned: false } }],
+          level: { isChallenge: true },
         },
+        orderBy: approvedRecordOrderBy,
+        take: 15,
+        select: approvedRecordSelect,
       }),
     ]);
 
-    return NextResponse.json({ ...cachedData, posts: freshPosts, approvedRecords }, {
+    return NextResponse.json({
+      ...cachedData,
+      posts: freshPosts,
+      approvedDemonRecords,
+      approvedChallengeRecords,
+    }, {
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
       },

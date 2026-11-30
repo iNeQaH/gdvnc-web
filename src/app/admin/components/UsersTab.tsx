@@ -105,7 +105,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
 
   // User management state
   const [userQuery, setUserQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'MODERATOR' | 'SUPPORTER' | 'USER'>('ALL');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'MODERATOR' | 'SUPPORTER' | 'USER' | 'BANNED'>('ALL');
   const [usersList, setUsersList] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [userSortOrder, setUserSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -447,6 +447,9 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
     if (roleFilter === 'SUPPORTER') {
       return u.supporterUntil && new Date(u.supporterUntil) > new Date();
     }
+    if (roleFilter === 'BANNED') {
+      return Boolean(u.isBanned);
+    }
     return u.role === roleFilter;
   });
 
@@ -533,6 +536,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
               { id: 'MODERATOR', label: 'Moderator' },
               { id: 'SUPPORTER', label: 'Supporter' },
               { id: 'USER', label: t('admin.filter_user') },
+              { id: 'BANNED', label: language === 'en' ? 'Suspended' : 'Đã đình chỉ' },
             ].map((rf) => (
               <button
                 key={rf.id}
@@ -699,6 +703,27 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                               className="p-1.5 rounded-lg text-pink-500 hover:bg-pink-500/10 border border-transparent hover:border-pink-500/20 transition-all cursor-pointer inline-flex items-center gap-1"
                             >
                               <Heart className="w-4 h-4" />
+                            </button>
+                          )}
+                          {!isTargetSuper && currentUser?.role === 'ADMIN' && user.id !== currentUser?.id && (
+                            <button
+                              type="button"
+                              title={user.isBanned ? 'Mở khoá tài khoản' : 'Đình chỉ tài khoản'}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setBanTarget(user);
+                                setBanReason('');
+                                setBanDuration('permanent');
+                                setBanCustomDays('14');
+                              }}
+                              className={`p-1.5 rounded-lg border border-transparent transition-all cursor-pointer inline-flex items-center gap-1 ${
+                                user.isBanned
+                                  ? 'text-emerald-500 hover:bg-emerald-500/10 hover:border-emerald-500/20'
+                                  : 'text-orange-500 hover:bg-orange-500/10 hover:border-orange-500/20'
+                              }`}
+                            >
+                              {user.isBanned ? <Unlock className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
                             </button>
                           )}
                           {!isTargetSuper && currentUser?.role === 'ADMIN' && user.id !== currentUser?.id && (

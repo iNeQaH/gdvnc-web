@@ -21,6 +21,8 @@ export async function GET(req: Request) {
     const skip = (page - 1) * ADMIN_LIST_LIMIT;
     const q = searchParams.get('q') || '';
     const sort = searchParams.get('sort') || 'newest';
+    const sortBy = searchParams.get('sortBy') || 'time';
+    const orderParam = searchParams.get('order') === 'asc' ? 'asc' : searchParams.get('order') === 'desc' ? 'desc' : (sort === 'oldest' ? 'asc' : 'desc');
     const role = searchParams.get('role') || 'ALL';
     const source = searchParams.get('source') || 'ALL';
     const tag = searchParams.get('tag') || 'ALL';
@@ -76,6 +78,32 @@ export async function GET(req: Request) {
       whereClause.level = { ...whereClause.level, mode: 'PLATFORMER' };
     }
 
+    let orderByClause: any[];
+    if (sortBy === 'placement') {
+      orderByClause = [
+        { level: { placement: { sort: orderParam, nulls: 'last' } } },
+        { submittedAt: 'desc' },
+      ];
+    } else if (sortBy === 'pt') {
+      orderByClause = [
+        { level: { basePt: orderParam } },
+        { submittedAt: 'desc' },
+      ];
+    } else if (sortBy === 'progress') {
+      orderByClause = [
+        { progress: orderParam },
+        { submittedAt: 'desc' },
+      ];
+    } else {
+      orderByClause = orderParam === 'asc'
+        ? (status === RecordStatus.PENDING
+            ? [{ submittedAt: 'asc' }]
+            : [{ reviewedAt: { sort: 'asc', nulls: 'first' } }, { submittedAt: 'asc' }])
+        : (status === RecordStatus.PENDING
+            ? [{ submittedAt: 'desc' }]
+            : [{ reviewedAt: { sort: 'desc', nulls: 'last' } }, { submittedAt: 'desc' }]);
+    }
+
     const [records, grouped] = await Promise.all([
       prisma.record.findMany({
         where: whereClause,
@@ -84,13 +112,7 @@ export async function GET(req: Request) {
           level: { include: { _count: { select: { records: { where: { status: 'APPROVED' } } } } } },
           reviewer: { select: REVIEWER_SELECT },
         },
-        orderBy: sort === 'oldest'
-          ? (status === RecordStatus.PENDING
-              ? [{ submittedAt: 'asc' }]
-              : [{ reviewedAt: { sort: 'asc', nulls: 'first' } }, { submittedAt: 'asc' }])
-          : (status === RecordStatus.PENDING
-              ? [{ submittedAt: 'desc' }]
-              : [{ reviewedAt: { sort: 'desc', nulls: 'last' } }, { submittedAt: 'desc' }]),
+        orderBy: orderByClause,
         skip,
         take: ADMIN_LIST_LIMIT,
       }),
