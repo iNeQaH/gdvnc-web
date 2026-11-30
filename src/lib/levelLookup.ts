@@ -13,6 +13,7 @@ const publicUserSelect = {
   classicPt: true,
   platformerPt: true,
   gdVerified: true,
+  isBanned: true,
   supporterUntil: true,
   nameColor: true,
   nameGradient: true,
@@ -60,7 +61,10 @@ const levelInclude = {
     },
   },
   records: {
-    where: { status: RecordStatus.APPROVED },
+    where: {
+      status: RecordStatus.APPROVED,
+      OR: [{ userId: null }, { user: { isBanned: false } }],
+    },
     include: {
       user: {
         select: publicUserSelect,
@@ -107,10 +111,11 @@ export async function resolvePublicLevel(id: string) {
     }
     const refreshed = await refreshDifficultyFromGd(level);
 
-    let verifiedCreator = refreshed.creator?.gdVerified ? refreshed.creator : null;
+    let verifiedCreator = refreshed.creator?.gdVerified && !refreshed.creator?.isBanned ? refreshed.creator : null;
     if (!verifiedCreator && refreshed.creatorName && !/^unknown$/i.test(refreshed.creatorName.trim())) {
       verifiedCreator = await prisma.user.findFirst({
         where: {
+          isBanned: false,
           gdVerified: true,
           gdUsername: { equals: refreshed.creatorName.trim(), mode: 'insensitive' },
         },

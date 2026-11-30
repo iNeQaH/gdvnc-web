@@ -2873,7 +2873,7 @@ export default function ProfilePage() {
             </div>
 
             <p className="text-xs ui-dim leading-relaxed">
-              Khi bị đình chỉ, người dùng sẽ bị đăng xuất ngay lập tức, hồ sơ cá nhân sẽ bị ẩn toàn bộ thông tin với người ngoài và bị khóa các tính năng.
+              Khi bị đình chỉ, người dùng sẽ bị đăng xuất ngay lập tức, bị ẩn khỏi hệ thống và mọi bảng xếp hạng/danh sách, ngắt kết nối Boomling, toàn bộ stat Boomling & điểm hoạt động sẽ bị reset về 0.
             </p>
 
             {/* Duration selection */}

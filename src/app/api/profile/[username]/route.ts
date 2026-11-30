@@ -451,15 +451,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
     );
 
     const classicRank = user.classicPt > 0.005 ? (await prisma.user.count({
-      where: { classicPt: { gt: user.classicPt } },
+      where: { isBanned: false, classicPt: { gt: user.classicPt } },
     })) + 1 : null;
 
     const platformerRank = user.platformerPt > 0.005 ? (await prisma.user.count({
-      where: { platformerPt: { gt: user.platformerPt } },
+      where: { isBanned: false, platformerPt: { gt: user.platformerPt } },
     })) + 1 : null;
 
     const allCreatorRanks = await prisma.user.count({
-      where: { creatorPoints: { gt: user.creatorPoints } },
+      where: { isBanned: false, creatorPoints: { gt: user.creatorPoints } },
     });
     const creatorRank = allCreatorRanks + 1;
 

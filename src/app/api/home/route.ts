@@ -245,6 +245,7 @@ export async function GET() {
             where: { isSuspended: false },
             include: {
               members: {
+                where: { user: { isBanned: false } },
                 select: {
                   user: {
                     select: {
@@ -414,7 +415,10 @@ export async function GET() {
         },
       }),
       prisma.record.findMany({
-        where: { status: RecordStatus.APPROVED },
+        where: {
+          status: RecordStatus.APPROVED,
+          OR: [{ userId: null }, { user: { isBanned: false } }],
+        },
         orderBy: [
           { reviewedAt: { sort: 'desc', nulls: 'last' } },
           { submittedAt: 'desc' },

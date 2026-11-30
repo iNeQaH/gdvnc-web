@@ -2,9 +2,11 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { requireFullAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 import { isSuperAdminUser } from '@/lib/roles';
 import { publicApiError } from '@/lib/apiError';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
+import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/requestIp';
 
@@ -72,10 +74,57 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           banReason,
           bannedUntil,
           tokenVersion: { increment: 1 }, // Revoke active sessions immediately
+          // Ngắt kết nối Boomling & reset toàn bộ stat lấy từ Boomling + điểm hoạt động về 0
+          gdVerified: false,
+          gdUsername: null,
+          gdStars: 0,
+          gdMoons: 0,
+          gdDemons: 0,
+          gdHasGlobalRank: false,
+          gdStatsUpdatedAt: null,
+          gdIconSet: Prisma.DbNull,
+          creatorPoints: 0,
+          activityPoints: 0,
+          activityDate: null,
+          activityPrevStars: 0,
+          activityPrevMoons: 0,
+          activityPrevDemons: 0,
         },
       });
 
+      // Gỡ các huy hiệu tự động từ Boomling (Grinder & Creator)
+      try {
+        const autoBadges = await prisma.badge.findMany({
+          where: {
+            systemKey: {
+              in: [
+                'GRINDER_STAR',
+                'GRINDER_MOON',
+                'GRINDER_DEMON',
+                'CREATOR_MYTHIC',
+                'CREATOR_LEGENDARY',
+                'CREATOR_EPIC',
+                'CREATOR_FEATURED',
+                'CREATOR_STAR',
+              ],
+            },
+          },
+          select: { id: true },
+        });
+        if (autoBadges.length > 0) {
+          await prisma.userBadge.deleteMany({
+            where: {
+              userId: target.id,
+              badgeId: { in: autoBadges.map((b) => b.id) },
+            },
+          });
+        }
+      } catch (e) {
+        console.error('cleanup badges on ban error:', e);
+      }
+
       clearLeaderboardCache();
+      bustPublicCache(CACHE_TAGS.home, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);
 
       void logAudit(actor.id, 'BAN_USER', {
         targetId: target.id,
@@ -114,6 +163,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       });
 
       clearLeaderboardCache();
+      bustPublicCache(CACHE_TAGS.home, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);
 
       void logAudit(actor.id, 'UNBAN_USER', {
         targetId: target.id,

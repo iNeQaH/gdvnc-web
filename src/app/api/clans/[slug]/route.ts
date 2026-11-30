@@ -61,6 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           },
         },
         members: {
+          where: { user: { isBanned: false } },
           include: {
             user: {
               select: {
@@ -121,6 +122,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         userId: { in: memberUserIds },
         status: RecordStatus.APPROVED,
         progress: 100,
+        user: { isBanned: false },
       },
       include: {
         level: {
@@ -167,7 +169,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     // 2. Lấy TẤT CẢ các level được tạo và được đánh giá của các thành viên trong Clan
     // Bao gồm cả level từ CreatorWork (đã duyệt trong admin/creator) lẫn Level có sẵn trong hệ thống được tạo bởi thành viên
     const clanMembersList = await prisma.user.findMany({
-      where: { id: { in: memberUserIds } },
+      where: { id: { in: memberUserIds }, isBanned: false },
       select: {
         id: true,
         username: true,
@@ -203,6 +205,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       where: {
         userId: { in: memberUserIds },
         status: RecordStatus.APPROVED,
+        user: { isBanned: false },
       },
       include: {
         user: {

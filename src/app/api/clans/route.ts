@@ -26,6 +26,7 @@ export async function GET(req: Request) {
           select: { id: true, username: true, displayName: true, avatarUrl: true, supporterUntil: true },
         },
         members: {
+          where: { user: { isBanned: false } },
           select: {
             userId: true,
             user: {
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
           },
         },
         contributions: {
+          where: { user: { isBanned: false } },
           include: {
             user: {
               select: {

@@ -47,6 +47,7 @@ export async function checkAndAwardGrinderBadges(
 export async function syncUserGdBrowserStats(
   targetUser: {
     id: string;
+    isBanned?: boolean | null;
     gdUsername?: string | null;
     gdVerified?: boolean | null;
     gdStatsUpdatedAt?: Date | string | null;
@@ -60,6 +61,7 @@ export async function syncUserGdBrowserStats(
   force = false,
   isVerifying = false
 ): Promise<{ stars: number; moons: number; demons: number; cp: number; rank: number; hasGlobalRank: boolean; iconSet?: any } | null> {
+  if (targetUser.isBanned) return null;
   // Chỉ khi tài khoản GD đã được xác minh (gdVerified === true) hoặc đang trong luồng xác minh của Admin (isVerifying === true)
   // thì mới được phép trích xuất stats (stars, moons, demons, cp) và gdIconSet!
   if (!isVerifying && !targetUser.gdVerified) return null;

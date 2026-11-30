@@ -14,7 +14,10 @@ export async function GET(req: Request) {
     const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
 
     const rows = await prisma.record.findMany({
-      where: { status: RecordStatus.APPROVED },
+      where: {
+        status: RecordStatus.APPROVED,
+        OR: [{ userId: null }, { user: { isBanned: false } }],
+      },
       orderBy: [
         { reviewedAt: { sort: 'desc', nulls: 'last' } },
         { submittedAt: 'desc' },

@@ -865,7 +865,7 @@ export async function getActivityLeaderboard(week: string = 'this') {
     const userMap = new Map<string, any>();
     if (userIds.length > 0) {
       const dbUsers = await prisma.user.findMany({
-        where: { id: { in: userIds } },
+        where: { id: { in: userIds }, isBanned: false },
         select: {
           id: true,
           username: true,
@@ -907,11 +907,15 @@ export async function getActivityLeaderboard(week: string = 'this') {
       for (const u of dbUsers) userMap.set(u.id, u);
     }
 
-    return recapPlayers.map((p, idx) => {
-      const u = userMap.get(p.userId);
-      return {
-        id: p.userId || `recap-${idx}`,
-        rank: idx + 1,
+    const activeRecapWeek = recap?.weekString || targetWeek;
+    return recapPlayers
+      .filter((p) => !p.userId || userMap.has(p.userId))
+      .map((p, idx) => {
+        const u = userMap.get(p.userId);
+        return {
+          id: p.userId || `recap-${idx}`,
+          rank: idx + 1,
+          activityWeekString: activeRecapWeek,
         username: p.username || u?.username || '',
         displayName: p.displayName || u?.displayName || p.username || u?.username || '',
         gdUsername: u?.gdUsername || p.username || '',
@@ -1015,6 +1019,7 @@ export async function getActivityLeaderboard(week: string = 'this') {
     return {
       id: p.id,
       rank: idx + 1,
+      activityWeekString: currentWeekVn,
       username: p.username,
       displayName: p.displayName || p.gdUsername || p.username,
       gdUsername: p.gdUsername,

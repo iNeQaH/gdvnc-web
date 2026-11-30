@@ -801,6 +801,39 @@ export default function HomePage({
     });
   };
 
+  const deleteActivityRecord = (player: any) => {
+    const label = player.displayName || player.gdUsername || player.username || 'Người chơi';
+    const weekLabel =
+      activityWeek === 'peak'
+        ? `${isEn ? 'All-Time Peak' : 'Cao nhất lịch sử'} (${player.peakWeek || ''})`
+        : activityWeek === 'prev'
+        ? (isEn ? 'Previous Week' : 'Tuần trước')
+        : (isEn ? 'This Week' : 'Tuần này');
+    const confirmMsg = isEn
+      ? `Delete ${label}'s weekly activity record from ${weekLabel}?`
+      : `Xóa record điểm hoạt động của "${label}" khỏi ${weekLabel}?`;
+
+    showConfirm(confirmMsg, async () => {
+      const res = await fetch('/api/admin/leaderboard/activity', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scope: activityWeek,
+          userId: player.id,
+          username: player.username,
+          weekString: activityWeek === 'peak' ? player.peakWeek : player.activityWeekString,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || t('admin.action_fail'), 'error');
+        return;
+      }
+      showToast(isEn ? 'Weekly record deleted.' : 'Đã xóa record khỏi bảng xếp hạng tuần.', 'success');
+      fetchLeaderboard('ACTIVITY', deviceFilter, activityWeek);
+    });
+  };
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paginatedData = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
@@ -1157,9 +1190,24 @@ export default function HomePage({
                               </div>
                             </td>
                             <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: customRow.hasCustomBg ? '#f59e0b' : '#f59e0b' }}>
-                              <span className="inline-flex items-center gap-1 text-amber-500">
-                                {Number(player.activityPoints ?? 0).toLocaleString()} <Flame className="w-3.5 h-3.5 fill-amber-500" />
-                              </span>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <span className="inline-flex items-center gap-1 text-amber-500">
+                                  {Number(player.activityPoints ?? 0).toLocaleString()} <Flame className="w-3.5 h-3.5 fill-amber-500" />
+                                </span>
+                                {isStaff && (
+                                  <button
+                                    type="button"
+                                    title={isEn ? 'Delete weekly record' : 'Xóa record tuần này'}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      deleteActivityRecord(player);
+                                    }}
+                                    className="p-1 rounded-lg hover:bg-red-500/15 text-red-500 transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </>
                         ) : ['STARS', 'MOONS', 'DEMONS'].includes(mode) ? (

@@ -75,17 +75,17 @@ export async function GET(req: Request) {
             select: highlightSelect,
           }),
           prisma.user.findFirst({
-            where: { classicPt: { gt: 0 } },
+            where: { isBanned: false, classicPt: { gt: 0 } },
             orderBy: { classicPt: 'desc' },
             select: userHighlightSelect,
           }),
           prisma.user.findFirst({
-            where: { platformerPt: { gt: 0 } },
+            where: { isBanned: false, platformerPt: { gt: 0 } },
             orderBy: { platformerPt: 'desc' },
             select: userHighlightSelect,
           }),
           prisma.user.findFirst({
-            where: { creatorPoints: { gt: 0 } },
+            where: { isBanned: false, creatorPoints: { gt: 0 } },
             orderBy: { creatorPoints: 'desc' },
             select: userHighlightSelect,
           }),
@@ -118,6 +118,7 @@ export async function GET(req: Request) {
             where: { isSuspended: false },
             include: {
               members: {
+                where: { user: { isBanned: false } },
                 include: {
                   user: {
                     select: {
