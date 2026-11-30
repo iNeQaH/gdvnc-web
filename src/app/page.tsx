@@ -105,6 +105,8 @@ export default function HomePage() {
   const [topSupporters, setTopSupporters] = useState<Supporter[]>([]);
   const [changelogs, setChangelogs] = useState<LevelChangeLog[]>([]);
   const [approvedRecords, setApprovedRecords] = useState<ApprovedRecordLog[]>([]);
+  const [hasMoreRecords, setHasMoreRecords] = useState(true);
+  const [loadingMoreRecords, setLoadingMoreRecords] = useState(false);
   const [highlights, setHighlights] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<HomePost | null>(null);
@@ -132,7 +134,9 @@ export default function HomePage() {
         setRecentSupporters(data.recentSupporters || []);
         setTopSupporters(data.topSupporters || []);
         setChangelogs(data.changelogs || []);
-        setApprovedRecords(data.approvedRecords || []);
+        const initRecs = data.approvedRecords || [];
+        setApprovedRecords(initRecs);
+        setHasMoreRecords(initRecs.length >= 15);
         setHighlights(data.highlights || null);
       }
     } catch (err) {
@@ -145,6 +149,37 @@ export default function HomePage() {
   useEffect(() => {
     fetchHomeData();
   }, []);
+
+  const loadMoreApprovedRecords = async () => {
+    if (loadingMoreRecords || !hasMoreRecords) return;
+    setLoadingMoreRecords(true);
+    try {
+      const res = await fetch(
+        `/api/home/approved-records?offset=${approvedRecords.length}&limit=15`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const nextRows: ApprovedRecordLog[] = data.records || [];
+        setApprovedRecords((prev) => {
+          const seen = new Set(prev.map((r) => r.id));
+          return [...prev, ...nextRows.filter((r) => !seen.has(r.id))];
+        });
+        setHasMoreRecords(Boolean(data.hasMore));
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setLoadingMoreRecords(false);
+    }
+  };
+
+  const handleRecordsScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
+      loadMoreApprovedRecords();
+    }
+  };
 
   const handleDeletePost = async (id: string) => {
     if (!confirm('Bạn có chắc chắn muốn xóa bài viết này?')) return;
@@ -638,107 +673,128 @@ export default function HomePage() {
               </h3>
             </div>
 
-            <div className="space-y-2">
+            <div
+              onScroll={handleRecordsScroll}
+              className="space-y-2 max-h-[430px] overflow-y-auto pr-1 custom-scrollbar"
+            >
               {approvedRecords.length > 0 ? (
-                approvedRecords.slice(0, 6).map((rec) => {
-                  const submitterName =
-                    rec.user?.gdUsername ||
-                    rec.user?.displayName ||
-                    rec.user?.username ||
-                    rec.legacyPlayerName ||
-                    'Unknown';
-                  const topBadge = rec.level.placement
-                    ? `#${rec.level.placement}`
-                    : rec.level.vnPlacement
-                    ? `VN #${rec.level.vnPlacement}`
-                    : null;
-                  const specs = [
-                    rec.hz ? `${rec.hz}Hz` : null,
-                    rec.fps ? `${rec.fps}FPS` : null,
-                    rec.device || null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
+                <>
+                  {approvedRecords.map((rec) => {
+                    const submitterName =
+                      rec.user?.gdUsername ||
+                      rec.user?.displayName ||
+                      rec.user?.username ||
+                      rec.legacyPlayerName ||
+                      'Unknown';
+                    const topBadge = rec.level.placement
+                      ? `#${rec.level.placement}`
+                      : rec.level.vnPlacement
+                      ? `VN #${rec.level.vnPlacement}`
+                      : null;
+                    const specs = [
+                      rec.hz ? `${rec.hz}Hz` : null,
+                      rec.fps ? `${rec.fps}FPS` : null,
+                      rec.device || null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    const approvedDateStr = rec.reviewedAt
+                      ? new Date(rec.reviewedAt).toLocaleDateString('vi-VN')
+                      : new Date(rec.submittedAt).toLocaleDateString('vi-VN');
 
-                  return (
-                    <div
-                      key={rec.id}
-                      className="p-2.5 sm:p-3 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-1.5 flex-wrap text-xs sm:text-sm">
-                          {rec.user?.username ? (
+                    return (
+                      <div
+                        key={rec.id}
+                        className="p-2.5 sm:p-3 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap text-xs sm:text-sm">
+                            {rec.user?.username ? (
+                              <Link
+                                href={`/profile/${encodeURIComponent(rec.user.username)}`}
+                                className="font-extrabold text-sky-400 hover:underline truncate"
+                              >
+                                {submitterName}
+                              </Link>
+                            ) : (
+                              <span className="font-extrabold text-foreground truncate">{submitterName}</span>
+                            )}
+                            <span className="text-muted-foreground">·</span>
                             <Link
-                              href={`/profile/${encodeURIComponent(rec.user.username)}`}
-                              className="font-extrabold text-sky-400 hover:underline truncate"
+                              href={`/levels/${rec.level.gdLevelId}`}
+                              className="font-bold text-foreground hover:text-sky-400 transition-colors truncate"
                             >
-                              {submitterName}
+                              {rec.level.name}
                             </Link>
-                          ) : (
-                            <span className="font-extrabold text-foreground truncate">{submitterName}</span>
-                          )}
-                          <span className="text-muted-foreground">·</span>
-                          <Link
-                            href={`/levels/${rec.level.gdLevelId}`}
-                            className="font-bold text-foreground hover:text-sky-400 transition-colors truncate"
-                          >
-                            {rec.level.name}
-                          </Link>
-                          {topBadge && (
-                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                              {topBadge}
+                            {topBadge && (
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                {topBadge}
+                              </span>
+                            )}
+                            {rec.level.isChallenge && (
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                                Challenge
+                              </span>
+                            )}
+                            {rec.level.isVN && (
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                VN
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+                            {rec.level.creatorName && (
+                              <span className="truncate">by {rec.level.creatorName}</span>
+                            )}
+                            {specs && (
+                              <span className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] font-semibold text-foreground/80">
+                                {specs}
+                              </span>
+                            )}
+                            <span className="text-[10px] text-muted-foreground/80 whitespace-nowrap">
+                              · Duyệt: {approvedDateStr}
                             </span>
-                          )}
-                          {rec.level.isChallenge && (
-                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                              Challenge
-                            </span>
-                          )}
-                          {rec.level.isVN && (
-                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                              VN
-                            </span>
-                          )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
-                          {rec.level.creatorName && (
-                            <span className="truncate">by {rec.level.creatorName}</span>
-                          )}
-                          {specs && (
-                            <span className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] font-semibold text-foreground/80">
-                              {specs}
-                            </span>
-                          )}
-                        </div>
-                      </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <a
-                          href={rec.videoUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-bold transition-colors"
-                          title="Mở video"
-                        >
-                          <Play className="w-3 h-3" />
-                          <span>Video</span>
-                        </a>
-                        {rec.rawProofUrl && (
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <a
-                            href={rec.rawProofUrl}
+                            href={rec.videoUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors"
-                            title="Mở Raw Footage"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-bold transition-colors"
+                            title="Mở video"
                           >
-                            <Film className="w-3 h-3" />
-                            <span>Raw</span>
+                            <Play className="w-3 h-3" />
+                            <span>Video</span>
                           </a>
-                        )}
+                          {rec.rawProofUrl && (
+                            <a
+                              href={rec.rawProofUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors"
+                              title="Mở Raw Footage"
+                            >
+                              <Film className="w-3 h-3" />
+                              <span>Raw</span>
+                            </a>
+                          )}
+                        </div>
                       </div>
+                    );
+                  })}
+                  {loadingMoreRecords && (
+                    <div className="py-2 text-center text-[11px] text-muted-foreground">
+                      Đang tải thêm kỷ lục...
                     </div>
-                  );
-                })
+                  )}
+                  {!hasMoreRecords && approvedRecords.length > 0 && (
+                    <div className="py-2 text-center text-[10px] text-muted-foreground/70">
+                      Đã hiển thị toàn bộ danh sách.
+                    </div>
+                  )}
+                </>
               ) : (
                 <p className="text-xs text-muted-foreground py-6 text-center">
                   Chưa có kỷ lục nào được duyệt gần đây.

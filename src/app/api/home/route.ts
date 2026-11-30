@@ -415,8 +415,12 @@ export async function GET() {
       }),
       prisma.record.findMany({
         where: { status: RecordStatus.APPROVED },
-        orderBy: [{ reviewedAt: 'desc' }, { submittedAt: 'desc' }],
-        take: 6,
+        orderBy: [
+          { reviewedAt: { sort: 'desc', nulls: 'last' } },
+          { submittedAt: 'desc' },
+          { id: 'desc' },
+        ],
+        take: 15,
         select: {
           id: true,
           videoUrl: true,
