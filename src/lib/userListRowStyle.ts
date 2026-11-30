@@ -32,11 +32,30 @@ export function getUserListRowStyle(user: any, isDark: boolean): {
   hasCustomBg: boolean;
   style?: React.CSSProperties;
   color?: string;
+  rowClassName?: string;
 } {
-  const col = extractUserThemeColor(user);
-  if (!col) return { hasCustomBg: false };
+  const col = extractUserThemeColor(user) || (user?.profileConfig?.accentColor && typeof user.profileConfig.accentColor === 'string' ? user.profileConfig.accentColor.trim() : null);
+  const pTheme = typeof user?.profileTheme === 'string' ? user.profileTheme.trim().toLowerCase() : '';
+  const themeClassMap: Record<string, string> = {
+    lavender: 'gdvn-lb-theme-lavender',
+    sky: 'gdvn-lb-theme-sky',
+    sakura: 'gdvn-lb-theme-sakura',
+    mint: 'gdvn-lb-theme-mint',
+    peach: 'gdvn-lb-theme-peach',
+    mono: 'gdvn-lb-theme-mono',
+    glitch: 'gdvn-lb-theme-glitch',
+  };
+  const rowClassName = themeClassMap[pTheme] || '';
 
-  // "để luôn background của item list của họ theo màu của tên họ nhưng tối hơn mà phù hợp cả sáng tối"
+  if (!col && !rowClassName) return { hasCustomBg: false };
+
+  if (!col) {
+    return {
+      hasCustomBg: false,
+      rowClassName,
+    };
+  }
+
   // Deep tinted dark background for maximum readability of bright names in all themes:
   const bg = isDark
     ? `color-mix(in srgb, ${col} 15%, #0b0f19)`
@@ -49,6 +68,7 @@ export function getUserListRowStyle(user: any, isDark: boolean): {
   return {
     hasCustomBg: true,
     color: col,
+    rowClassName,
     style: {
       backgroundColor: bg,
       borderColor: border,

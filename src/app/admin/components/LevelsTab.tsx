@@ -971,21 +971,10 @@ export default function LevelsTab({
                       <BadgeIcon
                         icon={badgeForm.imageUrl || 'Star'}
                         color={badgeForm.color}
-                        glow={badgeForm.glow}
                         className="w-8 h-8"
                       />
                     </div>
                   </div>
-
-                  <label className="flex items-center gap-2 cursor-pointer mt-4">
-                    <input
-                      type="checkbox"
-                      checked={badgeForm.glow}
-                      onChange={(e) => setBadgeForm({ ...badgeForm, glow: e.target.checked })}
-                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="font-bold text-sm">Glow Effect (Phát sáng)</span>
-                  </label>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -1816,20 +1805,19 @@ export default function LevelsTab({
                 <div>
                   <label className="block text-[11px] font-bold ui-dim mb-1">Hiệu ứng hiển thị (Effect)</label>
                   <select
-                    value={badgeForm.effect || 'none'}
+                    value={badgeForm.effect === 'glow' ? 'none' : (badgeForm.effect || 'none')}
                     onChange={(e) => {
                       const val = e.target.value;
                       setBadgeForm({
                         ...badgeForm,
                         effect: val,
-                        glow: val === 'glow',
+                        glow: false,
                       });
                     }}
                     className="w-full px-3 py-2 rounded-xl border font-bold cursor-pointer"
                     style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
                   >
                     <option value="none">Mặc định (Không hiệu ứng)</option>
-                    <option value="glow">Phát sáng (Glow)</option>
                     <option value="gradient">Gradient 2 màu</option>
                     <option value="shimmer">Lấp lánh (Shimmer)</option>
                     <option value="pulse">Nhịp đập (Pulse)</option>
@@ -1865,7 +1853,7 @@ export default function LevelsTab({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold ui-dim mb-1">Màu phụ (Gradient/Glow)</label>
+                    <label className="block text-[10px] font-bold ui-dim mb-1">Màu phụ (Gradient)</label>
                     <ColorPicker
                       value={badgeForm.color2 || '#8b5cf6'}
                       onChange={(color2) => setBadgeForm({ ...badgeForm, color2 })}

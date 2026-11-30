@@ -210,25 +210,12 @@ export default function BadgeIcon({
     return s === '#000' || s === '#000000' || s === 'black' || s === 'rgb(0,0,0)' || s === 'rgb(0, 0, 0)' || s === 'rgba(0,0,0,1)' || s === 'rgba(0, 0, 0, 1)';
   };
 
-  const isNoneEffect = !effect || effect === 'none' || effect === '';
-  const effectHasGlow = effect === 'glow' || effect === 'pulse' || effect === 'shimmer';
-  const glowPropActive = Boolean(glow) && glow !== 'false' && glow !== 'none';
-
-  // Khi "Không hiệu ứng" (effect === 'none'): BẮT BUỘC TẮT GLOW (không phát sáng)
-  const glowing = !isNoneEffect && (effectHasGlow || glowPropActive);
-
-  // Nếu màu phụ là đen hoặc trùng màu tối, không dùng đen làm vệt glow thứ 2
-  const secondGlow = isBlack(fill2) ? fill : fill2;
-
   return (
     <span
       title={title}
       className={`gdvn-badge-icon inline-flex items-center justify-center ${effect === 'pulse' ? 'animate-pulse' : ''}`}
       style={{
         color: fill,
-        filter: glowing
-          ? `drop-shadow(0 0 1.5px ${fill}) drop-shadow(0 0 4px ${secondGlow})`
-          : undefined,
       }}
     >
       <IconGlyph icon={icon} className={className} />

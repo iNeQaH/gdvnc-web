@@ -5,13 +5,9 @@
  * national / unranked clears cannot overtake players with hard list levels.
  */
 
-export const MAX_PT = 400;
-export const MIN_PT = 1;
+export const MAX_PT = 5000;
+export const MIN_PT = 0;
 export const LIST_SIZE = 1000;
-export const MAIN_LIST_END = 75;
-export const EXTENDED_LIST_END = 150;
-export const MAIN_LIST_END_PT = 180;
-export const EXTENDED_LIST_END_PT = 115;
 
 const RATED_TYPES = new Set([
   'RATE',
@@ -28,16 +24,16 @@ export function isRatedLevel(ratingType?: string | null): boolean {
   return RATED_TYPES.has(String(ratingType).trim().toUpperCase());
 }
 
-export const RANKED_DECAY = 0.95;
-export const UNRANKED_DECAY = 0.7;
-export const UNRANKED_MAX_COUNT = 15;
+export const RANKED_DECAY = 1;
+export const UNRANKED_DECAY = 1;
+export const UNRANKED_MAX_COUNT = 10000;
 export const MIN_SCORING_DIFFICULTY_FACE = 14;
 export const UNRANKED_MIN_PT = 0;
 export const UNRANKED_EASY_DEMON_PT = 0;
 export const UNRANKED_MEDIUM_DEMON_PT = 0;
 export const UNRANKED_HARD_DEMON_PT = 0;
 export const UNRANKED_INSANE_PT = 0;
-export const UNRANKED_EXTREME_PT = 1;
+export const UNRANKED_EXTREME_PT = 0;
 
 /** Pointercrate: reaching the requirement awards 10% of the level's points. */
 export const MIN_PROGRESS_SCORE_RATIO = 0.1;
@@ -99,10 +95,10 @@ export function awardedPtForProgress(
 }
 
 /**
- * Base Pt for a ranked list level (Mẫu B):
- * - Top 1..75: concave quadratic from 400 down to 180 Pt
- * - Top 75..150: linear bridge from 180 down to 115 Pt
- * - Top 151..effectiveSize: steep concave decay (p=8) from 115 down to 1 Pt
+ * Base Pt for a ranked list level using the official AREDL formula:
+ * b = (effectiveSize - 1) * 0.0005832492374192
+ * a = 6000 * sqrt(b)
+ * Pt(x) = max(0, round(a / sqrt((x - 1) / 50 + b) - 1000))
  */
 export function calculateBasePt(
   placement: number | null | undefined,
@@ -110,39 +106,26 @@ export function calculateBasePt(
 ): number {
   if (placement == null || placement < 1) return 0;
   const effectiveSize = Math.max(LIST_SIZE, Math.round(listSize));
-  if (placement >= effectiveSize) return MIN_PT;
+  if (placement > effectiveSize) return 0;
+  if (effectiveSize <= 1) return 500;
 
-  if (placement <= MAIN_LIST_END) {
-    const s = (placement - 1) / (MAIN_LIST_END - 1);
-    const pt = MAIN_LIST_END_PT + (MAX_PT - MAIN_LIST_END_PT) * Math.pow(1 - s, 2);
-    return Number(pt.toFixed(2));
-  }
-
-  if (placement <= EXTENDED_LIST_END) {
-    const s = (placement - MAIN_LIST_END) / (EXTENDED_LIST_END - MAIN_LIST_END);
-    const pt = MAIN_LIST_END_PT + (EXTENDED_LIST_END_PT - MAIN_LIST_END_PT) * s;
-    return Number(pt.toFixed(2));
-  }
-
-  const s = (placement - EXTENDED_LIST_END) / (effectiveSize - EXTENDED_LIST_END);
-  const pt = MIN_PT + (EXTENDED_LIST_END_PT - MIN_PT) * Math.pow(1 - s, 8);
-  return Number(pt.toFixed(2));
+  const b = (effectiveSize - 1) * 0.0005832492374192;
+  const a = 6000 * Math.sqrt(b);
+  return Math.max(0, Math.round(a / Math.sqrt((placement - 1) / 50 + b) - 1000));
 }
 
-export function calculateTotalPt(basePts: number[], decay = RANKED_DECAY): number {
+export function calculateTotalPt(basePts: number[], _decay = RANKED_DECAY): number {
   if (!basePts || basePts.length === 0) return 0;
-
-  const sorted = [...basePts].sort((a, b) => b - a);
   let total = 0;
-  for (let i = 0; i < sorted.length; i++) {
-    total += sorted[i] * Math.pow(decay, i);
+  for (let i = 0; i < basePts.length; i++) {
+    total += basePts[i];
   }
   return Number(total.toFixed(2));
 }
 
 export function calculatePlayerPt(rankedPts: number[], unrankedPts: number[] = []): number {
-  const ranked = calculateTotalPt(rankedPts, RANKED_DECAY);
-  const unranked = calculateTotalPt(unrankedPts.slice(0, UNRANKED_MAX_COUNT), UNRANKED_DECAY);
+  const ranked = calculateTotalPt(rankedPts, 1);
+  const unranked = calculateTotalPt(unrankedPts, 1);
   return Number((ranked + unranked).toFixed(2));
 }
 

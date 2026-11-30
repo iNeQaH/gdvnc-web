@@ -23,7 +23,8 @@ export async function GET(req: Request) {
     const mode = (searchParams.get('mode') || 'CLASSIC').toUpperCase();
     const deviceParam = searchParams.get('device');
     const device = deviceParam === 'PC' || deviceParam === 'MOBILE' ? deviceParam : 'ALL';
-    const week = searchParams.get('week') === 'prev' ? 'prev' : 'this';
+    const weekParam = searchParams.get('week');
+    const week = weekParam === 'prev' ? 'prev' : weekParam === 'peak' ? 'peak' : 'this';
 
     const cacheKey = `lb:${mode}:${device}:${week}`;
     const version = getLeaderboardVersion();

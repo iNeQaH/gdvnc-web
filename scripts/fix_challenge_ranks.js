@@ -3,26 +3,13 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const LIST_SIZE = 1000;
-const MAX_PT = 400;
-const MIN_PT = 1;
-const MAIN_LIST_END = 75;
-const EXTENDED_LIST_END = 150;
-const MAIN_LIST_END_PT = 180;
-const EXTENDED_LIST_END_PT = 115;
 
 function calculateBasePt(placement) {
   if (placement == null || placement < 1) return 0;
-  if (placement >= LIST_SIZE) return MIN_PT;
-  if (placement <= MAIN_LIST_END) {
-    const s = (placement - 1) / (MAIN_LIST_END - 1);
-    return Number((MAIN_LIST_END_PT + (MAX_PT - MAIN_LIST_END_PT) * Math.pow(1 - s, 2)).toFixed(2));
-  }
-  if (placement <= EXTENDED_LIST_END) {
-    const s = (placement - MAIN_LIST_END) / (EXTENDED_LIST_END - MAIN_LIST_END);
-    return Number((MAIN_LIST_END_PT + (EXTENDED_LIST_END_PT - MAIN_LIST_END_PT) * s).toFixed(2));
-  }
-  const s = (placement - EXTENDED_LIST_END) / (LIST_SIZE - EXTENDED_LIST_END);
-  return Number((MIN_PT + (EXTENDED_LIST_END_PT - MIN_PT) * Math.pow(1 - s, 8)).toFixed(2));
+  if (placement > LIST_SIZE) return 0;
+  const b = (LIST_SIZE - 1) * 0.0005832492374192;
+  const a = 6000 * Math.sqrt(b);
+  return Math.max(0, Math.round(a / Math.sqrt((placement - 1) / 50 + b) - 1000));
 }
 
 const DESIRED_ORDER = [

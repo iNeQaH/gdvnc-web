@@ -1388,28 +1388,17 @@ export default function ProfilePage() {
 
                   {/* Header Badges */}
                   {headerBadges.length > 0 && (
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {headerBadges.map((b: any) => (
-                        <div
+                        <BadgeIcon
                           key={b.id}
-                          className={
-                            isLavender
-                              ? "inline-flex items-center justify-center p-1.5 rounded-xl tsumiki-btn tsumiki-badge-btn !m-0 !mb-0 shadow-sm cursor-default"
-                              : isProfileSeasonal
-                              ? "inline-flex items-center justify-center p-1.5 rounded-xl tsumiki-btn gdvn-glass-mini !m-0 !mb-0 !min-h-0 shadow-sm cursor-default"
-                              : "inline-flex items-center justify-center p-1.5 rounded-lg bg-black text-white border border-zinc-800/80 shadow-xs cursor-default"
-                          }
+                          icon={b.icon || 'Star'}
+                          color={b.color}
+                          color2={b.color2}
+                          effect={b.effect}
+                          className="w-6 h-6"
                           title={b.name + (b.description ? `: ${b.description}` : '')}
-                        >
-                          <BadgeIcon
-                            icon={b.icon || 'Star'}
-                            color={b.color}
-                            color2={b.color2}
-                            effect={b.effect}
-                            glow={b.glowColor}
-                            className={isLavender ? "w-4 h-4" : "w-3.5 h-3.5"}
-                          />
-                        </div>
+                        />
                       ))}
                     </div>
                   )}
@@ -1448,15 +1437,19 @@ export default function ProfilePage() {
                   onClick={handleToggleLike}
                   disabled={likeLoading}
                   className={`ml-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer ${['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
-                  style={{
-                    backgroundColor: hasLiked
-                      ? 'color-mix(in srgb, #ec4899 18%, var(--bg-card))'
-                      : 'var(--bg-subtle)',
-                    borderColor: hasLiked
-                      ? 'color-mix(in srgb, #ec4899 45%, var(--border-ui))'
-                      : 'var(--border-ui)',
-                    color: hasLiked ? '#ec4899' : 'var(--text-title)',
-                  }}
+                  style={
+                    ['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) && !hasLiked
+                      ? undefined
+                      : {
+                          backgroundColor: hasLiked
+                            ? 'color-mix(in srgb, #ec4899 18%, var(--bg-card))'
+                            : 'var(--bg-subtle)',
+                          borderColor: hasLiked
+                            ? 'color-mix(in srgb, #ec4899 45%, var(--border-ui))'
+                            : 'var(--border-ui)',
+                          color: hasLiked ? '#ec4899' : 'var(--text-title)',
+                        }
+                  }
                   title={hasLiked ? (isEn ? 'Unlike' : 'Bỏ tim') : (isEn ? 'Like profile' : 'Thả tim')}
                 >
                   <Heart
@@ -1697,10 +1690,12 @@ export default function ProfilePage() {
               className={
                 isLavender
                   ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn-yellow text-white'
+                  : isProfileSeasonal
+                  ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn !m-0 !mb-0 group'
                   : 'p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md relative transition-all cursor-pointer active:scale-95 border group'
               }
               style={
-                !isLavender
+                !isLavender && !isProfileSeasonal
                   ? {
                       backgroundColor: isDark
                         ? 'var(--bg-card)'
@@ -1727,10 +1722,12 @@ export default function ProfilePage() {
               className={
                 isLavender
                   ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn-blue text-white'
+                  : isProfileSeasonal
+                  ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn !m-0 !mb-0 group'
                   : 'p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md relative transition-all cursor-pointer active:scale-95 border group'
               }
               style={
-                !isLavender
+                !isLavender && !isProfileSeasonal
                   ? {
                       backgroundColor: isDark
                         ? 'var(--bg-card)'
@@ -1757,10 +1754,12 @@ export default function ProfilePage() {
               className={
                 isLavender
                   ? 'col-span-2 sm:col-span-1 p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn-pink-cyan text-white'
+                  : isProfileSeasonal
+                  ? 'col-span-2 sm:col-span-1 p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn !m-0 !mb-0 group'
                   : 'col-span-2 sm:col-span-1 p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md relative transition-all cursor-pointer active:scale-95 border group'
               }
               style={
-                !isLavender
+                !isLavender && !isProfileSeasonal
                   ? {
                       backgroundColor: isDark
                         ? 'var(--bg-card)'
@@ -1799,7 +1798,11 @@ export default function ProfilePage() {
                     setBioInput(data.bio || '');
                     setIsEditingBio(true);
                   }}
-                  className="p-1 rounded-lg text-sky-500 hover:bg-sky-500/10 transition-colors cursor-pointer"
+                  className={
+                    isLavender || isProfileSeasonal
+                      ? 'px-2.5 py-1 rounded-xl tsumiki-btn !m-0 !mb-0 !min-h-0 text-xs font-bold cursor-pointer'
+                      : 'p-1 rounded-lg text-sky-500 hover:bg-sky-500/10 transition-colors cursor-pointer'
+                  }
                   title="Chỉnh sửa tiểu sử"
                 >
                   <Edit className="w-3.5 h-3.5" />
@@ -1901,7 +1904,6 @@ export default function ProfilePage() {
                   <th className="px-3 py-2.5 text-center w-24">{t("profile.col_device") || 'Thiết bị'}</th>
                   <th className="px-4 py-2.5 text-center">{t("profile.col_progress")}</th>
                   <th className="px-4 py-2.5 text-right">Base Pt</th>
-                  <th className="px-4 py-2.5 text-center">{t("profile.col_weight")}</th>
                   <th className="px-4 py-2.5 text-right">{t("profile.col_pt")}</th>
                   <th className="px-4 py-2.5 text-center w-24">Video</th>
                 </tr>
@@ -1909,7 +1911,7 @@ export default function ProfilePage() {
               <tbody className="ui-zebra">
                 {classicRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-5 py-8 text-center ui-dim italic">
+                    <td colSpan={7} className="px-5 py-8 text-center ui-dim italic">
                       {t('profile.no_records')}
                     </td>
                   </tr>
@@ -1945,15 +1947,6 @@ export default function ProfilePage() {
                       {item.awardedPt != null && item.progress != null && item.progress < 100
                         ? `${Number(item.awardedPt).toFixed(2)} / ${item.basePt.toFixed(2)}`
                         : item.basePt.toFixed(2)}
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      {pt ? (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold" style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}>
-                          {pt.weightPercent}%
-                        </span>
-                      ) : (
-                        <span className="text-[10px] ui-dim">—</span>
-                      )}
                     </td>
                     <td className="px-4 py-2.5 text-right font-black" style={{ color: pt && pt.weightedPt > 0 ? 'var(--accent)' : 'var(--text-dim)' }}>
                       {pt ? pt.weightedPt.toFixed(2) : '—'}

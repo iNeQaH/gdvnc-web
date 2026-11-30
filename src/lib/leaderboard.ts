@@ -22,6 +22,8 @@ export const publicUser = {
   nameGradient: true,
   nameGlow: true,
   nameFont: true,
+  profileTheme: true,
+  profileConfig: true,
   clanMember: {
     include: {
       clan: {
@@ -372,6 +374,8 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
         nameGradient: player.nameGradient,
         nameGlow: player.nameGlow,
         nameFont: player.nameFont,
+        profileTheme: player.profileTheme,
+        profileConfig: player.profileConfig,
         clan: sanitizeUserClan(player.clanMember?.clan),
         clanRole: player.clanMember?.role,
         classicPt: mode === 'CLASSIC' ? calculatedPt : player.classicPt,
@@ -458,6 +462,8 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       nameGradient: player.nameGradient,
       nameGlow: player.nameGlow,
       nameFont: player.nameFont,
+      profileTheme: player.profileTheme,
+      profileConfig: player.profileConfig,
       clan: sanitizeUserClan(player.clanMember?.clan),
       clanRole: player.clanMember?.role,
       classicPt: player.classicPt,
@@ -647,6 +653,8 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
       nameGradient: p.nameGradient,
       nameGlow: p.nameGlow,
       nameFont: p.nameFont,
+      profileTheme: p.profileTheme,
+      profileConfig: p.profileConfig,
       clan: sanitizeUserClan(p.clanMember?.clan),
       clanRole: p.clanMember?.role,
       statValue: statVal,
@@ -665,6 +673,172 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
 
 
 export async function getActivityLeaderboard(week: string = 'this') {
+  if (week === 'peak') {
+    const currentWeekVn = getVnWeekString();
+    const [recaps, currentUsers] = await Promise.all([
+      prisma.weeklyActivityRecap.findMany({
+        select: {
+          weekString: true,
+          allPlayers: true,
+          topPlayers: true,
+        },
+        orderBy: { weekString: 'asc' },
+      }),
+      prisma.user.findMany({
+        where: {
+          activityDate: currentWeekVn,
+          activityPoints: { gt: 0 },
+          isBanned: false,
+        },
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          activityPoints: true,
+          gdStars: true,
+          gdMoons: true,
+          gdDemons: true,
+          activityPrevStars: true,
+          activityPrevMoons: true,
+          activityPrevDemons: true,
+        },
+      }),
+    ]);
+
+    type PeakEntry = {
+      key: string;
+      userId?: string;
+      username?: string;
+      displayName?: string;
+      points: number;
+      peakWeek: string;
+      starsGained: number;
+      moonsGained: number;
+      demonsGained: number;
+      clanTag?: string | null;
+      clanName?: string | null;
+      clanSlug?: string | null;
+    };
+
+    const bestByUser = new Map<string, PeakEntry>();
+
+    const consider = (entry: PeakEntry) => {
+      if (!entry.key || entry.points <= 0) return;
+      const existing = bestByUser.get(entry.key);
+      if (!existing || entry.points > existing.points) {
+        bestByUser.set(entry.key, entry);
+      }
+    };
+
+    for (const recap of recaps) {
+      const list: any[] =
+        Array.isArray(recap.allPlayers) && (recap.allPlayers as any[]).length > 0
+          ? (recap.allPlayers as any[])
+          : Array.isArray(recap.topPlayers)
+            ? (recap.topPlayers as any[])
+            : [];
+      for (const p of list) {
+        const pts = Number(p?.points || 0);
+        if (pts <= 0) continue;
+        const key = p.userId || (p.username ? `name:${String(p.username).toLowerCase()}` : '');
+        consider({
+          key,
+          userId: p.userId || undefined,
+          username: p.username || undefined,
+          displayName: p.displayName || undefined,
+          points: pts,
+          peakWeek: recap.weekString,
+          starsGained: Number(p.starsGained || 0),
+          moonsGained: Number(p.moonsGained || 0),
+          demonsGained: Number(p.demonsGained || 0),
+          clanTag: p.clanTag || null,
+          clanName: p.clanName || null,
+          clanSlug: p.clanSlug || null,
+        });
+      }
+    }
+
+    for (const u of currentUsers) {
+      const pts = Number(u.activityPoints || 0);
+      if (pts <= 0) continue;
+      consider({
+        key: u.id,
+        userId: u.id,
+        username: u.username,
+        displayName: u.displayName || undefined,
+        points: pts,
+        peakWeek: currentWeekVn,
+        starsGained: Math.max(0, (u.gdStars || 0) - (u.activityPrevStars || 0)),
+        moonsGained: Math.max(0, (u.gdMoons || 0) - (u.activityPrevMoons || 0)),
+        demonsGained: Math.max(0, (u.gdDemons || 0) - (u.activityPrevDemons || 0)),
+      });
+    }
+
+    const sortedPeaks = Array.from(bestByUser.values()).sort((a, b) => b.points - a.points);
+    if (sortedPeaks.length === 0) return [];
+
+    const userIds = sortedPeaks.map((e) => e.userId).filter((id): id is string => Boolean(id));
+    const userMap = new Map<string, any>();
+    if (userIds.length > 0) {
+      const dbUsers = await prisma.user.findMany({
+        where: { id: { in: userIds }, isBanned: false },
+        select: {
+          ...publicUser,
+          displayedBadgeIds: true,
+          hideAllBadges: true,
+          userBadges: { include: { badge: true } },
+        },
+      });
+      for (const u of dbUsers) userMap.set(u.id, u);
+    }
+
+    return sortedPeaks
+      .filter((entry) => !entry.userId || userMap.has(entry.userId))
+      .map((entry, idx) => {
+        const u = entry.userId ? userMap.get(entry.userId) : null;
+        return {
+          id: entry.userId || `peak-${idx}`,
+          rank: idx + 1,
+          username: u?.username || entry.username || '',
+          displayName: u?.displayName || entry.displayName || u?.gdUsername || entry.username || '',
+          gdUsername: u?.gdUsername || entry.username || '',
+          avatarUrl: u?.avatarUrl || null,
+          role: u?.role || 'USER',
+          country: u?.country || 'VN',
+          supporterUntil: u?.supporterUntil || null,
+          isSuperAdmin: u ? isSuperAdminUser(u) : false,
+          gdVerified: u?.gdVerified ?? true,
+          nameColor: u?.nameColor || null,
+          nameGradient: u?.nameGradient || null,
+          nameGlow: u?.nameGlow || null,
+          nameFont: u?.nameFont || null,
+          profileTheme: u?.profileTheme || null,
+          profileConfig: u?.profileConfig || null,
+          clan:
+            sanitizeUserClan(u?.clanMember?.clan) ||
+            (entry.clanTag ? { name: entry.clanName || entry.clanTag, tag: entry.clanTag, slug: entry.clanSlug || '' } : null),
+          clanRole: u?.clanMember?.role,
+          activityPoints: entry.points,
+          peakWeek: entry.peakWeek,
+          starsGained: entry.starsGained,
+          moonsGained: entry.moonsGained,
+          demonsGained: entry.demonsGained,
+          statValue: entry.points,
+          classicPt: entry.points,
+          platformerPt: 0,
+          gdStars: 0,
+          gdMoons: 0,
+          gdDemons: 0,
+          isLegacy: false as const,
+          topBadges: u
+            ? [...(u.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(u)]
+                .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
+                .slice(0, 3)
+            : [],
+        };
+      });
+  }
+
   if (week === 'prev') {
     const targetWeek = getVnPreviousWeekString();
     let recap = await prisma.weeklyActivityRecap.findUnique({
@@ -706,6 +880,8 @@ export async function getActivityLeaderboard(week: string = 'this') {
           nameGradient: true,
           nameGlow: true,
           nameFont: true,
+          profileTheme: true,
+          profileConfig: true,
           displayedBadgeIds: true,
           hideAllBadges: true,
           userBadges: {
@@ -749,6 +925,8 @@ export async function getActivityLeaderboard(week: string = 'this') {
         nameGradient: u?.nameGradient || null,
         nameGlow: u?.nameGlow || null,
         nameFont: u?.nameFont || null,
+        profileTheme: u?.profileTheme || null,
+        profileConfig: u?.profileConfig || null,
         clan: sanitizeUserClan(u?.clanMember?.clan) || (p.clanTag ? { name: p.clanName || p.clanTag, tag: p.clanTag, slug: p.clanSlug || '' } : null),
         clanRole: u?.clanMember?.role,
         activityPoints: p.points || 0,
@@ -790,6 +968,8 @@ export async function getActivityLeaderboard(week: string = 'this') {
       nameGradient: true,
       nameGlow: true,
       nameFont: true,
+      profileTheme: true,
+      profileConfig: true,
       activityPoints: true,
       activityDate: true,
       gdStars: true,
@@ -848,6 +1028,8 @@ export async function getActivityLeaderboard(week: string = 'this') {
       nameGradient: p.nameGradient,
       nameGlow: p.nameGlow,
       nameFont: p.nameFont,
+      profileTheme: p.profileTheme,
+      profileConfig: p.profileConfig,
       clan: sanitizeUserClan(p.clanMember?.clan),
       clanRole: p.clanMember?.role,
       activityPoints: p.activityPoints,

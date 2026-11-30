@@ -624,7 +624,7 @@ export default function HomePage({
   const pageSize = 10;
 
   const [deviceFilter, setDeviceFilter] = useState<'ALL' | 'PC' | 'MOBILE'>('ALL');
-  const [activityWeek, setActivityWeek] = useState<'this' | 'prev'>('this');
+  const [activityWeek, setActivityWeek] = useState<'this' | 'prev' | 'peak'>('this');
   const [isTransitioningToMap, setIsTransitioningToMap] = useState(false);
 
   useEffect(() => {
@@ -866,14 +866,15 @@ export default function HomePage({
             />
           )}
 
-          {/* Activity Week Toggle ("Tuần trước", "Tuần này") */}
+          {/* Activity Week Toggle ("Tuần trước", "Tuần này", "Cao nhất") */}
           {mode === 'ACTIVITY' && (
             <AnimatedTabs
               active={activityWeek}
-              onChange={(val) => setActivityWeek(val as 'this' | 'prev')}
+              onChange={(val) => setActivityWeek(val as 'this' | 'prev' | 'peak')}
               options={[
                 { id: 'this', label: isEn ? 'This Week' : 'Tuần này', icon: <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> },
                 { id: 'prev', label: isEn ? 'Previous Week' : 'Tuần trước', icon: <History className="w-3.5 h-3.5 text-sky-400" /> },
+                { id: 'peak', label: isEn ? 'All-Time Peak' : 'Cao nhất', icon: <Crown className="w-3.5 h-3.5 text-amber-400" /> },
               ]}
             />
           )}
@@ -942,7 +943,17 @@ export default function HomePage({
                     <th className="px-5 py-3">{t('leaderboard.player')}</th>
                     {mode === 'ACTIVITY' ? (
                       <>
-                        <th className="px-5 py-3 text-center">{isEn ? 'Weekly Growth' : (activityWeek === 'prev' ? 'Tăng trưởng tuần trước' : 'Tăng trưởng tuần này')}</th>
+                        <th className="px-5 py-3 text-center">
+                          {isEn
+                            ? activityWeek === 'peak'
+                              ? 'Peak Week & Growth'
+                              : 'Weekly Growth'
+                            : activityWeek === 'peak'
+                            ? 'Tuần đạt được & Tăng trưởng'
+                            : activityWeek === 'prev'
+                            ? 'Tăng trưởng tuần trước'
+                            : 'Tăng trưởng tuần này'}
+                        </th>
                         <th className="px-5 py-3 text-right">{isEn ? 'Weekly Points' : 'Điểm Hoạt Động'}</th>
                       </>
                     ) : mode === 'CREATOR' ? (
@@ -993,7 +1004,7 @@ export default function HomePage({
                         tabIndex={profileHref ? 0 : undefined}
                         onClick={profileHref ? goProfile : undefined}
                         onKeyDown={onRowKey}
-                        className={`transition-colors ${customRow.hasCustomBg ? 'hover:brightness-110 shadow-xs' : 'hover:opacity-90'} ${profileHref ? 'cursor-pointer' : ''}`}
+                        className={`transition-colors ${customRow.hasCustomBg ? 'hover:brightness-110 shadow-xs' : 'hover:opacity-90'} ${customRow.rowClassName || ''} ${profileHref ? 'cursor-pointer' : ''}`}
                         style={customRow.style}
                       >
                         <td className="px-5 py-3.5 text-center" style={{ borderLeft: customRow.hasCustomBg ? `4px solid ${customRow.color}` : undefined }}>
@@ -1031,25 +1042,18 @@ export default function HomePage({
                                 
                                 {/* Top Badges */}
                                 {player.topBadges && player.topBadges.length > 0 && (
-                                  <div className="flex items-center gap-1 ml-1">
+                                  <div className="flex items-center gap-1.5 ml-1">
                                     {player.topBadges
                                       .filter((ub: any) => ub.id !== 'role-super-admin' || isStaff)
                                       .slice(0, 3)
                                       .map((ub: any) => (
-                                      <div 
+                                      <BadgeIcon
                                         key={ub.id}
-                                        className="flex items-center justify-center rounded-full"
-                                        style={{
-                                          width: '18px', height: '18px',
-                                          backgroundColor: ub.bgColor || 'transparent',
-                                          color: ub.color || '#fff',
-                                          border: ub.borderColor ? `1px solid ${ub.borderColor}` : 'none',
-                                          boxShadow: ub.glowColor ? (typeof ub.glowColor === 'string' ? `0 0 5px ${ub.glowColor}` : `0 0 5px ${ub.color || '#fff'}`) : 'none'
-                                        }}
+                                        icon={ub.icon}
+                                        className="w-5 h-5"
+                                        color={ub.color || '#fff'}
                                         title={ub.name + (ub.description ? `: ${ub.description}` : '')}
-                                      >
-                                        <BadgeIcon icon={ub.icon} className="w-2.5 h-2.5" color={ub.color || '#fff'} />
-                                      </div>
+                                      />
                                     ))}
                                   </div>
                                 )}
@@ -1134,7 +1138,12 @@ export default function HomePage({
                         ) : mode === 'ACTIVITY' ? (
                           <>
                             <td className="px-5 py-3.5 text-center">
-                              <div className="inline-flex items-center gap-2 text-xs font-semibold">
+                              <div className="inline-flex items-center gap-2 text-xs font-semibold flex-wrap justify-center">
+                                {activityWeek === 'peak' && player.peakWeek && (
+                                  <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono text-[11px] font-bold">
+                                    {player.peakWeek}
+                                  </span>
+                                )}
                                 <span className="inline-flex items-center gap-1 text-amber-500 font-mono" title="Stars tăng">
                                   +{player.starsGained ?? 0} <Star className="w-3 h-3 fill-amber-500" />
                                 </span>

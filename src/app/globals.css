@@ -1006,4 +1006,27 @@ input[type="number"] {
   }
 }
 
+/* Leaderboard row theme wrappers (no overlays over names) */
+.gdvn-lb-theme-lavender {
+  box-shadow: inset 3px 0 0 #a855f7, inset 0 -2px 0 rgba(168, 85, 247, 0.35);
+}
+.gdvn-lb-theme-sky {
+  box-shadow: inset 3px 0 0 #38bdf8, inset 0 -2px 0 rgba(56, 189, 248, 0.32);
+}
+.gdvn-lb-theme-sakura {
+  box-shadow: inset 3px 0 0 #b45309, inset 0 -2px 0 rgba(180, 83, 9, 0.42);
+}
+.gdvn-lb-theme-mint {
+  box-shadow: inset 3px 0 0 #10b981, inset 0 -2px 0 rgba(16, 185, 129, 0.32);
+}
+.gdvn-lb-theme-peach {
+  box-shadow: inset 3px 0 0 #fb923c, inset 0 -2px 0 rgba(251, 146, 60, 0.32);
+}
+.gdvn-lb-theme-mono {
+  box-shadow: inset 3px 0 0 #94a3b8, inset 0 -2px 0 rgba(148, 163, 184, 0.3);
+}
+.gdvn-lb-theme-glitch {
+  box-shadow: inset 3px 0 0 #ef4444, inset -2px 0 0 #06b6d4;
+}
+
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { 
   Sparkles, Megaphone, Heart, Crown, History, Plus, 
   ExternalLink, Trophy, ArrowRight, ArrowDownRight,
-  Pin, Trash2, Pencil
+  Pin, Trash2, Pencil, CheckCircle2, Play, Film, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { HomeTopStats } from '@/components/home/HomeTopStats';
 import { HomePostModal } from '@/components/home/HomePostModal';
@@ -69,14 +69,42 @@ interface LevelChangeLog {
   createdAt: string;
 }
 
+interface ApprovedRecordLog {
+  id: string;
+  videoUrl: string;
+  rawProofUrl?: string | null;
+  hz?: number | null;
+  fps?: number | null;
+  device?: string | null;
+  legacyPlayerName?: string | null;
+  reviewedAt?: string | null;
+  submittedAt: string;
+  user?: {
+    username: string;
+    displayName?: string | null;
+    gdUsername?: string | null;
+  } | null;
+  level: {
+    gdLevelId: number;
+    name: string;
+    creatorName?: string | null;
+    placement?: number | null;
+    vnPlacement?: number | null;
+    isVN: boolean;
+    isChallenge: boolean;
+  };
+}
+
 export default function HomePage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [posts, setPosts] = useState<HomePost[]>([]);
+  const [showAllPosts, setShowAllPosts] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [recentSupporters, setRecentSupporters] = useState<Supporter[]>([]);
   const [topSupporters, setTopSupporters] = useState<Supporter[]>([]);
   const [changelogs, setChangelogs] = useState<LevelChangeLog[]>([]);
+  const [approvedRecords, setApprovedRecords] = useState<ApprovedRecordLog[]>([]);
   const [highlights, setHighlights] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<HomePost | null>(null);
@@ -104,6 +132,7 @@ export default function HomePage() {
         setRecentSupporters(data.recentSupporters || []);
         setTopSupporters(data.topSupporters || []);
         setChangelogs(data.changelogs || []);
+        setApprovedRecords(data.approvedRecords || []);
         setHighlights(data.highlights || null);
       }
     } catch (err) {
@@ -219,10 +248,10 @@ export default function HomePage() {
           )}
         </div>
 
-        {/* SPOTLIGHT POSTS: TỐI ĐA 3 BÀI ĐĂNG, CŨ HƠN THÌ ẨN ĐI */}
+        {/* SPOTLIGHT POSTS: HIỂN THỊ 1 BÀI MỚI NHẤT, CÁC BÀI CŨ HƠN CÓ NÚT MỞ RỘNG */}
         {posts.length > 0 ? (
           <div className="space-y-4">
-            {posts.slice(0, 3).map((post) => {
+            {(showAllPosts ? posts : posts.slice(0, 1)).map((post) => {
               const embedUrl = post.videoUrl ? getYoutubeEmbed(post.videoUrl) : null;
               return (
                 <div
@@ -344,6 +373,27 @@ export default function HomePage() {
                   </div>
                 );
               })}
+              {posts.length > 1 && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPosts((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border/60 bg-card/80 hover:bg-card text-xs font-bold text-foreground transition-all cursor-pointer shadow-xs"
+                  >
+                    {showAllPosts ? (
+                      <>
+                        <ChevronUp className="w-4 h-4" />
+                        Thu gọn bài viết cũ
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="w-4 h-4" />
+                        Xem thêm {posts.length - 1} bài viết cũ hơn
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="ui-card p-6 rounded-2xl text-center border border-border/40 text-muted-foreground text-sm">
@@ -436,7 +486,53 @@ export default function HomePage() {
         <HomeTopStats highlights={highlights} />
       </section>
 
-      {/* 5. 2-COLUMN SECTION: CHANGELOG & SUPPORTER VINH DANH */}
+      {/* 5. NGƯỜI ĐÓNG NHIỀU SUPPORTER NHẤT (BEST SUPPORT) */}
+      <section className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2 text-pink-400">
+            <Heart className="w-5 h-5 text-pink-400 fill-pink-400/20" />
+            Best Support
+          </h3>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Những thành viên có thời gian gắn bó và ủng hộ duy trì máy chủ nhiều nhất.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+          {topSupporters.length > 0 ? (
+            topSupporters.map((s, idx) => (
+              <Link
+                key={s.id}
+                href={`/profile/${encodeURIComponent(s.username)}`}
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 group relative overflow-hidden"
+              >
+                <div className="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-black text-amber-400 text-xs shrink-0 overflow-hidden">
+                  {s.avatarUrl ? (
+                    <img src={s.avatarUrl} alt={s.username} className="w-full h-full object-cover" />
+                  ) : (
+                    `#${idx + 1}`
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-foreground truncate group-hover:text-amber-400 transition-colors">
+                    {s.clan?.tag && <span className="text-muted-foreground mr-1">[{s.clan.tag}]</span>}
+                    {s.displayName || s.username}
+                  </div>
+                  <div className="text-[10px] font-semibold text-amber-400">
+                    {s.supporterTotalMonths || 1} tháng support
+                  </div>
+                </div>
+              </Link>
+            ))
+          ) : (
+            <div className="col-span-full text-center text-xs text-muted-foreground py-4">
+              Chưa có dữ liệu vinh danh.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 6. 2-COLUMN SECTION AT BOTTOM: NHẬT KÝ THAY ĐỔI DANH SÁCH & NHẬT KÝ RECORD ĐÃ DUYỆT */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* NHẬT KÝ THAY ĐỔI DANH SÁCH LEVEL */}
@@ -475,7 +571,6 @@ export default function HomePage() {
                       className="p-2.5 sm:p-3 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        {/* Event Icon */}
                         <div
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs ${
                             isAdded
@@ -494,7 +589,6 @@ export default function HomePage() {
                           )}
                         </div>
 
-                        {/* Content */}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${listBadge.class}`}>
@@ -534,49 +628,123 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* NGƯỜI ĐÓNG NHIỀU SUPPORTER NHẤT (BEST SUPPORT) */}
-        <section className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2 text-pink-400">
-              <Heart className="w-5 h-5 text-pink-400 fill-pink-400/20" />
-              Best Support
-            </h3>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Những thành viên có thời gian gắn bó và ủng hộ duy trì máy chủ nhiều nhất.
-          </p>
+        {/* NHẬT KÝ CÁC RECORD ĐÃ DUYỆT */}
+        <section className="ui-card p-5 sm:p-6 rounded-2xl border border-border/50 flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-sky-400" />
+                Nhật Ký Kỷ Lục Đã Duyệt
+              </h3>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            {topSupporters.length > 0 ? (
-              topSupporters.map((s, idx) => (
-                <Link
-                  key={s.id}
-                  href={`/profile/${encodeURIComponent(s.username)}`}
-                  className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 group relative overflow-hidden"
-                >
-                  <div className="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-black text-amber-400 text-xs shrink-0 overflow-hidden">
-                    {s.avatarUrl ? (
-                      <img src={s.avatarUrl} alt={s.username} className="w-full h-full object-cover" />
-                    ) : (
-                      `#${idx + 1}`
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-foreground truncate group-hover:text-amber-400 transition-colors">
-                      {s.clan?.tag && <span className="text-muted-foreground mr-1">[{s.clan.tag}]</span>}
-                      {s.displayName || s.username}
+            <div className="space-y-2">
+              {approvedRecords.length > 0 ? (
+                approvedRecords.slice(0, 6).map((rec) => {
+                  const submitterName =
+                    rec.user?.gdUsername ||
+                    rec.user?.displayName ||
+                    rec.user?.username ||
+                    rec.legacyPlayerName ||
+                    'Unknown';
+                  const topBadge = rec.level.placement
+                    ? `#${rec.level.placement}`
+                    : rec.level.vnPlacement
+                    ? `VN #${rec.level.vnPlacement}`
+                    : null;
+                  const specs = [
+                    rec.hz ? `${rec.hz}Hz` : null,
+                    rec.fps ? `${rec.fps}FPS` : null,
+                    rec.device || null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+
+                  return (
+                    <div
+                      key={rec.id}
+                      className="p-2.5 sm:p-3 rounded-xl bg-card/60 hover:bg-card/90 transition-all border border-border/40 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs sm:text-sm">
+                          {rec.user?.username ? (
+                            <Link
+                              href={`/profile/${encodeURIComponent(rec.user.username)}`}
+                              className="font-extrabold text-sky-400 hover:underline truncate"
+                            >
+                              {submitterName}
+                            </Link>
+                          ) : (
+                            <span className="font-extrabold text-foreground truncate">{submitterName}</span>
+                          )}
+                          <span className="text-muted-foreground">·</span>
+                          <Link
+                            href={`/levels/${rec.level.gdLevelId}`}
+                            className="font-bold text-foreground hover:text-sky-400 transition-colors truncate"
+                          >
+                            {rec.level.name}
+                          </Link>
+                          {topBadge && (
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                              {topBadge}
+                            </span>
+                          )}
+                          {rec.level.isChallenge && (
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                              Challenge
+                            </span>
+                          )}
+                          {rec.level.isVN && (
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                              VN
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+                          {rec.level.creatorName && (
+                            <span className="truncate">by {rec.level.creatorName}</span>
+                          )}
+                          {specs && (
+                            <span className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] font-semibold text-foreground/80">
+                              {specs}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={rec.videoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-bold transition-colors"
+                          title="Mở video"
+                        >
+                          <Play className="w-3 h-3" />
+                          <span>Video</span>
+                        </a>
+                        {rec.rawProofUrl && (
+                          <a
+                            href={rec.rawProofUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors"
+                            title="Mở Raw Footage"
+                          >
+                            <Film className="w-3 h-3" />
+                            <span>Raw</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-[10px] font-semibold text-amber-400">
-                      {s.supporterTotalMonths || 1} tháng support
-                    </div>
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <div className="col-span-2 text-center text-xs text-muted-foreground py-4">
-                Chưa có dữ liệu vinh danh.
-              </div>
-            )}
+                  );
+                })
+              ) : (
+                <p className="text-xs text-muted-foreground py-6 text-center">
+                  Chưa có kỷ lục nào được duyệt gần đây.
+                </p>
+              )}
+            </div>
           </div>
         </section>
 

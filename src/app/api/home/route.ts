@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { publicApiError } from '@/lib/apiError';
 import { cachedJson, CACHE_TAGS, PUBLIC_CACHE_HEADERS } from '@/lib/publicCache';
 import { playerDisplayName } from '@/lib/leaderboard';
-import { LevelMode } from '@prisma/client';
+import { LevelMode, RecordStatus } from '@prisma/client';
 import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
 import { getVnWeekString } from '@/lib/activityPoints';
 import { checkAndTriggerWeeklyReset } from '@/lib/weeklyReset';
@@ -41,7 +41,7 @@ export async function GET() {
   try {
     checkAndTriggerWeeklyReset().catch(() => {});
     const now = new Date();
-    const [cachedData, freshPosts] = await Promise.all([
+    const [cachedData, freshPosts, approvedRecords] = await Promise.all([
       cachedJson(
         async () => {
           const innerNow = new Date();
@@ -400,7 +400,7 @@ export async function GET() {
           ],
         },
         orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }],
-        take: 3,
+        take: 10,
         include: {
           author: {
             select: {
@@ -413,9 +413,43 @@ export async function GET() {
           },
         },
       }),
+      prisma.record.findMany({
+        where: { status: RecordStatus.APPROVED },
+        orderBy: [{ reviewedAt: 'desc' }, { submittedAt: 'desc' }],
+        take: 6,
+        select: {
+          id: true,
+          videoUrl: true,
+          rawProofUrl: true,
+          hz: true,
+          fps: true,
+          device: true,
+          legacyPlayerName: true,
+          reviewedAt: true,
+          submittedAt: true,
+          user: {
+            select: {
+              username: true,
+              displayName: true,
+              gdUsername: true,
+            },
+          },
+          level: {
+            select: {
+              gdLevelId: true,
+              name: true,
+              creatorName: true,
+              placement: true,
+              vnPlacement: true,
+              isVN: true,
+              isChallenge: true,
+            },
+          },
+        },
+      }),
     ]);
 
-    return NextResponse.json({ ...cachedData, posts: freshPosts }, {
+    return NextResponse.json({ ...cachedData, posts: freshPosts, approvedRecords }, {
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
       },
