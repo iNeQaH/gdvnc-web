@@ -23,7 +23,7 @@
 }
 
 /* Dark mode for indicator */
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-indicator .tsumiki-front {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-indicator .tsumiki-front {
   border-color: #1a1a1a;
   background-color: #8c60d9;
   background-image: 
@@ -54,7 +54,7 @@
     inset -3px 0 0 0 rgba(255, 255, 255, 0.8),  
     inset 0 -10px 0 0 rgba(255, 255, 255, 0.8); 
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-indicator.is-moving .tsumiki-front {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-indicator.is-moving .tsumiki-front {
   background-color: #d88bd8;
   background-image: 
     radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px),
@@ -98,10 +98,10 @@
 }
 
 /* Dark mode for buttons */
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button[type="submit"],
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button[class*="bg-sky-500"],
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button.gd-btn-primary,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button[type="submit"],
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button[class*="bg-sky-500"],
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button.gd-btn-primary,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn {
   border-color: #1a1a1a !important;
   background-color: #8c60d9 !important;
   background-image: 
@@ -136,10 +136,10 @@
   margin-bottom: 3px;
 }
 
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button[type="submit"]:active,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button[class*="bg-sky-500"]:active,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button.gd-btn-primary:active,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn:active {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button[type="submit"]:active,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button[class*="bg-sky-500"]:active,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button.gd-btn-primary:active,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn:active {
   box-shadow: 
     0 0px 0 0 #6d42af,
     0 0px 0 2px #1a1a1a,
@@ -168,9 +168,9 @@
   border-right: 2px solid rgba(255, 255, 255, 0.9);
   border-top-right-radius: 8px;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button[type="submit"]::before,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) button.gd-btn-primary::before,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn::before {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button[type="submit"]::before,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) button.gd-btn-primary::before,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn::before {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
@@ -194,9 +194,9 @@
   overflow: hidden;
   margin-bottom: 3px;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink {
   border-color: #1a1a1a !important;
   box-shadow: 
     0 3px 0 0 var(--btn-shadow),
@@ -218,9 +218,9 @@
     inset -2px 0 0 0 rgba(255, 255, 255, 0.75) !important;
   margin-bottom: 3px;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green:active,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red:active,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink:active {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green:active,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red:active,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink:active {
   box-shadow: 
     0 0px 0 0 var(--btn-shadow),
     0 0px 0 2px #1a1a1a,
@@ -237,14 +237,14 @@
   background-size: 8px 8px, 100% 100% !important;
   color: #064e3b !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green {
   --btn-shadow: #19613a;
   background-color: #2d965e !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px), linear-gradient(to top, #268754, #36a66a) !important;
   background-size: 8px 8px, 100% 100% !important;
 }
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-btn-green:active { background-color: #a1eccb !important; }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green:active { background-color: #36a66a !important; }
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-green:active { background-color: #36a66a !important; }
 
 /* Red */
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-btn-red {
@@ -254,14 +254,14 @@
   background-size: 8px 8px, 100% 100% !important;
   color: #7f1d1d !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red {
   --btn-shadow: #7e2121;
   background-color: #b94242 !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px), linear-gradient(to top, #a83636, #cc5151) !important;
   background-size: 8px 8px, 100% 100% !important;
 }
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-btn-red:active { background-color: #fecaca !important; }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red:active { background-color: #cc5151 !important; }
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-red:active { background-color: #cc5151 !important; }
 
 /* Pink */
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-btn-pink {
@@ -271,14 +271,14 @@
   background-size: 8px 8px, 100% 100% !important;
   color: #831843 !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink {
   --btn-shadow: #832053;
   background-color: #bc4684 !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px), linear-gradient(to top, #b13c79, #ca5593) !important;
   background-size: 8px 8px, 100% 100% !important;
 }
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-btn-pink:active { background-color: #fbcfe8 !important; }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink:active { background-color: #ca5593 !important; }
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink:active { background-color: #ca5593 !important; }
 
 
 /* Blue (Sky / Platformer) */
@@ -297,7 +297,7 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1px), linear-gradient(to top, #0284c7, #38bdf8) !important;
   color: #ffffff !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-blue {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-blue {
   border-color: #1a1a1a !important;
   box-shadow: 0 3px 0 0 #0284c7, 0 3px 0 2px #1a1a1a, inset 0 2px 0 0 rgba(255, 255, 255, 0.35), inset 2px 0 0 0 rgba(255, 255, 255, 0.35), inset -2px 0 0 0 rgba(255, 255, 255, 0.35) !important;
   color: #ffffff !important;
@@ -313,7 +313,7 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1px), linear-gradient(to top, #0284c7, #7dd3fc) !important;
   background-size: 8px 8px, 100% 100% !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-blue:active {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-blue:active {
   box-shadow: 0 0px 0 0 #0284c7, 0 0px 0 2px #1a1a1a, inset 0 2px 0 0 rgba(255, 255, 255, 0.35), inset 2px 0 0 0 rgba(255, 255, 255, 0.35), inset -2px 0 0 0 rgba(255, 255, 255, 0.35) !important;
   background-color: #0ea5e9 !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px), linear-gradient(to top, #0369a1, #0ea5e9) !important;
@@ -328,7 +328,7 @@
   box-shadow: inset 0 -8px 0 0 #cc6c9c, inset 0 3px 0 0 rgba(255, 255, 255, 0.75), inset 3px 0 0 0 rgba(255, 255, 255, 0.75), inset -3px 0 0 0 rgba(255, 255, 255, 0.75), inset 0 -10px 0 0 rgba(255, 255, 255, 0.75) !important;
   border-color: #3f3f3f !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-indicator-pink .tsumiki-front {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-indicator-pink .tsumiki-front {
   background-color: #bc4684 !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px), linear-gradient(to top, #b13c79, #ca5593) !important;
   background-size: 8px 8px, 100% 100% !important;
@@ -357,7 +357,7 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1px), linear-gradient(to top, #eab308 0%, #facc15 60%, #fef08a 100%) !important;
   color: #78350f !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-yellow {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-yellow {
   border-color: #1a1a1a !important;
   box-shadow: 
     0 3px 0 0 #ca8a04,
@@ -383,7 +383,7 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1px), linear-gradient(to top, #facc15, #fef9c3) !important;
   background-size: 8px 8px, 100% 100% !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-yellow:active {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-yellow:active {
   box-shadow: 
     0 0px 0 0 #ca8a04,
     0 0px 0 2px #1a1a1a,
@@ -418,7 +418,7 @@
     linear-gradient(135deg, #f472b6 0%, #a855f7 50%, #38bdf8 100%) !important;
   color: #ffffff !important;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink-cyan {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink-cyan {
   border-color: #1a1a1a !important;
   box-shadow: 
     0 3px 0 0 #be185d,
@@ -443,7 +443,7 @@
     inset -2px 0 0 0 rgba(255, 255, 255, 0.8) !important;
   margin-bottom: 3px;
 }
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink-cyan:active {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-btn-pink-cyan:active {
   box-shadow: 
     0 0px 0 0 #be185d,
     0 0px 0 2px #1a1a1a,
@@ -454,7 +454,7 @@
 
 /* Dark pedestal specifically for badge buttons in iNeQaH (lavender) theme */
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-badge-btn,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-badge-btn {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-badge-btn {
   border: 2px solid #000000 !important;
   background-color: #12101e !important;
   background-image: 
@@ -471,7 +471,7 @@
 }
 
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-badge-btn:hover,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-badge-btn:hover {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-badge-btn:hover {
   background-color: #181528 !important;
   background-image: 
     radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px), 
@@ -480,23 +480,23 @@
 
 /* Quick Stats cards shaped like Tsumiki 3D buttons (border-radius 16px) */
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-card,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card {
   border-radius: 16px !important;
   box-sizing: border-box !important;
   display: block !important;
 }
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-card:hover,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card:hover {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card:hover {
   filter: brightness(1.05);
 }
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-green,
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-pink,
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-yellow,
 :is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-blue,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-green,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-pink,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-yellow,
-:is(html.dark:not(:has(.gdvn-profile-scope)):is(html:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope[data-theme="lavender"]), .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-blue {
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-green,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-pink,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-yellow,
+:is(html.dark:not(:has(.gdvn-profile-scope))[data-theme="lavender"], .gdvn-profile-scope.dark[data-theme="lavender"]) .tsumiki-card.tsumiki-btn-blue {
   border-radius: 16px !important;
 }
 

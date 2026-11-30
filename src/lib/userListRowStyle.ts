@@ -34,7 +34,13 @@ export function getUserListRowStyle(user: any, isDark: boolean): {
   color?: string;
   rowClassName?: string;
 } {
-  const col = extractUserThemeColor(user) || (user?.profileConfig?.accentColor && typeof user.profileConfig.accentColor === 'string' ? user.profileConfig.accentColor.trim() : null);
+  const cfg = user?.profileConfig && typeof user.profileConfig === 'object' ? user.profileConfig : null;
+  const customColors = Array.isArray(cfg?.customThemeColors) ? cfg.customThemeColors.filter((c: any) => typeof c === 'string' && c.trim()) : [];
+  const cfgColor =
+    (typeof cfg?.customThemeColor === 'string' && cfg.customThemeColor.trim()) ||
+    (typeof cfg?.accentColor === 'string' && cfg.accentColor.trim()) ||
+    (customColors[0] || null);
+  const col = extractUserThemeColor(user) || cfgColor;
   const pTheme = typeof user?.profileTheme === 'string' ? user.profileTheme.trim().toLowerCase() : '';
   const themeClassMap: Record<string, string> = {
     lavender: 'gdvn-lb-theme-lavender',
@@ -44,25 +50,39 @@ export function getUserListRowStyle(user: any, isDark: boolean): {
     peach: 'gdvn-lb-theme-peach',
     mono: 'gdvn-lb-theme-mono',
     glitch: 'gdvn-lb-theme-glitch',
+    custom: 'gdvn-lb-theme-custom',
   };
   const rowClassName = themeClassMap[pTheme] || '';
 
   if (!col && !rowClassName) return { hasCustomBg: false };
 
-  if (!col) {
+  // When user uses a named preset theme (sky/sakura/lavender/mint/peach/mono/glitch) without custom nameColor/gradient,
+  // let the rich CSS .gdvn-lb-theme-* background & decorations shine cleanly without dark-tint override.
+  if (rowClassName && pTheme !== 'custom' && !extractUserThemeColor(user)) {
     return {
-      hasCustomBg: false,
+      hasCustomBg: true,
+      color: col || undefined,
       rowClassName,
     };
   }
 
-  // Deep tinted dark background for maximum readability of bright names in all themes:
-  const bg = isDark
-    ? `color-mix(in srgb, ${col} 15%, #0b0f19)`
-    : `color-mix(in srgb, ${col} 18%, #111827)`;
+  if (!col) {
+    return {
+      hasCustomBg: true,
+      rowClassName,
+    };
+  }
 
+  const gradColors = customColors.length >= 2 ? customColors.slice(0, 3) : null;
+  const angle = Number.isFinite(Number(cfg?.customThemeAngle)) ? Number(cfg.customThemeAngle) : 90;
+  const bg = isDark
+    ? `color-mix(in srgb, ${col} 18%, #0b0f19)`
+    : `color-mix(in srgb, ${col} 16%, #f8fafc)`;
+  const bgImage = gradColors
+    ? `linear-gradient(${angle}deg, ${gradColors.map((c: string) => `color-mix(in srgb, ${c} ${isDark ? '22%' : '18%'}, transparent)`).join(', ')})`
+    : undefined;
   const border = isDark
-    ? `color-mix(in srgb, ${col} 35%, transparent)`
+    ? `color-mix(in srgb, ${col} 42%, transparent)`
     : `color-mix(in srgb, ${col} 45%, transparent)`;
 
   return {
@@ -71,7 +91,9 @@ export function getUserListRowStyle(user: any, isDark: boolean): {
     rowClassName,
     style: {
       backgroundColor: bg,
+      ...(bgImage ? { backgroundImage: bgImage } : {}),
       borderColor: border,
+      boxShadow: `inset 4px 0 0 ${col}, inset 0 -2px 0 color-mix(in srgb, ${col} 40%, transparent)`,
     },
   };
 }

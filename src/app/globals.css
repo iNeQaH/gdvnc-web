@@ -1006,27 +1006,64 @@ input[type="number"] {
   }
 }
 
-/* Leaderboard row theme wrappers (no overlays over names) */
+/* Leaderboard row theme wrappers (background + subtle theme decorations, no overlays over text) */
+tbody.ui-zebra tr[class*="gdvn-lb-theme-"] td,
+tbody.ui-zebra tr[data-custom-row="true"] td {
+  background: transparent !important;
+}
+
 .gdvn-lb-theme-lavender {
-  box-shadow: inset 3px 0 0 #a855f7, inset 0 -2px 0 rgba(168, 85, 247, 0.35);
+  background-color: rgba(168, 85, 247, 0.14);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.24), rgba(192, 132, 252, 0.10), rgba(139, 92, 246, 0.22));
+  background-size: 10px 10px, 100% 100%;
+  box-shadow: inset 4px 0 0 #a855f7, inset 0 -3px 0 rgba(139, 92, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
+
 .gdvn-lb-theme-sky {
-  box-shadow: inset 3px 0 0 #38bdf8, inset 0 -2px 0 rgba(56, 189, 248, 0.32);
+  background-color: rgba(14, 165, 233, 0.11);
+  background-image:
+    radial-gradient(12px 5px at 8% 100%, rgba(224, 242, 254, 0.45) 60%, transparent 70%),
+    radial-gradient(14px 6px at 32% 100%, rgba(224, 242, 254, 0.4) 60%, transparent 70%),
+    radial-gradient(11px 5px at 64% 100%, rgba(224, 242, 254, 0.42) 60%, transparent 70%),
+    radial-gradient(15px 6px at 88% 100%, rgba(224, 242, 254, 0.45) 60%, transparent 70%),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(186, 230, 253, 0.08), rgba(14, 165, 233, 0.20));
+  box-shadow: inset 4px 0 0 #38bdf8, inset 0 -2px 0 rgba(125, 211, 252, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
+
 .gdvn-lb-theme-sakura {
-  box-shadow: inset 3px 0 0 #b45309, inset 0 -2px 0 rgba(180, 83, 9, 0.42);
+  background-color: rgba(180, 83, 9, 0.16);
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 5px, rgba(94, 56, 25, 0.14) 5px 6.5px, transparent 6.5px 12px),
+    linear-gradient(90deg, rgba(180, 83, 9, 0.26), rgba(217, 119, 6, 0.14), rgba(146, 64, 14, 0.26));
+  box-shadow: inset 4px 0 0 #b45309, inset 0 -3px 0 rgba(120, 53, 15, 0.72), inset 0 1px 0 rgba(255, 237, 213, 0.2);
 }
+
 .gdvn-lb-theme-mint {
-  box-shadow: inset 3px 0 0 #10b981, inset 0 -2px 0 rgba(16, 185, 129, 0.32);
+  background-color: rgba(16, 185, 129, 0.12);
+  background-image: linear-gradient(90deg, rgba(16, 185, 129, 0.24), rgba(52, 211, 153, 0.09), rgba(6, 182, 212, 0.18));
+  box-shadow: inset 4px 0 0 #10b981, inset 0 -2px 0 rgba(16, 185, 129, 0.45);
 }
+
 .gdvn-lb-theme-peach {
-  box-shadow: inset 3px 0 0 #fb923c, inset 0 -2px 0 rgba(251, 146, 60, 0.32);
+  background-color: rgba(251, 146, 60, 0.12);
+  background-image: linear-gradient(90deg, rgba(251, 146, 60, 0.24), rgba(244, 114, 182, 0.10), rgba(251, 146, 60, 0.20));
+  box-shadow: inset 4px 0 0 #fb923c, inset 0 -2px 0 rgba(251, 146, 60, 0.45);
 }
+
 .gdvn-lb-theme-mono {
-  box-shadow: inset 3px 0 0 #94a3b8, inset 0 -2px 0 rgba(148, 163, 184, 0.3);
+  background-color: rgba(148, 163, 184, 0.12);
+  background-image: linear-gradient(90deg, rgba(148, 163, 184, 0.22), rgba(226, 232, 240, 0.07), rgba(148, 163, 184, 0.18));
+  box-shadow: inset 4px 0 0 #94a3b8, inset 0 -2px 0 rgba(148, 163, 184, 0.4);
 }
+
 .gdvn-lb-theme-glitch {
-  box-shadow: inset 3px 0 0 #ef4444, inset -2px 0 0 #06b6d4;
+  background-color: rgba(15, 23, 42, 0.85);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(239, 68, 68, 0.24), rgba(15, 23, 42, 0.85), rgba(6, 182, 212, 0.24));
+  box-shadow: inset 4px 0 0 #ef4444, inset -3px 0 0 #06b6d4, inset 0 -2px 0 rgba(239, 68, 68, 0.4);
 }
 
 

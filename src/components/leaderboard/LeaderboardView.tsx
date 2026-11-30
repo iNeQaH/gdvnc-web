@@ -697,7 +697,7 @@ export default function HomePage({
   }, [mode, deviceFilter, activityWeek]);
 
   const fetchLeaderboard = async (currentMode: string, currentDevice: string = 'ALL', currentWeek: string = 'this') => {
-    const cacheKey = `lb_v6_${currentMode}_${currentDevice}_${currentWeek}`;
+    const cacheKey = `lb_v7_${currentMode}_${currentDevice}_${currentWeek}`;
     const cached = getCachedPageState<any[]>(cacheKey);
 
     if (cached) {
@@ -1000,6 +1000,7 @@ export default function HomePage({
                     return (
                       <tr
                         key={player.id}
+                        data-custom-row={customRow.hasCustomBg ? 'true' : undefined}
                         role={profileHref ? 'link' : undefined}
                         tabIndex={profileHref ? 0 : undefined}
                         onClick={profileHref ? goProfile : undefined}
@@ -1008,7 +1009,7 @@ export default function HomePage({
                         style={customRow.style}
                       >
                         <td className="px-5 py-3.5 text-center" style={{ borderLeft: customRow.hasCustomBg ? `4px solid ${customRow.color}` : undefined }}>
-                          <span className="font-extrabold text-xs" style={{ color: rank <= 3 ? 'var(--accent)' : customRow.hasCustomBg ? '#e2e8f0' : 'var(--text-dim)' }}>
+                          <span className="font-extrabold text-xs" style={{ color: rank <= 3 ? 'var(--accent)' : (customRow.style && isDark) ? '#e2e8f0' : 'var(--text-dim)' }}>
                             #{rank}
                           </span>
                         </td>
@@ -1075,7 +1076,7 @@ export default function HomePage({
                                   </button>
                                 )}
                               </div>
-                              <div className={`text-[10px] ${customRow.hasCustomBg ? 'text-slate-300' : 'ui-dim'}`}>{player.isLegacy ? '—' : (player.country || t('common.vietnam'))}</div>
+                              <div className={`text-[10px] ${(customRow.style && isDark) ? 'text-slate-300' : 'ui-dim'}`}>{player.isLegacy ? '—' : (player.country || t('common.vietnam'))}</div>
                             </div>
                           </div>
                         </td>
