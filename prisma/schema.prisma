@@ -160,7 +160,8 @@ model User {
   @@index([gdUsername])
   @@index([hardestClassicLevelId])
   @@index([hardestPlatformerLevelId])
-  helpRequests    HelpRequest[]
+  helpRequests         HelpRequest[] @relation("HelpRequestUser")
+  reviewedHelpRequests HelpRequest[] @relation("HelpRequestReviewer")
   levelRatings    LevelRating[]
   statSnapshots   UserStatSnapshot[]
 }
@@ -473,19 +474,23 @@ model LevelSubmission {
 }
 
 model HelpRequest {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String?
   title      String
-  content    String   @db.Text
-  status     String   @default("PENDING")
-  reviewNote String?  @db.Text
-  createdAt  DateTime @default(now())
+  content    String    @db.Text
+  status     String    @default("PENDING")
+  reviewNote String?   @db.Text
+  reviewerId String?
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
 
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?    @relation("HelpRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer  User?    @relation("HelpRequestReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([status])
   @@index([status, createdAt])
+  @@index([reviewerId])
 }
 
 model SiteContent {

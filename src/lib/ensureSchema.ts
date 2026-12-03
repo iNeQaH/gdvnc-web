@@ -37,6 +37,7 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'LevelTagSuggestion' AND column_name IN ('id', 'tagGroups'))
         OR (table_name = 'CreatorWork' AND column_name IN ('isDemonList', 'isSlop', 'isLdm', 'ldmParentGdId', 'categoryTags'))
         OR (table_name = 'LevelSubmission' AND column_name IN ('isDemonList', 'isSlop', 'isLdm', 'ldmParentGdId', 'categoryTags'))
+        OR (table_name = 'HelpRequest' AND column_name IN ('reviewerId', 'reviewedAt'))
       )
   `;
   return new Set(rows.map((row) => `${row.table_name}.${row.column_name}`));
@@ -492,6 +493,12 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
   } else if (!have.has('LevelTagSuggestion.tagGroups')) {
     await db.$executeRawUnsafe(`ALTER TABLE "LevelTagSuggestion" ADD COLUMN IF NOT EXISTS "tagGroups" JSONB`);
   }
+  if (!have.has('HelpRequest.reviewerId')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "HelpRequest" ADD COLUMN IF NOT EXISTS "reviewerId" TEXT`);
+  }
+  if (!have.has('HelpRequest.reviewedAt')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "HelpRequest" ADD COLUMN IF NOT EXISTS "reviewedAt" TIMESTAMP(3)`);
+  }
   if (!have.has('CreatorWork.isDemonList')) {
     await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "isDemonList" BOOLEAN NOT NULL DEFAULT false`);
   }
@@ -679,6 +686,7 @@ async function addIndexesInBackground(db: PrismaClient) {
     `CREATE INDEX IF NOT EXISTS "HelpRequest_userId_idx" ON "HelpRequest"("userId")`,
     `CREATE INDEX IF NOT EXISTS "HelpRequest_status_idx" ON "HelpRequest"("status")`,
     `CREATE INDEX IF NOT EXISTS "HelpRequest_status_createdAt_idx" ON "HelpRequest"("status", "createdAt")`,
+    `CREATE INDEX IF NOT EXISTS "HelpRequest_reviewerId_idx" ON "HelpRequest"("reviewerId")`,
     `CREATE INDEX IF NOT EXISTS "UserBadge_badgeId_idx" ON "UserBadge"("badgeId")`,
     `CREATE INDEX IF NOT EXISTS "SiteAnnouncement_authorId_idx" ON "SiteAnnouncement"("authorId")`,
     `CREATE INDEX IF NOT EXISTS "Level_mode_isChallenge_placement_idx" ON "Level"("mode", "isChallenge", "placement")`,
@@ -1003,6 +1011,8 @@ export const REQUIRED_SCHEMA_KEYS = [
   'User.inputDevice',
   'User.defaultProfileMode',
   'User.featuredCreatedLevelIds',
+  'HelpRequest.reviewerId',
+  'HelpRequest.reviewedAt',
   'LevelRating.id',
   'UserStatSnapshot.id',
 ];
