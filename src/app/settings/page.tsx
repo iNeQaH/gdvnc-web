@@ -1746,6 +1746,7 @@ export default function SettingsPage() {
                   { id: 'STARS', label: 'Star' },
                   { id: 'MOONS', label: 'Moon' },
                   { id: 'DEMONS', label: 'Demon' },
+                  { id: 'ACTIVITY', label: 'Hoạt động (Tuần)' },
                 ].map((m) => {
                   const active = defaultProfileMode === m.id;
                   return (

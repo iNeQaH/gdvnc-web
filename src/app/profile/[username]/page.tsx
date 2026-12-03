@@ -1660,6 +1660,7 @@ export default function ProfilePage() {
           STARS: { value: Number(data.gdStars || 0), rank: data.starsRank ?? null },
           MOONS: { value: Number(data.gdMoons || 0), rank: data.moonsRank ?? null },
           DEMONS: { value: Number(data.gdDemons || 0), rank: data.demonsRank ?? null },
+          ACTIVITY: { value: Number(data.activityPoints || 0), rank: data.activityRank ?? null },
         }}
       />
 
@@ -1673,6 +1674,7 @@ export default function ProfilePage() {
           STARS: Number(data.gdVerified ? (data.gdStars || 0) : 0),
           MOONS: Number(data.gdVerified ? (data.gdMoons || 0) : 0),
           DEMONS: Number(data.gdVerified ? (data.gdDemons || 0) : 0),
+          ACTIVITY: Number(data.activityPoints || 0),
         }}
         top1Values={data.top1Values || {}}
       />

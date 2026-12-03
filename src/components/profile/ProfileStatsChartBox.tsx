@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Star, Gamepad2, Crosshair, Wrench, Moon, Check } from 'lucide-react';
+import { Star, Gamepad2, Crosshair, Wrench, Moon, Check, Flame } from 'lucide-react';
 import type { ChartPoint, ProfileChartMode } from '@/lib/statSnapshots';
 
 const MODES: Array<{
@@ -16,6 +16,7 @@ const MODES: Array<{
   { id: 'STARS', label: 'Star', isPt: false },
   { id: 'MOONS', label: 'Moon', isPt: false },
   { id: 'DEMONS', label: 'Demon', isPt: false },
+  { id: 'ACTIVITY', label: 'Hoạt động', isPt: false },
 ];
 
 function ModeIcon({ mode, className = 'w-3.5 h-3.5' }: { mode: ProfileChartMode; className?: string }) {
@@ -34,6 +35,8 @@ function ModeIcon({ mode, className = 'w-3.5 h-3.5' }: { mode: ProfileChartMode;
       return <Moon className={`${className} text-sky-400 fill-sky-400`} />;
     case 'DEMONS':
       return <img src="/difficulties/EXTREME DEMON.png" alt="Demon" className={`${className} object-contain shrink-0 inline-block`} />;
+    case 'ACTIVITY':
+      return <Flame className={`${className} text-fuchsia-500`} />;
   }
 }
 

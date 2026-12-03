@@ -10,7 +10,8 @@ export type ProfileChartMode =
   | 'CREATOR'
   | 'STARS'
   | 'MOONS'
-  | 'DEMONS';
+  | 'DEMONS'
+  | 'ACTIVITY';
 
 export interface ChartPoint {
   date: string; // YYYY-MM-DD
@@ -46,6 +47,8 @@ export async function recordUserStatSnapshot(
     moonsRank: number | null;
     gdDemons: number;
     demonsRank: number | null;
+    activityPoints: number;
+    activityRank: number | null;
   }
 ) {
   const today = getVnDateString();
@@ -69,6 +72,8 @@ export async function recordUserStatSnapshot(
         moonsRank: current.moonsRank,
         gdDemons: current.gdDemons,
         demonsRank: current.demonsRank,
+        activityPoints: Math.round(current.activityPoints),
+        activityRank: current.activityRank,
       },
       update: {
         classicPt: current.classicPt,
@@ -85,6 +90,8 @@ export async function recordUserStatSnapshot(
         moonsRank: current.moonsRank,
         gdDemons: current.gdDemons,
         demonsRank: current.demonsRank,
+        activityPoints: Math.round(current.activityPoints),
+        activityRank: current.activityRank,
       },
     });
   } catch (err) {
@@ -196,6 +203,8 @@ export async function getUserChartHistory(
     moonsRank: number | null;
     gdDemons: number;
     demonsRank: number | null;
+    activityPoints: number;
+    activityRank: number | null;
   }
 ): Promise<Record<ProfileChartMode, ChartPoint[]>> {
   const today = getVnDateString();
@@ -272,6 +281,11 @@ export async function getUserChartHistory(
       (s) => ({ value: s.gdDemons, rank: s.demonsRank }),
       current.gdDemons,
       current.demonsRank
+    ),
+    ACTIVITY: buildSnapshotOnly(
+      (s) => ({ value: s.activityPoints, rank: s.activityRank }),
+      current.activityPoints,
+      current.activityRank
     ),
   };
 }

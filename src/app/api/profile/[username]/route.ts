@@ -1,4 +1,4 @@
-import { computeActivityPoints } from '@/lib/activityPoints';
+import { computeActivityPoints, getVnWeekString } from '@/lib/activityPoints';
 import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { publicApiError } from '@/lib/apiError';
 import { NextResponse } from 'next/server';
@@ -22,7 +22,7 @@ import {
 } from '@/lib/uploadthing';
 import { deleteUserAccount } from '@/lib/deleteUser';
 import { isSuperAdminUser, isStaffRole } from '@/lib/roles';
-import { clearLeaderboardCache, getPlayerLeaderboard, getCreatorLeaderboard, getStatLeaderboard } from '@/lib/leaderboard';
+import { clearLeaderboardCache, getPlayerLeaderboard, getCreatorLeaderboard, getStatLeaderboard, getActivityLeaderboard } from '@/lib/leaderboard';
 import { getUserChartHistory, recordUserStatSnapshot } from '@/lib/statSnapshots';
 import { validateBioContent } from '@/lib/contentFilter';
 import { validateLocation } from '@/lib/location';
@@ -476,7 +476,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
     const isGdVerified = Boolean(user.gdVerified);
 
     // Exact 100% Leaderboard rank matching
-    const [classicLb, platformerLb, challengeLb, creatorLb, starsLb, moonsLb, demonsLb] = await Promise.all([
+    const [classicLb, platformerLb, challengeLb, creatorLb, starsLb, moonsLb, demonsLb, activityLb] = await Promise.all([
       getPlayerLeaderboard('CLASSIC', 'ALL'),
       getPlayerLeaderboard('PLATFORMER', 'ALL'),
       getPlayerLeaderboard('CHALLENGE', 'ALL'),
@@ -484,6 +484,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       getStatLeaderboard('stars'),
       getStatLeaderboard('moons'),
       getStatLeaderboard('demons'),
+      getActivityLeaderboard('this'),
     ]);
 
     const rankOf = (list: Array<{ id: string }>) => {
@@ -519,6 +520,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
     moonsRank = exactMoonsRank;
     demonsRank = exactDemonsRank;
 
+    const currentWeekVn = getVnWeekString();
+    const weeklyActivityPoints =
+      !user.isBanned && !user.isHardBanned && user.activityDate === currentWeekVn
+        ? (user.activityPoints || 0)
+        : 0;
+    const activityRank = weeklyActivityPoints > 0 ? rankOf(activityLb) : null;
+
     const serverTotals = {
       CLASSIC: Math.max(classicLb.length, 1),
       PLATFORMER: Math.max(platformerLb.length, 1),
@@ -527,6 +535,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       STARS: Math.max(totalStarsCount, starsLb.length, 1),
       MOONS: Math.max(totalMoonsCount, moonsLb.length, 1),
       DEMONS: Math.max(totalDemonsCount, demonsLb.length, 1),
+      ACTIVITY: Math.max(activityLb.length, 1),
     };
 
     const top1Values = {
@@ -537,6 +546,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       STARS: Number((starsLb[0] as any)?.gdStars || 0),
       MOONS: Number((moonsLb[0] as any)?.gdMoons || 0),
       DEMONS: Number((demonsLb[0] as any)?.gdDemons || 0),
+      ACTIVITY: Number((activityLb[0] as any)?.activityPoints || 0),
     };
 
     const challengeRecords = dedupedRecords
@@ -601,6 +611,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       moonsRank,
       gdDemons: isGdVerified ? (user.gdDemons || 0) : 0,
       demonsRank,
+      activityPoints: weeklyActivityPoints,
+      activityRank,
     };
 
     if (!user.isBanned) {
@@ -730,7 +742,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         gdMoons: isGdVerified ? (user.gdMoons || 0) : 0,
         gdDemons: isGdVerified ? (user.gdDemons || 0) : 0,
         gdStatsUpdatedAt: isGdVerified ? user.gdStatsUpdatedAt : null,
-        activityPoints: user.activityPoints || 0,
+        activityPoints: weeklyActivityPoints,
         activityDate: user.activityDate,
         activityPrevStars: user.activityPrevStars || 0,
         activityPrevMoons: user.activityPrevMoons || 0,
@@ -780,6 +792,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         starsRank,
         moonsRank,
         demonsRank,
+        activityRank,
         hardestClassic,
         hardestPlatformer,
         hardestLevels,
@@ -1088,7 +1101,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userna
             : undefined,
         defaultProfileMode:
           body.defaultProfileMode !== undefined &&
-          ['CLASSIC', 'PLATFORMER', 'CHALLENGE', 'CREATOR', 'STARS', 'MOONS', 'DEMONS'].includes(String(body.defaultProfileMode))
+          ['CLASSIC', 'PLATFORMER', 'CHALLENGE', 'CREATOR', 'STARS', 'MOONS', 'DEMONS', 'ACTIVITY'].includes(String(body.defaultProfileMode))
             ? String(body.defaultProfileMode)
             : undefined,
         featuredCreatedLevelIds: Array.isArray(body.featuredCreatedLevelIds)

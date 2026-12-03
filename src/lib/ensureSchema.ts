@@ -11,7 +11,7 @@ async function columnSet(db: PrismaClient) {
       AND (
         (table_name = 'User' AND column_name IN ('tokenVersion', 'hardestClassicLevelId', 'hardestPlatformerLevelId', 'isBanned', 'bannedUntil', 'banReason', 'isHardBanned', 'hardBanReason', 'hardBannedAt', 'discordId', 'discordOAuthUsername', 'googleId', 'googleEmail', 'inputDevice', 'defaultProfileMode', 'featuredCreatedLevelIds', 'failedLoginAttempts', 'lockedUntil', 'lastFailedLoginAt', 'lastLoginAt', 'displayName', 'gdStars', 'gdMoons', 'gdDemons', 'gdHasGlobalRank', 'gdStatsUpdatedAt', 'gdIconSet', 'likedUserIds', 'displayedBadgeIds', 'hideAllBadges', 'activityPoints', 'activityDate', 'activityPrevStars', 'activityPrevMoons', 'activityPrevDemons', 'ownedThemes', 'hideSupporterPublic', 'supporterTotalMonths', 'supporterTotalAmount', 'lastSupportedAt', 'nameColor', 'nameGradient', 'nameGlow', 'nameFont', 'hasGlitchTheme', 'easterEggCompleted', 'easterEggPoints', 'easterEggCode', 'easterEggSpins', 'easterEggLastSlot', 'easterEggDailyCount', 'easterEggDailyDate'))
         OR (table_name = 'LevelRating' AND column_name = 'id')
-        OR (table_name = 'UserStatSnapshot' AND column_name = 'id')
+        OR (table_name = 'UserStatSnapshot' AND column_name IN ('id', 'activityPoints', 'activityRank'))
         OR (table_name = 'Otp' AND column_name = 'failedAttempts')
         OR (table_name = 'PageVisit' AND column_name = 'id')
         OR (table_name = 'ListChangeLog' AND column_name = 'id')
@@ -630,12 +630,21 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
         "moonsRank" INTEGER,
         "gdDemons" INTEGER NOT NULL DEFAULT 0,
         "demonsRank" INTEGER,
+        "activityPoints" INTEGER NOT NULL DEFAULT 0,
+        "activityRank" INTEGER,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT "UserStatSnapshot_pkey" PRIMARY KEY ("id"),
         CONSTRAINT "UserStatSnapshot_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
       )
     `).catch(() => {});
+  } else {
+    if (!have.has('UserStatSnapshot.activityPoints')) {
+      await db.$executeRawUnsafe(`ALTER TABLE "UserStatSnapshot" ADD COLUMN IF NOT EXISTS "activityPoints" INTEGER NOT NULL DEFAULT 0`).catch(() => {});
+    }
+    if (!have.has('UserStatSnapshot.activityRank')) {
+      await db.$executeRawUnsafe(`ALTER TABLE "UserStatSnapshot" ADD COLUMN IF NOT EXISTS "activityRank" INTEGER`).catch(() => {});
+    }
   }
 }
 

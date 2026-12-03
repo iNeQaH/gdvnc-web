@@ -853,6 +853,8 @@ model UserStatSnapshot {
   moonsRank      Int?
   gdDemons       Int      @default(0)
   demonsRank     Int?
+  activityPoints Int      @default(0)
+  activityRank   Int?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

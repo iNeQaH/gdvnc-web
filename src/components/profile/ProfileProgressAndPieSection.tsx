@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Star, Gamepad2, Crosshair, Wrench, Moon, Goal } from 'lucide-react';
+import { Star, Gamepad2, Crosshair, Wrench, Moon, Goal, Flame } from 'lucide-react';
 import type { ProfileChartMode } from '@/lib/statSnapshots';
 
 const PROGRESS_MODES: Array<{
@@ -16,6 +16,7 @@ const PROGRESS_MODES: Array<{
   { id: 'STARS', label: 'Star', color: '#eab308' },          // vàng
   { id: 'MOONS', label: 'Moon', color: '#38bdf8' },          // xanh dương
   { id: 'DEMONS', label: 'Demon', color: '#ef4444' },        // đỏ
+  { id: 'ACTIVITY', label: 'Hoạt động', color: '#d946ef' },  // tím hồng (tuần)
 ];
 
 function ModeIcon({ mode, className = 'w-4 h-4' }: { mode: ProfileChartMode; className?: string }) {
@@ -34,6 +35,8 @@ function ModeIcon({ mode, className = 'w-4 h-4' }: { mode: ProfileChartMode; cla
       return <Moon className={`${className} text-sky-400 fill-sky-400`} />;
     case 'DEMONS':
       return <img src="/difficulties/EXTREME DEMON.png" alt="Demon" className={`${className} object-contain shrink-0 inline-block`} />;
+    case 'ACTIVITY':
+      return <Flame className={`${className} text-fuchsia-500`} />;
   }
 }
 

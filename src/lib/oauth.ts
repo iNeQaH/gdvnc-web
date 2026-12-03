@@ -22,8 +22,7 @@ export function getSiteOrigin(req: Request): string {
   }
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
   if (configured) return configured;
-  const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || url.protocol.replace(':', '') || 'https';
-  return `${proto}://${host}`;
+  return `https://${host}`;
 }
 
 export function getOAuthCredentials(provider: OAuthProvider): { clientId: string; clientSecret: string } | null {
