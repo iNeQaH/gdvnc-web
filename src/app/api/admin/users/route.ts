@@ -27,6 +27,9 @@ const userSelect = {
   isBanned: true,
   bannedUntil: true,
   banReason: true,
+  isHardBanned: true,
+  hardBanReason: true,
+  hardBannedAt: true,
 } satisfies Prisma.UserSelect;
 
 function searchClause(query: string): Prisma.UserWhereInput | undefined {
@@ -56,7 +59,9 @@ export async function GET(req: Request) {
     } else if (roleParam === 'SUPPORTER') {
       and.push({ supporterUntil: { gt: new Date() } });
     } else if (roleParam === 'BANNED') {
-      and.push({ isBanned: true });
+      and.push({ isBanned: true, isHardBanned: false });
+    } else if (roleParam === 'HARD_BANNED') {
+      and.push({ isHardBanned: true });
     }
 
     const where: Prisma.UserWhereInput | undefined = and.length ? { AND: and } : undefined;

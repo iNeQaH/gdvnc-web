@@ -379,24 +379,22 @@ export default function LevelsListPage({
         ) : (
           levels.map((lvl, idx) => {
             const listRank = (currentPage - 1) * pageSize + idx + 1;
-            const placement = searching
-              ? (classicRanking && lvl.classicRank
-                  ? '#' + lvl.classicRank
+            const placement: string | null = searching
+              ? (classicRanking && lvl.placement
+                  ? '#' + lvl.placement
                   : vnRanking && lvl.vnPlacement
                     ? '#' + lvl.vnPlacement
-                    : lvl.classicRank
-                      ? '#' + lvl.classicRank
-                      : lvl.placement
-                        ? '#' + lvl.placement
-                        : lvl.vnPlacement
-                          ? '#' + lvl.vnPlacement
-                          : '#-')
+                    : lvl.placement
+                      ? '#' + lvl.placement
+                      : lvl.vnPlacement
+                        ? '#' + lvl.vnPlacement
+                        : null)
               : classicRanking
-                ? (lvl.classicRank ? '#' + lvl.classicRank : '#-')
+                ? (lvl.placement ? '#' + lvl.placement : null)
                 : vnRanking
-                  ? (lvl.vnPlacement ? '#' + lvl.vnPlacement : '-')
+                  ? (lvl.vnPlacement ? '#' + lvl.vnPlacement : null)
                   : isChallengeList
-                    ? (lvl.placement ? '#' + lvl.placement : '#-')
+                    ? (lvl.placement ? '#' + lvl.placement : null)
                     : (lvl.placement ? '#' + lvl.placement : '#' + listRank);
             if (viewMode === 'list') {
               return (
@@ -405,9 +403,11 @@ export default function LevelsListPage({
                   className="group relative overflow-hidden flex items-center justify-between p-3 gap-3"
                 >
                   <Link href={levelPath(lvl)} className="flex items-center gap-3.5 flex-1 min-w-0">
-                    <span className="w-10 text-center text-xs font-black shrink-0 px-1.5 py-1 rounded-lg bg-black/5 dark:bg-white/10 ui-title">
-                      {placement}
-                    </span>
+                    {placement && (
+                      <span className="w-10 text-center text-xs font-black shrink-0 px-1.5 py-1 rounded-lg bg-black/5 dark:bg-white/10 ui-title">
+                        {placement}
+                      </span>
+                    )}
 
                     <div className="relative w-14 h-9 rounded-lg overflow-hidden shrink-0 border border-black/10 dark:border-white/10">
                       <img src={getThumbnail(lvl)} alt="" className="w-full h-full object-cover" />
@@ -513,9 +513,11 @@ export default function LevelsListPage({
                 <Link href={levelPath(lvl)} className="relative p-4 flex flex-col h-full justify-between text-white z-10">
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-1.5">
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-black/60 backdrop-blur-sm border border-white/20">
-                        {placement}
-                      </span>
+                      {placement && (
+                        <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-black/60 backdrop-blur-sm border border-white/20">
+                          {placement}
+                        </span>
+                      )}
                       {lvl.minPercent && lvl.minPercent < 100 && (
                         <span className="px-2 py-1 rounded-lg text-[10px] font-black bg-black/60 backdrop-blur-sm border border-white/20">
                           {t('levelslist.min_percent_val', { n: lvl.minPercent })}

@@ -32,7 +32,7 @@ export function normalizeTagList(raw: unknown): string[] {
 
 export interface DefaultLevelTagSeed {
   name: string;
-  group: 'GAMEPLAY' | 'STYLE' | 'THEME' | 'META';
+  group: 'GAMEPLAY' | 'STYLE';
   icon: string;
   color: string;
   description: string;
@@ -73,6 +73,9 @@ export const DEFAULT_LEVEL_TAGS: DefaultLevelTagSeed[] = [
   { name: 'Spider', group: 'GAMEPLAY', icon: 'Bug', color: '#9600ff', description: 'Có các đoạn Spider nổi bật hoặc khó.' },
   { name: 'Swing', group: 'GAMEPLAY', icon: 'Orbit', color: '#ffff00', description: 'Có các đoạn Swing nổi bật hoặc khó.' },
   { name: 'Jetpack', group: 'GAMEPLAY', icon: 'Flame', color: '#ff00ff', description: 'Có các đoạn Jetpack nổi bật hoặc khó.' },
+  { name: 'XXL', group: 'GAMEPLAY', icon: 'Timer', color: '#646496', description: 'Thời lượng siêu dài (trên 4 phút Classic / 15 phút Plat).' },
+  { name: '2P', group: 'GAMEPLAY', icon: 'Users2', color: '#ff7800', description: 'Có chế độ 2 người chơi (2-Player).' },
+  { name: 'Fixed Hitboxes', group: 'GAMEPLAY', icon: 'ShieldCheck', color: '#e2e8f0', description: 'Sửa hitbox chính xác hơn mặc định.' },
 
   // STYLE
   { name: 'Standard', group: 'STYLE', icon: 'Square', color: '#ff4b4b', description: 'Phong cách vật thể mặc định kiểu RobTop.' },
@@ -90,37 +93,30 @@ export const DEFAULT_LEVEL_TAGS: DefaultLevelTagSeed[] = [
   { name: 'Experimental', group: 'STYLE', icon: 'FlaskConical', color: '#19ff19', description: 'Thử nghiệm phong cách trang trí mới lạ.' },
   { name: 'Circles', group: 'STYLE', icon: 'Sun', color: '#ff4b4b', description: 'Phong cách Nine Circles nhấp nháy ở đoạn Wave.' },
   { name: 'Sunset', group: 'STYLE', icon: 'Sunset', color: '#ff4619', description: 'Nền hoàng hôn cam đỏ với khối đen tương phản.' },
-
-  // THEME
-  { name: '1.0', group: 'THEME', icon: 'History', color: '#0091ff', description: 'Chủ đề phong cách phiên bản 1.0.' },
-  { name: '1.9', group: 'THEME', icon: 'History', color: '#ff00ff', description: 'Chủ đề phong cách phiên bản 1.9.' },
-  { name: 'Hell', group: 'THEME', icon: 'Flame', color: '#ff0000', description: 'Chủ đề địa ngục, tông đỏ đen và lửa.' },
-  { name: 'Heaven', group: 'THEME', icon: 'Feather', color: '#f0f0ff', description: 'Chủ đề thiên đường, tông trắng vàng và mây.' },
-  { name: 'Space', group: 'THEME', icon: 'Stars', color: '#0064ff', description: 'Chủ đề vũ trụ, hành tinh và bầu trời sao.' },
-  { name: 'Night', group: 'THEME', icon: 'Moon', color: '#645ad2', description: 'Chủ đề ban đêm với tông màu tối.' },
-  { name: 'Dark', group: 'THEME', icon: 'MoonStar', color: '#646464', description: 'Hình ảnh tối, u ám.' },
-  { name: 'Cold', group: 'THEME', icon: 'Snowflake', color: '#32c8ff', description: 'Chủ đề băng tuyết, lạnh giá.' },
-  { name: 'Aquatic', group: 'THEME', icon: 'Droplets', color: '#0096ff', description: 'Chủ đề đại dương và dưới nước.' },
-  { name: 'Cave', group: 'THEME', icon: 'Mountain', color: '#7d7d7d', description: 'Chủ đề hang động, đá tối.' },
-  { name: 'Factory', group: 'THEME', icon: 'Factory', color: '#a0a0a0', description: 'Chủ đề nhà máy công nghiệp, máy móc.' },
-  { name: 'Fantasy', group: 'THEME', icon: 'Sparkle', color: '#c896ff', description: 'Chủ đề phép thuật và thế giới giả tưởng.' },
-  { name: 'Horror', group: 'THEME', icon: 'Ghost', color: '#960000', description: 'Chủ đề kinh dị, rùng rợn.' },
-  { name: 'Monochromatic', group: 'THEME', icon: 'Contrast', color: '#94a3b8', description: 'Sử dụng một bảng màu đơn sắc xuyên suốt.' },
-  { name: 'Colorful', group: 'THEME', icon: 'Rainbow', color: '#ff00ff', description: 'Bảng màu đa dạng, rực rỡ.' },
-  { name: 'Retro', group: 'THEME', icon: 'Gamepad2', color: '#00ff00', description: 'Thẩm mỹ retro, đường nét neon cổ điển.' },
-  { name: 'Futuristic', group: 'THEME', icon: 'Rocket', color: '#32ffff', description: 'Chủ đề tương lai, công nghệ cao.' },
-
-  // META
-  { name: 'Collab', group: 'META', icon: 'Users', color: '#64ff64', description: 'Màn chơi hợp tác giữa nhiều Creator.' },
-  { name: 'NONG', group: 'META', icon: 'Music', color: '#5050ff', description: 'Dùng nhạc ngoài Newgrounds (cần tải file thay thế).' },
-  { name: 'XXL', group: 'META', icon: 'Timer', color: '#646496', description: 'Thời lượng siêu dài (trên 4 phút Classic / 15 phút Plat).' },
-  { name: '2P', group: 'META', icon: 'Users2', color: '#ff7800', description: 'Có chế độ 2 người chơi (2-Player).' },
-  { name: 'Remake', group: 'META', icon: 'RefreshCw', color: '#c89664', description: 'Làm lại từ một màn chơi khác.' },
-  { name: 'Flashy', group: 'META', icon: 'Zap', color: '#ffff00', description: 'Nhiều ánh sáng nhấp nháy mạnh.' },
-  { name: '3D', group: 'META', icon: 'Box', color: '#9696ff', description: 'Có hiệu ứng 3D ảnh hưởng đến gameplay.' },
-  { name: 'Story', group: 'META', icon: 'BookOpen', color: '#969696', description: 'Màn chơi có cốt truyện.' },
-  { name: 'Fixed Hitboxes', group: 'META', icon: 'ShieldCheck', color: '#e2e8f0', description: 'Sửa hitbox chính xác hơn mặc định.' },
-  { name: 'Multi Path', group: 'META', icon: 'GitBranch', color: '#ff64ff', description: 'Có nhiều nhánh đường để đi.' },
+  { name: '1.0', group: 'STYLE', icon: 'History', color: '#0091ff', description: 'Chủ đề phong cách phiên bản 1.0.' },
+  { name: '1.9', group: 'STYLE', icon: 'History', color: '#ff00ff', description: 'Chủ đề phong cách phiên bản 1.9.' },
+  { name: 'Hell', group: 'STYLE', icon: 'Flame', color: '#ff0000', description: 'Chủ đề địa ngục, tông đỏ đen và lửa.' },
+  { name: 'Heaven', group: 'STYLE', icon: 'Feather', color: '#f0f0ff', description: 'Chủ đề thiên đường, tông trắng vàng và mây.' },
+  { name: 'Space', group: 'STYLE', icon: 'Stars', color: '#0064ff', description: 'Chủ đề vũ trụ, hành tinh và bầu trời sao.' },
+  { name: 'Night', group: 'STYLE', icon: 'Moon', color: '#645ad2', description: 'Chủ đề ban đêm với tông màu tối.' },
+  { name: 'Dark', group: 'STYLE', icon: 'MoonStar', color: '#646464', description: 'Hình ảnh tối, u ám.' },
+  { name: 'Cold', group: 'STYLE', icon: 'Snowflake', color: '#32c8ff', description: 'Chủ đề băng tuyết, lạnh giá.' },
+  { name: 'Aquatic', group: 'STYLE', icon: 'Droplets', color: '#0096ff', description: 'Chủ đề đại dương và dưới nước.' },
+  { name: 'Cave', group: 'STYLE', icon: 'Mountain', color: '#7d7d7d', description: 'Chủ đề hang động, đá tối.' },
+  { name: 'Factory', group: 'STYLE', icon: 'Factory', color: '#a0a0a0', description: 'Chủ đề nhà máy công nghiệp, máy móc.' },
+  { name: 'Fantasy', group: 'STYLE', icon: 'Sparkle', color: '#c896ff', description: 'Chủ đề phép thuật và thế giới giả tưởng.' },
+  { name: 'Horror', group: 'STYLE', icon: 'Ghost', color: '#960000', description: 'Chủ đề kinh dị, rùng rợn.' },
+  { name: 'Monochromatic', group: 'STYLE', icon: 'Contrast', color: '#94a3b8', description: 'Sử dụng một bảng màu đơn sắc xuyên suốt.' },
+  { name: 'Colorful', group: 'STYLE', icon: 'Rainbow', color: '#ff00ff', description: 'Bảng màu đa dạng, rực rỡ.' },
+  { name: 'Retro', group: 'STYLE', icon: 'Gamepad2', color: '#00ff00', description: 'Thẩm mỹ retro, đường nét neon cổ điển.' },
+  { name: 'Futuristic', group: 'STYLE', icon: 'Rocket', color: '#32ffff', description: 'Chủ đề tương lai, công nghệ cao.' },
+  { name: 'Collab', group: 'STYLE', icon: 'Users', color: '#64ff64', description: 'Màn chơi hợp tác giữa nhiều Creator.' },
+  { name: 'NONG', group: 'STYLE', icon: 'Music', color: '#5050ff', description: 'Dùng nhạc ngoài Newgrounds (cần tải file thay thế).' },
+  { name: 'Remake', group: 'STYLE', icon: 'RefreshCw', color: '#c89664', description: 'Làm lại từ một màn chơi khác.' },
+  { name: 'Flashy', group: 'STYLE', icon: 'Zap', color: '#ffff00', description: 'Nhiều ánh sáng nhấp nháy mạnh.' },
+  { name: '3D', group: 'STYLE', icon: 'Box', color: '#9696ff', description: 'Có hiệu ứng 3D ảnh hưởng đến gameplay.' },
+  { name: 'Story', group: 'STYLE', icon: 'BookOpen', color: '#969696', description: 'Màn chơi có cốt truyện.' },
+  { name: 'Multi Path', group: 'STYLE', icon: 'GitBranch', color: '#ff64ff', description: 'Có nhiều nhánh đường để đi.' },
 ];
 
 let seededOnce = false;

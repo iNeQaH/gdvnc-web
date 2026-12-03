@@ -622,6 +622,7 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
     where: {
       [field]: { gt: 0 },
       isBanned: false,
+      isHardBanned: false,
     },
     orderBy: { [field]: 'desc' },
     select: {

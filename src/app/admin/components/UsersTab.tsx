@@ -105,7 +105,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
 
   // User management state
   const [userQuery, setUserQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'MODERATOR' | 'SUPPORTER' | 'USER' | 'BANNED'>('ALL');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'MODERATOR' | 'SUPPORTER' | 'USER' | 'BANNED' | 'HARD_BANNED'>('ALL');
   const [usersList, setUsersList] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [userSortOrder, setUserSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -159,6 +159,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
 
   // Ban / Unban Modal state
   const [banTarget, setBanTarget] = useState<any | null>(null);
+  const [banMode, setBanMode] = useState<'suspend' | 'hard_ban'>('suspend');
   const [banReason, setBanReason] = useState('');
   const [banDuration, setBanDuration] = useState<'permanent' | '1' | '3' | '7' | '30' | '90' | 'custom'>('permanent');
   const [banCustomDays, setBanCustomDays] = useState<string>('14');
@@ -289,9 +290,12 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
 
   const handleConfirmBanToggle = async () => {
     if (!banTarget) return;
-    const action = banTarget.isBanned ? 'unban' : 'ban';
-    if (action === 'ban' && !banReason.trim()) {
-      showToast('Vui lòng nhập lý do đình chỉ tài khoản.', 'error');
+    const isHard = banMode === 'hard_ban';
+    const action = isHard
+      ? (banTarget.isHardBanned ? 'unhard_ban' : 'hard_ban')
+      : (banTarget.isBanned ? 'unban' : 'ban');
+    if ((action === 'ban' || action === 'hard_ban') && !banReason.trim()) {
+      showToast(action === 'hard_ban' ? 'Vui lòng nhập lý do BAN tài khoản.' : 'Vui lòng nhập lý do đình chỉ tài khoản.', 'error');
       return;
     }
     const durationDays = action === 'ban'
@@ -448,7 +452,10 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
       return u.supporterUntil && new Date(u.supporterUntil) > new Date();
     }
     if (roleFilter === 'BANNED') {
-      return Boolean(u.isBanned);
+      return Boolean(u.isBanned && !u.isHardBanned);
+    }
+    if (roleFilter === 'HARD_BANNED') {
+      return Boolean(u.isHardBanned);
     }
     return u.role === roleFilter;
   });
@@ -537,6 +544,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
               { id: 'SUPPORTER', label: 'Supporter' },
               { id: 'USER', label: t('admin.filter_user') },
               { id: 'BANNED', label: language === 'en' ? 'Suspended' : 'Đã đình chỉ' },
+              { id: 'HARD_BANNED', label: language === 'en' ? 'Banned' : 'Đã BAN' },
             ].map((rf) => (
               <button
                 key={rf.id}
@@ -602,9 +610,17 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                               </div>
                             )}
                             <span className="font-bold ui-title truncate">{user.username}</span>
-                            {user.isBanned && (
+                            {user.isHardBanned ? (
                               <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-red-500/15 text-red-500 border border-red-500/20 shrink-0"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-red-600/20 text-red-500 border border-red-600/40 shrink-0"
+                                title={user.hardBanReason ? `BAN vĩnh viễn - Lý do: ${user.hardBanReason}` : 'BAN vĩnh viễn'}
+                              >
+                                <ShieldAlert className="w-2.5 h-2.5" />
+                                BAN
+                              </span>
+                            ) : user.isBanned && (
+                              <span
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-orange-500/15 text-orange-500 border border-orange-500/25 shrink-0"
                                 title={user.bannedUntil ? `Đình chỉ đến: ${new Date(user.bannedUntil).toLocaleString('vi-VN')}${user.banReason ? ` - Lý do: ${user.banReason}` : ''}` : `Đình chỉ vĩnh viễn${user.banReason ? ` - Lý do: ${user.banReason}` : ''}`}
                               >
                                 <Ban className="w-2.5 h-2.5" />
@@ -708,22 +724,43 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                           {!isTargetSuper && currentUser?.role === 'ADMIN' && user.id !== currentUser?.id && (
                             <button
                               type="button"
-                              title={user.isBanned ? 'Mở khoá tài khoản' : 'Đình chỉ tài khoản'}
+                              title={user.isBanned && !user.isHardBanned ? 'Gỡ đình chỉ tài khoản' : 'Đình chỉ tài khoản (không ẩn profile)'}
                               onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
+                                setBanMode('suspend');
                                 setBanTarget(user);
                                 setBanReason('');
                                 setBanDuration('permanent');
                                 setBanCustomDays('14');
                               }}
                               className={`p-1.5 rounded-lg border border-transparent transition-all cursor-pointer inline-flex items-center gap-1 ${
-                                user.isBanned
+                                user.isBanned && !user.isHardBanned
                                   ? 'text-emerald-500 hover:bg-emerald-500/10 hover:border-emerald-500/20'
                                   : 'text-orange-500 hover:bg-orange-500/10 hover:border-orange-500/20'
                               }`}
                             >
-                              {user.isBanned ? <Unlock className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                              {user.isBanned && !user.isHardBanned ? <Unlock className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                            </button>
+                          )}
+                          {!isTargetSuper && currentUser?.role === 'ADMIN' && user.id !== currentUser?.id && (
+                            <button
+                              type="button"
+                              title={user.isHardBanned ? 'Gỡ BAN tài khoản' : 'BAN tài khoản (ẩn mọi thứ)'}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setBanMode('hard_ban');
+                                setBanTarget(user);
+                                setBanReason('');
+                              }}
+                              className={`p-1.5 rounded-lg border border-transparent transition-all cursor-pointer inline-flex items-center gap-1 ${
+                                user.isHardBanned
+                                  ? 'text-emerald-500 hover:bg-emerald-500/10 hover:border-emerald-500/20'
+                                  : 'text-red-600 hover:bg-red-600/10 hover:border-red-600/20'
+                              }`}
+                            >
+                              <ShieldAlert className="w-4 h-4" />
                             </button>
                           )}
                           {!isTargetSuper && currentUser?.role === 'ADMIN' && user.id !== currentUser?.id && (
@@ -1184,30 +1221,51 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
           )}
 
           {isFullAdmin && !isSuperAdminUser(contextMenu.user) && contextMenu.user.id !== currentUser?.id && (
-            <button
-              type="button"
-              onClick={() => {
-                const u = contextMenu.user;
-                setContextMenu((prev) => ({ ...prev, visible: false }));
-                setBanTarget(u);
-                setBanReason('');
-              }}
-              className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors text-left cursor-pointer ${
-                contextMenu.user.isBanned
-                  ? 'text-green-500 hover:bg-green-500/10'
-                  : 'text-orange-500 hover:bg-orange-500/10'
-              }`}
-            >
-              {contextMenu.user.isBanned ? (
-                <>
-                  <Unlock className="w-3.5 h-3.5" /> Mở khoá tài khoản
-                </>
-              ) : (
-                <>
-                  <Ban className="w-3.5 h-3.5" /> Khoá tài khoản
-                </>
-              )}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const u = contextMenu.user;
+                  setContextMenu((prev) => ({ ...prev, visible: false }));
+                  setBanMode('suspend');
+                  setBanTarget(u);
+                  setBanReason('');
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors text-left cursor-pointer ${
+                  contextMenu.user.isBanned && !contextMenu.user.isHardBanned
+                    ? 'text-green-500 hover:bg-green-500/10'
+                    : 'text-orange-500 hover:bg-orange-500/10'
+                }`}
+              >
+                {contextMenu.user.isBanned && !contextMenu.user.isHardBanned ? (
+                  <>
+                    <Unlock className="w-3.5 h-3.5" /> Gỡ đình chỉ tài khoản
+                  </>
+                ) : (
+                  <>
+                    <Ban className="w-3.5 h-3.5" /> Đình chỉ tài khoản
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const u = contextMenu.user;
+                  setContextMenu((prev) => ({ ...prev, visible: false }));
+                  setBanMode('hard_ban');
+                  setBanTarget(u);
+                  setBanReason('');
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors text-left cursor-pointer ${
+                  contextMenu.user.isHardBanned
+                    ? 'text-emerald-500 hover:bg-emerald-500/10'
+                    : 'text-red-600 hover:bg-red-600/10'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                {contextMenu.user.isHardBanned ? 'Gỡ BAN tài khoản' : 'BAN tài khoản (ẩn mọi thứ)'}
+              </button>
+            </>
           )}
 
           {isFullAdmin && !isSuperAdminUser(contextMenu.user) && contextMenu.user.id !== currentUser?.id && (
@@ -1627,9 +1685,21 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
-              <h3 className={`font-extrabold text-sm sm:text-base flex items-center gap-2 ${banTarget.isBanned ? 'text-green-500' : 'text-red-500'}`}>
-                {banTarget.isBanned ? <Unlock className="w-5 h-5" /> : <Ban className="w-5 h-5" />}
-                {banTarget.isBanned ? `Mở khoá tài khoản: ${banTarget.username}` : `Khoá tài khoản: ${banTarget.username}`}
+              <h3 className={`font-extrabold text-sm sm:text-base flex items-center gap-2 ${
+                (banMode === 'hard_ban' ? banTarget.isHardBanned : banTarget.isBanned && !banTarget.isHardBanned)
+                  ? 'text-green-500'
+                  : banMode === 'hard_ban'
+                  ? 'text-red-600'
+                  : 'text-orange-500'
+              }`}>
+                {(banMode === 'hard_ban' ? banTarget.isHardBanned : banTarget.isBanned && !banTarget.isHardBanned)
+                  ? <Unlock className="w-5 h-5" />
+                  : banMode === 'hard_ban'
+                  ? <ShieldAlert className="w-5 h-5" />
+                  : <Ban className="w-5 h-5" />}
+                {banMode === 'hard_ban'
+                  ? (banTarget.isHardBanned ? `Gỡ BAN tài khoản: ${banTarget.username}` : `BAN tài khoản: ${banTarget.username}`)
+                  : (banTarget.isBanned && !banTarget.isHardBanned ? `Gỡ đình chỉ tài khoản: ${banTarget.username}` : `Đình chỉ tài khoản: ${banTarget.username}`)}
               </h3>
               <button
                 type="button"
@@ -1640,34 +1710,40 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
               </button>
             </div>
 
-            {banTarget.isBanned ? (
+            {(banMode === 'hard_ban' ? banTarget.isHardBanned : banTarget.isBanned && !banTarget.isHardBanned) ? (
               <div className="space-y-3">
                 <div className="p-3 rounded-2xl border text-xs space-y-1.5" style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)', borderColor: 'rgba(239, 68, 68, 0.25)' }}>
                   <div className="font-bold text-red-500 flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4 shrink-0" />
-                    Trạng thái: Đang bị đình chỉ hoạt động
+                    {banMode === 'hard_ban' ? 'Trạng thái: Đang bị BAN vĩnh viễn (ẩn toàn bộ)' : 'Trạng thái: Đang bị đình chỉ hoạt động'}
                   </div>
-                  <div className="ui-dim">
-                    <span className="font-semibold text-[color:var(--text-title)]">Thời hạn:</span>{' '}
-                    {banTarget.bannedUntil ? `Đến ${new Date(banTarget.bannedUntil).toLocaleString('vi-VN')} (${Math.max(1, Math.ceil((new Date(banTarget.bannedUntil).getTime() - Date.now()) / 86400000))} ngày nữa)` : 'Vĩnh viễn'}
-                  </div>
-                  {banTarget.banReason && (
+                  {banMode !== 'hard_ban' && (
                     <div className="ui-dim">
-                      <span className="font-semibold text-[color:var(--text-title)]">Lý do:</span> {banTarget.banReason}
+                      <span className="font-semibold text-[color:var(--text-title)]">Thời hạn:</span>{' '}
+                      {banTarget.bannedUntil ? `Đến ${new Date(banTarget.bannedUntil).toLocaleString('vi-VN')} (${Math.max(1, Math.ceil((new Date(banTarget.bannedUntil).getTime() - Date.now()) / 86400000))} ngày nữa)` : 'Vĩnh viễn'}
+                    </div>
+                  )}
+                  {(banMode === 'hard_ban' ? banTarget.hardBanReason : banTarget.banReason) && (
+                    <div className="ui-dim">
+                      <span className="font-semibold text-[color:var(--text-title)]">Lý do:</span> {banMode === 'hard_ban' ? banTarget.hardBanReason : banTarget.banReason}
                     </div>
                   )}
                 </div>
                 <p className="text-xs ui-dim leading-relaxed">
-                  Bạn có muốn mở khoá tài khoản cho <span className="font-bold text-[color:var(--text-title)]">{banTarget.username}</span> ngay bây giờ? Người dùng sẽ có thể đăng nhập và gửi kỷ lục trở lại bình thường.
+                  Bạn có muốn {banMode === 'hard_ban' ? 'gỡ BAN' : 'gỡ đình chỉ'} cho <span className="font-bold text-[color:var(--text-title)]">{banTarget.username}</span> ngay bây giờ?
                 </p>
               </div>
             ) : (
               <div className="space-y-3.5">
                 <p className="text-xs ui-dim leading-relaxed">
-                  Khi bị đình chỉ, người dùng <span className="font-bold text-[color:var(--text-title)]">{banTarget.username}</span> sẽ bị đăng xuất ngay lập tức, hồ sơ cá nhân sẽ bị ẩn toàn bộ thông tin với người ngoài và bị khoá các tính năng.
+                  {banMode === 'hard_ban' ? (
+                    <>Khi bị <strong className="text-red-500">BAN</strong>, tài khoản <span className="font-bold text-[color:var(--text-title)]">{banTarget.username}</span> sẽ bị ẩn toàn bộ thông tin, không thể đăng nhập hay thao tác trên web, nhưng không bị xóa khỏi hệ thống.</>
+                  ) : (
+                    <>Khi bị <strong className="text-orange-500">Đình chỉ</strong>, người dùng <span className="font-bold text-[color:var(--text-title)]">{banTarget.username}</span> sẽ bị đăng xuất và khoá tương tác, nhưng vẫn hiển thị trang cá nhân (kèm thông báo đình chỉ).</>
+                  )}
                 </p>
 
-                {/* Duration selection */}
+                {banMode !== 'hard_ban' && (
                 <div className="space-y-2">
                   <label className="block text-xs font-bold ui-title flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-red-500" />
@@ -1736,13 +1812,14 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                     </span>
                   </div>
                 </div>
+                )}
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold ui-title">Lý do đình chỉ tài khoản:</label>
+                  <label className="block text-xs font-bold ui-title">{banMode === 'hard_ban' ? 'Lý do BAN tài khoản:' : 'Lý do đình chỉ tài khoản:'}</label>
                   <textarea
                     value={banReason}
                     onChange={(e) => setBanReason(e.target.value)}
-                    placeholder="Nhập lý do đình chỉ tài khoản..."
+                    placeholder={banMode === 'hard_ban' ? 'Nhập lý do BAN tài khoản...' : 'Nhập lý do đình chỉ tài khoản...'}
                     rows={3}
                     className="w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-red-500/50"
                     style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
@@ -1764,20 +1841,22 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
               </button>
               <button
                 type="button"
-                disabled={banningUser || (!banTarget.isBanned && !banReason.trim())}
+                disabled={banningUser || (!(banMode === 'hard_ban' ? banTarget.isHardBanned : banTarget.isBanned && !banTarget.isHardBanned) && !banReason.trim())}
                 onClick={handleConfirmBanToggle}
                 className={`px-4 py-2 rounded-xl text-xs font-bold text-white transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5 ${
-                  banTarget.isBanned ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
+                  (banMode === 'hard_ban' ? banTarget.isHardBanned : banTarget.isBanned && !banTarget.isHardBanned)
+                    ? 'bg-green-600 hover:bg-green-700'
+                    : 'bg-red-600 hover:bg-red-700'
                 }`}
               >
                 {banningUser ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Đang xử lý...
                   </>
-                ) : banTarget.isBanned ? (
-                  'Xác nhận mở khoá'
+                ) : (banMode === 'hard_ban' ? banTarget.isHardBanned : banTarget.isBanned && !banTarget.isHardBanned) ? (
+                  banMode === 'hard_ban' ? 'Xác nhận gỡ BAN' : 'Xác nhận mở khoá'
                 ) : (
-                  'Xác nhận khoá tài khoản'
+                  banMode === 'hard_ban' ? 'Xác nhận BAN tài khoản' : 'Xác nhận đình chỉ'
                 )}
               </button>
             </div>

@@ -114,19 +114,43 @@ export function calculateBasePt(
   return Math.max(0, Math.round(a / Math.sqrt((placement - 1) / 50 + b) - 1000));
 }
 
+export const PROFILE_RANK_WEIGHT_TIERS = [
+  { maxRank: 1, weight: 1.0 },
+  { maxRank: 2, weight: 0.9 },
+  { maxRank: 3, weight: 0.8 },
+  { maxRank: 4, weight: 0.65 },
+  { maxRank: 5, weight: 0.55 },
+  { maxRank: 10, weight: 0.3 },
+  { maxRank: 50, weight: 0.18 },
+  { maxRank: 100, weight: 0.06 },
+  { maxRank: 200, weight: 0.03 },
+  { maxRank: 500, weight: 0.01 },
+  { maxRank: Number.POSITIVE_INFINITY, weight: 0.005 },
+] as const;
+
+/**
+ * Tiered weight multiplier for the z-th hardest level (1-based) on a player's profile.
+ */
+export function getProfileRankWeight(rank1Based: number): number {
+  if (!Number.isFinite(rank1Based) || rank1Based < 1) return 0;
+  for (const tier of PROFILE_RANK_WEIGHT_TIERS) {
+    if (rank1Based <= tier.maxRank) return tier.weight;
+  }
+  return 0.005;
+}
+
 export function calculateTotalPt(basePts: number[], _decay = RANKED_DECAY): number {
   if (!basePts || basePts.length === 0) return 0;
+  const sorted = basePts.filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => b - a);
   let total = 0;
-  for (let i = 0; i < basePts.length; i++) {
-    total += basePts[i];
+  for (let i = 0; i < sorted.length; i++) {
+    total += sorted[i] * getProfileRankWeight(i + 1);
   }
   return Number(total.toFixed(2));
 }
 
 export function calculatePlayerPt(rankedPts: number[], unrankedPts: number[] = []): number {
-  const ranked = calculateTotalPt(rankedPts, 1);
-  const unranked = calculateTotalPt(unrankedPts, 1);
-  return Number((ranked + unranked).toFixed(2));
+  return calculateTotalPt([...(rankedPts || []), ...(unrankedPts || [])]);
 }
 
 export interface PtBreakdownItem {
@@ -150,33 +174,29 @@ function awardedOf(lvl: BreakdownLevel): number {
   return typeof lvl.awardedPt === 'number' ? lvl.awardedPt : Number(lvl.basePt || 0);
 }
 
-function weighPool(levels: BreakdownLevel[], decay: number, cap: number, rankOffset: number) {
-  const sorted = [...levels].sort((a, b) => awardedOf(b) - awardedOf(a));
-  const counted = sorted.slice(0, cap);
-  const overflow = sorted.slice(cap);
-  const items = counted.map((lvl, index) => {
-    const weight = Math.pow(decay, index);
+function weighPool(levels: BreakdownLevel[], rankOffset: number) {
+  const sorted = [...levels].sort((a, b) => {
+    const diff = awardedOf(b) - awardedOf(a);
+    if (diff !== 0) return diff;
+    return (a.placement ?? Number.POSITIVE_INFINITY) - (b.placement ?? Number.POSITIVE_INFINITY);
+  });
+  let rawTotal = 0;
+  const items = sorted.map((lvl, index) => {
+    const rankInProfile = rankOffset + index + 1;
+    const weight = getProfileRankWeight(rankInProfile);
     const awardedPt = awardedOf(lvl);
-    const weightedPt = Number((awardedPt * weight).toFixed(2));
+    const rawWeighted = awardedPt * weight;
+    rawTotal += rawWeighted;
     return {
       ...lvl,
       awardedPt,
       levelName: lvl.name,
       weightPercent: Number((weight * 100).toFixed(1)),
-      weightedPt,
-      rankInProfile: rankOffset + index + 1,
+      weightedPt: Number(rawWeighted.toFixed(2)),
+      rankInProfile,
     };
   });
-  const unused = overflow.map((lvl, index) => ({
-    ...lvl,
-    awardedPt: awardedOf(lvl),
-    levelName: lvl.name,
-    weightPercent: 0,
-    weightedPt: 0,
-    rankInProfile: rankOffset + counted.length + index + 1,
-  }));
-  const totalPt = items.reduce((sum, item) => sum + item.weightedPt, 0);
-  return { items: [...items, ...unused], totalPt };
+  return { items, rawTotal };
 }
 
 export function getWeightedPtBreakdown(levels: BreakdownLevel[]): {
@@ -190,15 +210,10 @@ export function getWeightedPtBreakdown(levels: BreakdownLevel[]): {
   }>;
 } {
   const scoring = levels.filter((lvl) => awardedOf(lvl) > 0);
-  const ranked = scoring.filter((lvl) => lvl.placement != null);
-  const unranked = scoring.filter((lvl) => lvl.placement == null);
-
-  const rankedWeigh = weighPool(ranked, RANKED_DECAY, ranked.length, 0);
-  const unrankedWeigh = weighPool(unranked, UNRANKED_DECAY, UNRANKED_MAX_COUNT, rankedWeigh.items.length);
-  const totalPt = Number((rankedWeigh.totalPt + unrankedWeigh.totalPt).toFixed(2));
+  const { items, rawTotal } = weighPool(scoring, 0);
 
   return {
-    totalPt,
-    items: [...rankedWeigh.items, ...unrankedWeigh.items],
+    totalPt: Number(rawTotal.toFixed(2)),
+    items,
   };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Star, Sparkles, Moon, Sun, Medal, Play, Globe, MessageSquare, Gamepad2, ArrowLeft, Camera, Check, X, Pencil, ShieldCheck, Heart, Trash2, Hammer, User as UserIcon, Shield, Crown, Trophy, Award, Zap, Flame, Diamond, StarHalf, CheckCircle, ChevronDown, RotateCcw, UserCheck, MapPin, Edit, ShieldAlert, RefreshCw, Ban, Unlock, Lock, FileText, Save, Minus, Plus, Clock, Calendar } from 'lucide-react';
@@ -18,10 +19,13 @@ import { levelPath } from '@/lib/levelUrl';
 import { type DictKey } from '@/lib/dictionaries';
 import { isFullAdminRole, isStaffRole, isSuperAdminUser } from '@/lib/roles';
 import GdUnverifiedNotice from '@/components/GdUnverifiedNotice';
-import { logoutClient } from '@/lib/sessionClient';
+import { logoutClient, refreshSessionUser } from '@/lib/sessionClient';
 import { calculateUserSp } from '@/lib/clanTypes';
 import DeviceBadge from '@/components/DeviceBadge';
 import GdIconSetDisplay from '@/components/GdIconSetDisplay';
+import ProfileStatsChartBox from '@/components/profile/ProfileStatsChartBox';
+import ProfileLevelCard from '@/components/profile/ProfileLevelCard';
+import ProfileProgressAndPieSection from '@/components/profile/ProfileProgressAndPieSection';
 import DiscordMarkdown from '@/components/DiscordMarkdown';
 import { LocationPicker } from '@/components/profile/LocationPicker';
 import { validateLocation } from '@/lib/location';
@@ -162,8 +166,11 @@ export default function ProfilePage() {
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'classic' | 'platformer' | 'creator'>('classic');
+  const [activeTab, setActiveTab] = useState<'classic' | 'platformer' | 'challenge' | 'creator'>('classic');
   const [recordPage, setRecordPage] = useState(1);
+  const [showFeaturedModal, setShowFeaturedModal] = useState(false);
+  const [featuredDraft, setFeaturedDraft] = useState<string[]>([]);
+  const [savingFeatured, setSavingFeatured] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const { theme, setOverrideTheme, setOverrideMode, resolvedMode } = useTheme();
   const configuredProfileMode = data?.profileConfig?.profileMode;
@@ -438,6 +445,9 @@ export default function ProfilePage() {
         setCurrentUser(JSON.parse(userStr));
       } catch (e) {}
     }
+    void refreshSessionUser().then((u) => {
+      if (u) setCurrentUser(u);
+    });
     if (username) {
       fetchProfile();
     }
@@ -467,7 +477,7 @@ export default function ProfilePage() {
     setLikeLoading(true);
 
     try {
-      const res = await fetch(`/api/profile/${username}/like`, { method: 'POST' });
+      const res = await fetch(`/api/profile/${encodeURIComponent(data?.username || username)}/like`, { method: 'POST' });
       const json = await res.json();
       if (json.success) {
         setHasLiked(Boolean(json.hasLiked));
@@ -514,7 +524,7 @@ export default function ProfilePage() {
     }
   };
 
-  const updateProfileField = async (fields: { bio?: string; avatarUrl?: string; coverUrl?: string; country?: string; gdUsername?: string; discordTag?: string; profileConfig?: any; profileTheme?: string }) => {
+  const updateProfileField = async (fields: { bio?: string; avatarUrl?: string; coverUrl?: string; country?: string; gdUsername?: string; discordTag?: string; profileConfig?: any; profileTheme?: string; featuredCreatedLevelIds?: string[] }) => {
     if (!currentUser) return;
     setSaving(true);
     try {
@@ -889,8 +899,8 @@ export default function ProfilePage() {
     );
   }
 
-  if (data.isBanned) {
-    const isTemp = Boolean(data.bannedUntil);
+  if (data.isHardBanned) {
+    const isTemp = false;
     const bannedUntilDate = data.bannedUntil ? new Date(data.bannedUntil) : null;
     const remainingMs = bannedUntilDate ? bannedUntilDate.getTime() - Date.now() : 0;
     const remainingDays = Math.floor(remainingMs / (24 * 60 * 60 * 1000));
@@ -913,13 +923,13 @@ export default function ProfilePage() {
 
           <div className="space-y-2 relative">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-500/15 text-red-500 border border-red-500/30">
-              <ShieldAlert className="w-3.5 h-3.5" /> Tài khoản bị đình chỉ
+              <ShieldAlert className="w-3.5 h-3.5" /> Tài khoản bị BAN
             </div>
             <h1 className="text-2xl sm:text-3xl font-black ui-title">
               {data.username}
             </h1>
             <p className="text-xs sm:text-sm ui-dim max-w-md mx-auto leading-relaxed">
-              Tài khoản này đã bị đình chỉ hoạt động. Toàn bộ thông tin cá nhân, hình ảnh và kỷ lục đã bị ẩn theo quy định của hệ thống.
+              Tài khoản này đã bị BAN vĩnh viễn khỏi hệ thống. Toàn bộ thông tin cá nhân, hình ảnh và kỷ lục đã bị ẩn.
             </p>
           </div>
 
@@ -973,21 +983,10 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   disabled={banningUser}
-                  onClick={() => handleToggleBan('unban')}
+                  onClick={() => handleToggleBan('unhard_ban' as any)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-green-600 hover:bg-green-700 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  <Unlock className="w-3.5 h-3.5" /> Mở khoá tài khoản
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBanReasonInput(data.banReason || '');
-                    setShowBanModal(true);
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ui-title flex items-center gap-1.5"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                >
-                  <Clock className="w-3.5 h-3.5" /> Thay đổi thời hạn đình chỉ
+                  <Unlock className="w-3.5 h-3.5" /> Gỡ BAN tài khoản
                 </button>
               </div>
             </div>
@@ -1218,9 +1217,9 @@ export default function ProfilePage() {
       const selected = data.displayedBadgeIds
         .map((id: string) => allBadges.find((b: any) => b.id === id || b.systemKey === id))
         .filter(Boolean);
-      headerBadges = selected.length > 0 ? selected.slice(0, 3) : allBadges.slice(0, 3);
+      headerBadges = selected.length > 0 ? selected.slice(0, 2) : allBadges.slice(0, 2);
     } else {
-      headerBadges = allBadges.slice(0, 3);
+      headerBadges = allBadges.slice(0, 2);
     }
   }
 
@@ -1311,71 +1310,62 @@ export default function ProfilePage() {
       )}
 
 
-      {/* Unified Hero Card */}
-      <div className="ui-card shadow-sm rounded-2xl">
-        {/* Banner Cover */}
-        <div data-glitch-cover className="relative w-full h-36 sm:h-48 md:h-56 bg-slate-100 dark:bg-zinc-800 rounded-t-[13px] overflow-hidden">
-          {data.coverUrl ? (
-            <img
-              data-glitch-cover-img
-              src={data.coverUrl}
-              alt=""
-              onError={(e) => {
-                e.currentTarget.src = '/default-banner.svg';
-              }}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <img data-glitch-cover-img src="/default-banner.svg" alt="" className="w-full h-full object-cover opacity-50" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-        </div>
+      {/* Bento Grid: Box 1 (70%) & Box 2 (30%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-10 gap-5">
+        {/* Box 1 (Trung bình - 70%): Cover, Avatar, Tên, 2 Badge cao nhất, Tiểu sử */}
+        <div className="lg:col-span-7 ui-card shadow-sm rounded-2xl flex flex-col overflow-hidden">
+          <div data-glitch-cover className="relative w-full h-32 sm:h-40 bg-slate-100 dark:bg-zinc-800 overflow-hidden shrink-0">
+            {data.coverUrl ? (
+              <img
+                data-glitch-cover-img
+                src={data.coverUrl}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.src = '/default-banner.svg';
+                }}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <img data-glitch-cover-img src="/default-banner.svg" alt="" className="w-full h-full object-cover opacity-50" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+          </div>
 
-        {/* Info Bar */}
-        <div className="px-5 pb-5 pt-0">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4 mb-4">
-            {/* Avatar - self-start w-fit to prevent horizontal stretch on mobile */}
-            <div data-glitch-avatar className={`relative shrink-0 self-start w-fit -mt-12 sm:-mt-14 ${isGlitchTheme ? 'overflow-visible z-30' : ''}`}>
-              <div
-                className={`p-1.5 rounded-2xl shadow-xl inline-block w-fit ${isLavender || isProfileSeasonal ? 'tsumiki-btn !m-0 !p-1.5' : 'bg-white dark:bg-zinc-900 border'} ${isGlitchTheme ? 'overflow-visible' : ''}`}
-                style={!isLavender && !isProfileSeasonal ? { backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' } : {}}
-              >
-                <div className={`relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl overflow-hidden shadow-inner ${isGlitchTheme ? 'overflow-visible' : ''}`}>
-                  {data.avatarUrl ? (
-                    <>
-                      <img
-                        data-glitch-avatar-img
-                        src={data.avatarUrl}
-                        alt=""
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          const fb = e.currentTarget.parentElement?.querySelector('.profile-avatar-fb');
-                          if (fb) (fb as HTMLElement).style.display = 'flex';
-                        }}
-                        className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
-                      />
-                      <div className="profile-avatar-fb hidden w-full h-full items-center justify-center bg-slate-200 dark:bg-zinc-800 rounded-xl sm:rounded-2xl">
-                        <UserIcon className="w-12 h-12 text-slate-400" />
+          <div className="px-5 pb-5 pt-0 flex-1 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-3.5">
+              <div data-glitch-avatar className={`relative shrink-0 self-start w-fit -mt-12 ${isGlitchTheme ? 'overflow-visible z-30' : ''}`}>
+                <div
+                  className={`p-1.5 rounded-2xl shadow-xl inline-block w-fit ${isLavender || isProfileSeasonal ? 'tsumiki-btn !m-0 !p-1.5' : 'bg-white dark:bg-zinc-900 border'} ${isGlitchTheme ? 'overflow-visible' : ''}`}
+                  style={!isLavender && !isProfileSeasonal ? { backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' } : {}}
+                >
+                  <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl overflow-hidden shadow-inner ${isGlitchTheme ? 'overflow-visible' : ''}`}>
+                    {data.avatarUrl ? (
+                      <>
+                        <img
+                          data-glitch-avatar-img
+                          src={data.avatarUrl}
+                          alt=""
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            const fb = e.currentTarget.parentElement?.querySelector('.profile-avatar-fb');
+                            if (fb) (fb as HTMLElement).style.display = 'flex';
+                          }}
+                          className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
+                        />
+                        <div className="profile-avatar-fb hidden w-full h-full items-center justify-center bg-slate-200 dark:bg-zinc-800 rounded-xl sm:rounded-2xl">
+                          <UserIcon className="w-10 h-10 text-slate-400" />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-slate-200 dark:bg-zinc-800 rounded-xl sm:rounded-2xl">
+                        <UserIcon className="w-10 h-10 text-slate-400" />
                       </div>
-                    </>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-slate-200 dark:bg-zinc-800 rounded-xl sm:rounded-2xl">
-                      <UserIcon className="w-12 h-12 text-slate-400" />
-                    </div>
-                  )}
-                  {canEditInfo && (
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[10px] font-bold backdrop-blur-xs rounded-xl sm:rounded-2xl">
-                      <Camera className="w-4 h-4 mb-0.5" />
-                      <span>Sửa Avatar</span>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Primary Details (Name, Badges, Roles) */}
-            <div className="flex-1 min-w-0 space-y-1.5 pt-2 sm:pt-3.5">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex-1 min-w-0 pt-1">
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
                   <UserDisplayName
                     user={data}
@@ -1386,10 +1376,10 @@ export default function ProfilePage() {
                     className="text-xl sm:text-2xl font-black ui-title drop-shadow-sm"
                   />
 
-                  {/* Header Badges */}
-                  {headerBadges.length > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {headerBadges.map((b: any) => (
+                  {/* 2 Highest Badges next to name */}
+                  {headerBadges.slice(0, 2).length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {headerBadges.slice(0, 2).map((b: any) => (
                         <BadgeIcon
                           key={b.id}
                           icon={b.icon || 'Star'}
@@ -1411,459 +1401,416 @@ export default function ProfilePage() {
                     if (displayMonths <= 0) return null;
                     return (
                       <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black border shadow-xs transition-transform"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border shadow-xs"
                         style={{
                           backgroundColor: 'rgba(56, 189, 248, 0.12)',
                           borderColor: 'rgba(56, 189, 248, 0.35)',
                           color: '#38bdf8',
                         }}
-                        title={isEn ? `Supporter for ${displayMonths} month(s)` : `Đã ủng hộ ${displayMonths} tháng`}
                       >
                         <Sparkles className="w-3 h-3 text-sky-400" />
                         <span>Supporter • {displayMonths} {isEn ? 'mo' : 'tháng'}</span>
                       </span>
                     );
                   })()}
-                  {data.isBanned && (
+
+                  {data.isBanned && !data.isHardBanned && (
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1">
-                      <Flame className="w-3 h-3" /> Bị đình chỉ
+                      <Ban className="w-3 h-3" /> Bị đình chỉ
                     </span>
                   )}
                 </div>
-
-                {/* Profile Heart Button (Replacing old Supporter badge) */}
-                <button
-                  type="button"
-                  onClick={handleToggleLike}
-                  disabled={likeLoading}
-                  className={`ml-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer ${['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
-                  style={
-                    ['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) && !hasLiked
-                      ? undefined
-                      : {
-                          backgroundColor: hasLiked
-                            ? 'color-mix(in srgb, #ec4899 18%, var(--bg-card))'
-                            : 'var(--bg-subtle)',
-                          borderColor: hasLiked
-                            ? 'color-mix(in srgb, #ec4899 45%, var(--border-ui))'
-                            : 'var(--border-ui)',
-                          color: hasLiked ? '#ec4899' : 'var(--text-title)',
-                        }
-                  }
-                  title={hasLiked ? (isEn ? 'Unlike' : 'Bỏ tim') : (isEn ? 'Like profile' : 'Thả tim')}
-                >
-                  <Heart
-                    className={`w-3.5 h-3.5 transition-transform shrink-0 ${
-                      hasLiked
-                        ? 'text-pink-500 fill-pink-500 scale-110'
-                        : 'text-gray-400 hover:text-pink-400'
-                    }`}
-                  />
-                  <span>{likesCount}</span>
-                </button>
               </div>
             </div>
-          </div>
 
-          {/* 2-Column Section: Left (Clan, GD, Discord, Vị trí, Stats) & Right (All Badges, Bio) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            {/* Left Column: Clan, GD, Discord, Vị trí, Stars, Moons, Demons */}
-            <div className="lg:col-span-5 flex flex-col gap-2">
-              {/* Clan */}
-              {data.clanMember?.clan ? (
-                <Link
-                  href={`/clan/${data.clanMember.clan.slug}`}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium hover:opacity-85 transition-opacity"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                >
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span className="ui-dim font-bold text-[11px] uppercase">Clan</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span
-                      className="font-bold font-mono inline-block"
-                      style={{
-                        ...(data.clanMember.clan.colorGradient &&
-                        ((data.clanMember.clan as any).tier === undefined || (data.clanMember.clan as any).tier >= 2)
-                          ? {
-                              backgroundImage: data.clanMember.clan.colorGradient,
-                              WebkitBackgroundClip: 'text',
-                              WebkitTextFillColor: 'transparent',
-                            }
-                          : { color: data.clanMember.clan.color || 'var(--accent)' }),
-                        filter: ((data.clanMember.clan as any)?.tier >= 3 || ((data.clanMember.clan as any)?.totalSp !== undefined && (data.clanMember.clan as any).totalSp >= 20))
-                          ? `drop-shadow(0 0 4px ${
-                              (data.clanMember.clan.colorGradient?.match(/#([0-9a-fA-F]{3,8})/g)?.[0]) ||
-                              data.clanMember.clan.color ||
-                              '#38bdf8'
-                            }99)`
-                          : undefined,
-                      }}
-                    >
-                      [{data.clanMember.clan.tag}]
-                    </span>
-                    <span className="font-bold ui-title truncate max-w-[150px]">
-                      {data.clanMember.clan.name}
-                    </span>
-                  </div>
-                </Link>
-              ) : (
-                <div
-                  className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium opacity-70"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                >
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-zinc-400 shrink-0" />
-                    <span className="ui-dim font-bold text-[11px] uppercase">Clan</span>
-                  </div>
-                  <span className="ui-dim text-xs italic">{isEn ? 'None' : 'Chưa gia nhập'}</span>
-                </div>
-              )}
-
-              {/* GD Username */}
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                <div className="flex items-center gap-2">
-                  <Gamepad2 className="w-4 h-4 text-sky-500 shrink-0" />
-                  <span className="ui-dim font-bold text-[11px] uppercase">GD</span>
-                </div>
-                <div className="flex items-center gap-1.5 truncate">
-                  <span className="ui-title font-semibold truncate max-w-[160px]">{data.gdUsername || (isEn ? 'Not linked' : 'Chưa liên kết')}</span>
-                  {data.gdVerified && <span title="Đã xác minh"><CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" /></span>}
-                </div>
+            {/* Bio right underneath inside Box 1 */}
+            <div className="flex-1 flex flex-col gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold ui-dim uppercase tracking-wider flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-sky-500" />
+                  {t('profile.bio') || 'Tiểu sử'}
+                </span>
+                {canEditInfo && !isEditingBio && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBioInput(data.bio || '');
+                      setIsEditingBio(true);
+                    }}
+                    className="p-1 rounded-lg text-sky-500 hover:bg-sky-500/10 transition-colors cursor-pointer"
+                    title="Chỉnh sửa tiểu sử"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
-              {/* Discord */}
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-indigo-500 shrink-0" />
-                  <span className="ui-dim font-bold text-[11px] uppercase">Discord</span>
-                </div>
-                <span className="ui-title font-semibold truncate max-w-[170px]">{data.discordTag || (isEn ? 'Not linked' : 'Chưa liên kết')}</span>
-              </div>
-
-              {/* Location */}
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-                  <span className="ui-dim font-bold text-[11px] uppercase">{isEn ? 'Location' : 'Vị trí'}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="ui-title font-semibold truncate max-w-[150px]">{data.country || (isEn ? 'Not set' : 'Chưa đặt')}</span>
-                  {canEditInfo && (
+              {isEditingBio ? (
+                <div className="space-y-2 flex-1 flex flex-col">
+                  <textarea
+                    value={bioInput}
+                    onChange={(e) => setBioInput(e.target.value)}
+                    className="w-full flex-1 min-h-[100px] p-3 rounded-xl border text-xs resize-none"
+                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                    placeholder="Nhập tiểu sử (hỗ trợ Discord Markdown)..."
+                    autoFocus
+                  />
+                  <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setLocationDraft(data.country || '');
-                        setShowLocationModal(true);
-                      }}
-                      className="p-1 rounded-lg hover:bg-slate-500/10 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                      title={isEn ? 'Edit location' : 'Chỉnh sửa vị trí'}
+                      onClick={() => setIsEditingBio(false)}
+                      className="px-3 py-1 text-xs font-bold border rounded-xl cursor-pointer"
+                      style={{ borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
                     >
-                      <Edit className="w-3 h-3" />
+                      {t('common.cancel')}
                     </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const trimmedBio = bioInput.trim();
+                        await updateProfileField({ bio: trimmedBio });
+                        setData((prev: any) => ({ ...prev, bio: trimmedBio }));
+                        setIsEditingBio(false);
+                        fetchProfile({ silent: true });
+                      }}
+                      className="px-3 py-1 text-xs font-bold rounded-xl cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                    >
+                      {t('common.save')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="w-full flex-1 rounded-xl p-3 border min-h-[90px] max-h-[180px] overflow-y-auto" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                  {data.bio ? (
+                    <DiscordMarkdown content={data.bio} className="text-xs leading-relaxed" />
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-xs ui-dim opacity-60 italic py-4">
+                      {isEn ? 'No bio written yet.' : 'Chưa có tiểu sử.'}
+                    </div>
                   )}
                 </div>
-              </div>
-
-              {/* Stars, Moons, Demons (Chỉ hiển thị khi tài khoản GD đã được xác minh) */}
-              {Boolean(data.gdVerified) && (
-                <>
-                  {/* Stars */}
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }} title={data.gdStatsUpdatedAt ? `Cập nhật: ${new Date(data.gdStatsUpdatedAt).toLocaleString()}` : undefined}>
-                    <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
-                      <span className="ui-dim font-bold text-[11px] uppercase">Stars</span>
-                    </div>
-                    <span className="ui-title font-semibold font-mono">{Number(data.gdStars || 0).toLocaleString()}</span>
-                  </div>
-
-                  {/* Moons */}
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }} title={data.gdStatsUpdatedAt ? `Cập nhật: ${new Date(data.gdStatsUpdatedAt).toLocaleString()}` : undefined}>
-                    <div className="flex items-center gap-2">
-                      <Moon className="w-4 h-4 text-sky-400 fill-sky-400 shrink-0" />
-                      <span className="ui-dim font-bold text-[11px] uppercase">Moons</span>
-                    </div>
-                    <span className="ui-title font-semibold font-mono">{Number(data.gdMoons || 0).toLocaleString()}</span>
-                  </div>
-
-                  {/* Demons */}
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }} title={data.gdStatsUpdatedAt ? `Cập nhật: ${new Date(data.gdStatsUpdatedAt).toLocaleString()}` : undefined}>
-                    <div className="flex items-center gap-2">
-                      <Flame className="w-4 h-4 text-rose-500 fill-rose-500 shrink-0" />
-                      <span className="ui-dim font-bold text-[11px] uppercase">Demons</span>
-                    </div>
-                    <span className="ui-title font-semibold font-mono">{Number(data.gdDemons || 0).toLocaleString()}</span>
-                  </div>
-                </>
-              )}
-
-              {/* Activity Points (Điểm hoạt động tuần) */}
-              {(Boolean(data.clanMember) || Boolean(data.gdVerified) || Number(data.activityPoints || 0) > 0) && (
-                <div
-                  className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                  title={isEn ? 'Clan/Personal activity points earned this week' : 'Điểm hoạt động kiếm được trong tuần này'}
-                >
-                  <div className="flex items-center gap-2">
-                    <Flame className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-                    <span className="ui-dim font-bold text-[11px] uppercase">{isEn ? 'Weekly Act' : 'Hoạt Động Tuần'}</span>
-                  </div>
-                  <span className="ui-title font-semibold font-mono text-amber-500 dark:text-amber-400">
-                    +{Number(data.activityPoints || 0).toLocaleString()} {isEn ? 'Pts' : 'Điểm'}
-                  </span>
-                </div>
               )}
             </div>
+          </div>
+        </div>
 
-            {/* Right Column: All Badges Showcase (Enlarged & Scrollable) */}
-            <div className="lg:col-span-7 flex flex-col h-full">
-              <div
-                className="p-4 sm:p-5 rounded-2xl border flex-1 flex flex-col justify-between"
+        {/* Box 2 (Rất nhỏ - 30%): Thông tin + Tất cả Badge cuộn */}
+        <div className="lg:col-span-3 ui-card p-4 rounded-2xl flex flex-col justify-between gap-3">
+          <div className="space-y-2.5">
+            {/* Discord */}
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+              <div className="flex items-center gap-2">
+                <svg className="w-4 h-4 fill-current text-indigo-500 shrink-0" viewBox="0 0 24 24">
+                  <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+                </svg>
+                <span className="ui-dim font-bold text-[11px] uppercase">Discord</span>
+              </div>
+              <span className="ui-title font-semibold truncate max-w-[190px]">
+                {data.discordOAuthUsername || (isEn ? 'Not linked' : 'Chưa liên kết')}
+              </span>
+            </div>
+
+            {/* GD Username */}
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="w-4 h-4 text-sky-500 shrink-0" />
+                <span className="ui-dim font-bold text-[11px] uppercase">GD Username</span>
+              </div>
+              <div className="flex items-center gap-1.5 truncate">
+                <span className="ui-title font-semibold truncate max-w-[170px]">{data.gdUsername || (isEn ? 'Not linked' : 'Chưa liên kết')}</span>
+                {data.gdVerified && <span title="Đã xác minh"><CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" /></span>}
+              </div>
+            </div>
+
+            {/* Join Date */}
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span className="ui-dim font-bold text-[11px] uppercase">Ngày tham gia</span>
+              </div>
+              <span className="ui-title font-semibold">
+                {data.createdAt ? new Date(data.createdAt).toLocaleDateString('vi-VN') : '—'}
+              </span>
+            </div>
+
+            {/* Input Device */}
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+              <div className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="ui-dim font-bold text-[11px] uppercase">Thiết bị chơi</span>
+              </div>
+              <span className="ui-title font-semibold text-right">
+                {(() => {
+                  const labels: Record<string, string> = {
+                    MOUSE: 'Chuột',
+                    KEYBOARD: 'Bàn phím',
+                    SAYO: 'Sayo Device',
+                    TOUCH: 'Cảm ứng',
+                    PSYCHIC: 'Năng lực tâm linh',
+                  };
+                  const list = String(data.inputDevice || '')
+                    .split(',')
+                    .map((s) => labels[s.trim()])
+                    .filter(Boolean);
+                  return list.length > 0 ? list.join(', ') : 'Chưa đặt';
+                })()}
+              </span>
+            </div>
+
+            {/* Location */}
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-medium" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+                <span className="ui-dim font-bold text-[11px] uppercase">{isEn ? 'Location' : 'Vị trí'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="ui-title font-semibold truncate max-w-[160px]">{data.country || (isEn ? 'Not set' : 'Chưa đặt')}</span>
+                {canEditInfo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocationDraft(data.country || '');
+                      setShowLocationModal(true);
+                    }}
+                    className="p-1 rounded-lg hover:bg-slate-500/10 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                    title={isEn ? 'Edit location' : 'Chỉnh sửa vị trí'}
+                  >
+                    <Edit className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Clan */}
+            {data.clanMember?.clan && (
+              <Link
+                href={`/clan/${data.clanMember.clan.slug}`}
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-medium hover:opacity-85 transition-opacity"
                 style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
               >
-                <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
-                      <Shield className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs sm:text-sm font-bold ui-title uppercase tracking-wide block">
-                        {t('profile.all_badges') || 'Tất cả huy hiệu'}
-                      </span>
-                      <span className="text-[11px] ui-dim">
-                        {allBadges.length} huy hiệu đã mở khóa
-                      </span>
-                    </div>
-                  </div>
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="ui-dim font-bold text-[11px] uppercase">Clan</span>
                 </div>
-
-                {allBadges.length > 0 ? (
-                  <div className="flex-1 overflow-y-auto max-h-[260px] sm:max-h-[290px] pr-1.5 py-3 flex flex-wrap content-start gap-2.5 custom-scrollbar">
-                    {allBadges.map((b: any) => (
-                      <div
-                        key={b.id}
-                        className={
-                          isLavender
-                            ? "inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl tsumiki-btn tsumiki-badge-btn !m-0 shadow-sm cursor-default hover:scale-105 transition-transform"
-                            : isProfileSeasonal
-                            ? "inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl tsumiki-btn !m-0 !mb-0 shadow-sm cursor-default hover:scale-105 transition-transform"
-                            : "inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black text-white border border-zinc-800/90 shadow-sm cursor-default hover:scale-105 transition-transform"
-                        }
-                        title={b.description || b.name}
-                      >
-                        <BadgeIcon
-                          icon={b.icon || 'Star'}
-                          color={b.color}
-                          glow={b.glowColor}
-                          className={isLavender ? "w-4.5 h-4.5 shrink-0" : "w-4 h-4 shrink-0"}
-                        />
-                        <span className={`text-xs font-bold drop-shadow-sm ${isProfileSeasonal ? '' : 'text-white'}`}>{b.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center text-xs ui-dim opacity-60 italic py-8">
-                    <Shield className="w-8 h-8 stroke-1 mb-2 opacity-40" />
-                    {isEn ? 'No badges earned yet.' : 'Chưa có huy hiệu nào.'}
-                  </div>
-                )}
-              </div>
-            </div>
+                <span className="font-bold ui-title truncate max-w-[180px]">
+                  [{data.clanMember.clan.tag}] {data.clanMember.clan.name}
+                </span>
+              </Link>
+            )}
           </div>
-        </div>
-      </div>
 
-{Boolean(data.gdVerified && data.gdIconSet) && (
-        <GdIconSetDisplay iconSet={data.gdIconSet} />
-      )}
-
-      {/* Stats & Bio Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Stats Cards (Left 6 cols) */}
-        <div className="lg:col-span-6 flex flex-col justify-between gap-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 h-full">
-            {/* Classic */}
-            <button 
-              type="button"
-              onClick={() => setShowClassicPoints(!showClassicPoints)}
-              className={
-                isLavender
-                  ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn-yellow text-white'
-                  : isProfileSeasonal
-                  ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn !m-0 !mb-0 group'
-                  : 'p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md relative transition-all cursor-pointer active:scale-95 border group'
-              }
-              style={
-                !isLavender && !isProfileSeasonal
-                  ? {
-                      backgroundColor: isDark
-                        ? 'var(--bg-card)'
-                        : 'color-mix(in srgb, var(--accent) 8%, var(--bg-subtle))',
-                      borderColor: 'color-mix(in srgb, #f59e0b 35%, var(--border-ui))',
-                    }
-                  : undefined
-              }
-            >
-              <Star className={`w-5 h-5 mb-1.5 ${isLavender ? 'text-white drop-shadow' : 'text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform'}`} />
-              <div className={`text-[11px] font-bold uppercase tracking-wider ${isLavender ? 'text-white/95 drop-shadow-xs' : 'ui-dim'}`}>Classic</div>
-              <div className={`text-xl font-black mt-0.5 transition-all ${isLavender ? 'text-white drop-shadow-sm' : 'text-amber-600 dark:text-amber-400'}`}>
-                {showClassicPoints ? (data.classicPt?.toFixed(2) || '0.00') : ((data.classicPt || 0) > 0.005 && data.classicRank ? "#" + data.classicRank : '#-')}
-              </div>
-              <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
-                {showClassicPoints ? 'Pt' : 'Xếp hạng'}
-              </div>
-            </button>
-
-            {/* Platformer */}
-            <button 
-              type="button"
-              onClick={() => setShowPlatformerPoints(!showPlatformerPoints)}
-              className={
-                isLavender
-                  ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn-blue text-white'
-                  : isProfileSeasonal
-                  ? 'p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn !m-0 !mb-0 group'
-                  : 'p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md relative transition-all cursor-pointer active:scale-95 border group'
-              }
-              style={
-                !isLavender && !isProfileSeasonal
-                  ? {
-                      backgroundColor: isDark
-                        ? 'var(--bg-card)'
-                        : 'color-mix(in srgb, var(--accent) 8%, var(--bg-subtle))',
-                      borderColor: 'color-mix(in srgb, #0ea5e9 35%, var(--border-ui))',
-                    }
-                  : undefined
-              }
-            >
-              <Moon className={`w-5 h-5 mb-1.5 ${isLavender ? 'text-white drop-shadow' : 'text-sky-500 dark:text-sky-400 group-hover:scale-110 transition-transform'}`} />
-              <div className={`text-[11px] font-bold uppercase tracking-wider ${isLavender ? 'text-white/95 drop-shadow-xs' : 'ui-dim'}`}>Platformer</div>
-              <div className={`text-xl font-black mt-0.5 transition-all ${isLavender ? 'text-white drop-shadow-sm' : 'text-sky-600 dark:text-sky-400'}`}>
-                {showPlatformerPoints ? (data.platformerPt?.toFixed(2) || '0.00') : ((data.platformerPt || 0) > 0.005 && data.platformerRank ? "#" + data.platformerRank : '#-')}
-              </div>
-              <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
-                {showPlatformerPoints ? 'Pt' : 'Xếp hạng'}
-              </div>
-            </button>
-
-            {/* Creator Points */}
-            <button
-              type="button"
-              onClick={() => !isEditingCp && setShowCreatorRank(!showCreatorRank)}
-              className={
-                isLavender
-                  ? 'col-span-2 sm:col-span-1 p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn-pink-cyan text-white'
-                  : isProfileSeasonal
-                  ? 'col-span-2 sm:col-span-1 p-4 rounded-2xl flex flex-col items-center justify-center text-center relative transition-all cursor-pointer active:scale-95 tsumiki-btn !m-0 !mb-0 group'
-                  : 'col-span-2 sm:col-span-1 p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md relative transition-all cursor-pointer active:scale-95 border group'
-              }
-              style={
-                !isLavender && !isProfileSeasonal
-                  ? {
-                      backgroundColor: isDark
-                        ? 'var(--bg-card)'
-                        : 'color-mix(in srgb, var(--accent) 8%, var(--bg-subtle))',
-                      borderColor: 'color-mix(in srgb, #ec4899 35%, var(--border-ui))',
-                    }
-                  : undefined
-              }
-            >
-              <Hammer className={`w-5 h-5 mb-1.5 ${isLavender ? 'text-white drop-shadow' : 'text-pink-500 dark:text-pink-400 group-hover:scale-110 transition-transform'}`} />
-              <div className={`text-[11px] font-bold uppercase tracking-wider ${isLavender ? 'text-white/95 drop-shadow-xs' : 'ui-dim'}`}>Creator Points</div>
-              <div className={`text-xl font-black mt-0.5 transition-all ${isLavender ? 'text-white drop-shadow-sm' : 'text-pink-600 dark:text-pink-400'}`}>
-                {showCreatorRank
-                  ? (data.creatorRank ? `#${data.creatorRank}` : '#-')
-                  : formatCp(data.creatorPoints)}
-              </div>
-              <div className={`text-[10px] font-semibold mt-1 ${isLavender ? 'text-white/90 drop-shadow-xs' : 'ui-dim'}`}>
-                {showCreatorRank ? 'Xếp hạng CP' : `${data.createdLevels?.length || 0} tác phẩm`}
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* Bio Card (Right 6 cols, supports Discord Markdown) */}
-        <div className="lg:col-span-6">
-          <div className="ui-card p-4 rounded-2xl h-full flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold ui-title flex items-center gap-1.5 uppercase tracking-wide">
-                <FileText className="w-3.5 h-3.5 text-sky-500" />
-                {t('profile.bio') || 'Tiểu sử'}
+          {/* All Badges Showcase inside Box 2 (scrollable, separated from info above) */}
+          <div className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="flex items-center justify-between text-[11px] font-bold ui-dim uppercase tracking-wider">
+              <span className="flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-amber-500" />
+                Huy hiệu ({allBadges.length})
               </span>
-              {canEditInfo && !isEditingBio && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBioInput(data.bio || '');
-                    setIsEditingBio(true);
-                  }}
-                  className={
-                    isLavender || isProfileSeasonal
-                      ? 'px-2.5 py-1 rounded-xl tsumiki-btn !m-0 !mb-0 !min-h-0 text-xs font-bold cursor-pointer'
-                      : 'p-1 rounded-lg text-sky-500 hover:bg-sky-500/10 transition-colors cursor-pointer'
-                  }
-                  title="Chỉnh sửa tiểu sử"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
-
-            {isEditingBio ? (
-              <div className="space-y-2 flex-1 flex flex-col">
-                <textarea
-                  value={bioInput}
-                  onChange={(e) => setBioInput(e.target.value)}
-                  className="w-full flex-1 min-h-[140px] p-3 rounded-xl border text-xs resize-none"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-                  placeholder="Nhập tiểu sử (hỗ trợ Discord Markdown: **đậm**, *nghiêng*, # tiêu đề, > trích dẫn, `code`, v.v.)..."
-                  autoFocus
-                />
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingBio(false)}
-                    className="px-3 py-1.5 text-xs font-bold border rounded-xl hover:opacity-80 transition-all cursor-pointer"
-                    style={{ borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+            {allBadges.length > 0 ? (
+              <div className="max-h-[160px] overflow-y-auto pr-1 flex flex-wrap gap-1.5 content-start">
+                {allBadges.map((b: any) => (
+                  <div
+                    key={b.id}
+                    className={
+                      isLavender
+                        ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl tsumiki-btn tsumiki-badge-btn !m-0 shadow-xs cursor-default'
+                        : isProfileSeasonal
+                        ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl tsumiki-btn !m-0 !mb-0 !min-h-0 shadow-xs cursor-default'
+                        : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black text-white border border-zinc-800/90 shadow-xs cursor-default'
+                    }
+                    title={b.description || b.name}
                   >
-                    {t('common.cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const trimmedBio = bioInput.trim();
-                      await updateProfileField({ bio: trimmedBio });
-                      setData((prev: any) => ({ ...prev, bio: trimmedBio }));
-                      setIsEditingBio(false);
-                      fetchProfile({ silent: true });
-                    }}
-                    className="px-3.5 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
-                  >
-                    {t('common.save')}
-                  </button>
-                </div>
+                    <BadgeIcon
+                      icon={b.icon || 'Star'}
+                      color={b.color}
+                      color2={b.color2}
+                      effect={b.effect}
+                      className="w-4 h-4 shrink-0"
+                    />
+                    <span className={`text-[11px] font-bold truncate max-w-[110px] ${isProfileSeasonal ? '' : 'text-white'}`}>
+                      {b.name}
+                    </span>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="w-full flex-1 rounded-xl p-3.5 border min-h-[140px] max-h-[220px] overflow-y-auto" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                {data.bio ? (
-                  <DiscordMarkdown content={data.bio} className="text-xs leading-relaxed" />
-                ) : (
-                  <div className="h-full flex items-center justify-center text-xs ui-dim opacity-60 italic py-6">
-                    {isEn ? 'No bio written yet.' : 'Chưa có tiểu sử.'}
-                  </div>
-                )}
+              <div className="text-xs ui-dim italic py-2">
+                {isEn ? 'No badges earned yet.' : 'Chưa có huy hiệu nào.'}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Box 3 - Tabs */}
+      {/* Box 3 (Lớn - 4/4): Biểu đồ điểm & hạng (90 ngày động) + Tabs chế độ */}
+      <ProfileStatsChartBox
+        username={data.username}
+        canEdit={canEditInfo}
+        defaultMode={(data.defaultProfileMode || 'CLASSIC') as any}
+        onDefaultModeSaved={(nextMode) => setData((prev: any) => ({ ...prev, defaultProfileMode: nextMode }))}
+        chartHistory={data.chartHistory || {}}
+        serverTotals={data.serverTotals || {}}
+        currentStats={{
+          CLASSIC: { value: Number(data.classicPt || 0), rank: data.classicRank ?? null },
+          PLATFORMER: { value: Number(data.platformerPt || 0), rank: data.platformerRank ?? null },
+          CHALLENGE: { value: Number(data.challengePt || 0), rank: data.challengeRank ?? null },
+          CREATOR: { value: Number(data.creatorPoints || 0), rank: data.creatorRank ?? null },
+          STARS: { value: Number(data.gdStars || 0), rank: data.starsRank ?? null },
+          MOONS: { value: Number(data.gdMoons || 0), rank: data.moonsRank ?? null },
+          DEMONS: { value: Number(data.gdDemons || 0), rank: data.demonsRank ?? null },
+        }}
+      />
+
+      {/* Box 4 & 5 (70% - 30%): Progress bars vs Top 1 + Pie chart */}
+      <ProfileProgressAndPieSection
+        currentValues={{
+          CLASSIC: Number(data.classicPt || 0),
+          PLATFORMER: Number(data.platformerPt || 0),
+          CHALLENGE: Number(data.challengePt || 0),
+          CREATOR: Number(data.creatorPoints || 0),
+          STARS: Number(data.gdVerified ? (data.gdStars || 0) : 0),
+          MOONS: Number(data.gdVerified ? (data.gdMoons || 0) : 0),
+          DEMONS: Number(data.gdVerified ? (data.gdDemons || 0) : 0),
+        }}
+        top1Values={data.top1Values || {}}
+      />
+
+      {/* Box Hardest & Box Level: tự xếp ngang hàng nhau ở màn hình ngang nếu số lượng level ít */}
+      {(() => {
+        const hasHardest = Array.isArray(data.hardestLevels) && data.hardestLevels.length > 0;
+        const hasCreated = createdLevels.length > 0;
+        if (!hasHardest && !hasCreated) return null;
+
+        const selectedIds = Array.isArray(data.featuredCreatedLevelIds) ? data.featuredCreatedLevelIds : [];
+        const visibleCreated = selectedIds.length > 0
+          ? createdLevels.filter((l: any) => selectedIds.includes(l.id))
+          : createdLevels;
+        const displayList = visibleCreated.length > 0 ? visibleCreated : createdLevels;
+
+        const canSideBySide =
+          hasHardest &&
+          hasCreated &&
+          data.hardestLevels.length <= 2 &&
+          displayList.length <= 2;
+
+        return (
+          <div className={canSideBySide ? 'grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch' : 'space-y-5'}>
+            {hasHardest && (
+              <div className="ui-card p-5 space-y-4 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <h3 className="font-black text-sm sm:text-base ui-title flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-amber-500" />
+                    <span>
+                      Hardest: {data.hardestLevels[0].name}
+                      {data.hardestLevels[0].placement != null ? ` #${data.hardestLevels[0].placement}` : ''}
+                    </span>
+                  </h3>
+                  <div
+                    className={`grid gap-4 ${
+                      canSideBySide
+                        ? data.hardestLevels.length === 1
+                          ? 'grid-cols-1'
+                          : 'grid-cols-1 sm:grid-cols-2'
+                        : 'grid-cols-1 md:grid-cols-3'
+                    }`}
+                  >
+                    {data.hardestLevels.map((lvl: any) => (
+                      <ProfileLevelCard key={lvl.id} lvl={lvl} />
+                    ))}
+                  </div>
+                </div>
+                {Array.isArray(data.hardestTags) && data.hardestTags.length > 0 && (
+                  <div className="flex items-center gap-2 flex-wrap pt-2 border-t text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <span className="font-bold ui-dim">Skill set:</span>
+                    {data.hardestTags.slice(0, 5).map((tag: any) => (
+                      <span
+                        key={tag.id}
+                        className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border"
+                        style={{
+                          backgroundColor: tag.color ? `${tag.color}22` : 'var(--bg-subtle)',
+                          borderColor: tag.color || 'var(--border-ui)',
+                          color: tag.color || 'var(--text-title)',
+                        }}
+                      >
+                        {tag.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {hasCreated && (
+              <div className="ui-card p-5 space-y-4 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-black text-sm sm:text-base ui-title flex items-center gap-2">
+                      <Hammer className="w-4 h-4 text-pink-500" />
+                      <span>Level ({displayList.length})</span>
+                    </h3>
+                    {canEditInfo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFeaturedDraft(selectedIds.length > 0 ? selectedIds : createdLevels.map((l: any) => l.id));
+                          setShowFeaturedModal(true);
+                        }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+                        style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Chọn level hiển thị</span>
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    className={`grid gap-4 ${
+                      canSideBySide
+                        ? displayList.length === 1
+                          ? 'grid-cols-1'
+                          : 'grid-cols-1 sm:grid-cols-2'
+                        : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
+                    {displayList.map((lvl: any) => (
+                      <ProfileLevelCard key={lvl.id} lvl={lvl} />
+                    ))}
+                  </div>
+                </div>
+                {Array.isArray(data.createdTags) && data.createdTags.length > 0 && (
+                  <div className="flex items-center gap-2 flex-wrap pt-2 border-t text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <span className="font-bold ui-dim">Style:</span>
+                    {data.createdTags.slice(0, 5).map((tag: any) => (
+                      <span
+                        key={tag.id}
+                        className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border"
+                        style={{
+                          backgroundColor: tag.color ? `${tag.color}22` : 'var(--bg-subtle)',
+                          borderColor: tag.color || 'var(--border-ui)',
+                          color: tag.color || 'var(--text-title)',
+                        }}
+                      >
+                        {tag.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Box 6 (Lớn - 4/4): GD Icon Set (bỏ tiêu đề & Glow ON) */}
+      {Boolean(data.gdVerified && data.gdIconSet) && (
+        <GdIconSetDisplay iconSet={data.gdIconSet} hideHeader />
+      )}
+
+      {/* Box 7 (Lớn - 4/4): Records & Created Levels Tabs */}
       <div className="ui-card p-4 md:p-6 space-y-4 mt-6">
-        
-        <AnimatedTabs<'classic' | 'platformer' | 'creator'>
+        <AnimatedTabs<'classic' | 'platformer' | 'challenge' | 'creator'>
           active={activeTab}
           onChange={(tab) => {
             setActiveTab(tab);
@@ -1880,6 +1827,11 @@ export default function ProfilePage() {
               id: 'platformer',
               label: `Platformer (${data.platformerCompletions?.length || 0})`,
               icon: <Moon className="w-4 h-4" />,
+            },
+            {
+              id: 'challenge',
+              label: `Challenge (${data.challengeRecords?.length || 0})`,
+              icon: <Zap className="w-4 h-4" />,
             },
             {
               id: 'creator',
@@ -1904,6 +1856,7 @@ export default function ProfilePage() {
                   <th className="px-3 py-2.5 text-center w-24">{t("profile.col_device") || 'Thiết bị'}</th>
                   <th className="px-4 py-2.5 text-center">{t("profile.col_progress")}</th>
                   <th className="px-4 py-2.5 text-right">Base Pt</th>
+                  <th className="px-4 py-2.5 text-center">{t("profile.col_weight")}</th>
                   <th className="px-4 py-2.5 text-right">{t("profile.col_pt")}</th>
                   <th className="px-4 py-2.5 text-center w-24">Video</th>
                 </tr>
@@ -1911,7 +1864,7 @@ export default function ProfilePage() {
               <tbody className="ui-zebra">
                 {classicRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center ui-dim italic">
+                    <td colSpan={8} className="px-5 py-8 text-center ui-dim italic">
                       {t('profile.no_records')}
                     </td>
                   </tr>
@@ -1947,6 +1900,15 @@ export default function ProfilePage() {
                       {item.awardedPt != null && item.progress != null && item.progress < 100
                         ? `${Number(item.awardedPt).toFixed(2)} / ${item.basePt.toFixed(2)}`
                         : item.basePt.toFixed(2)}
+                    </td>
+                    <td className="px-4 py-2.5 text-center">
+                      {pt ? (
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold" style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}>
+                          {pt.weightPercent}%
+                        </span>
+                      ) : (
+                        <span className="text-[10px] ui-dim">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-right font-black" style={{ color: pt && pt.weightedPt > 0 ? 'var(--accent)' : 'var(--text-dim)' }}>
                       {pt ? pt.weightedPt.toFixed(2) : '—'}
@@ -2042,6 +2004,83 @@ export default function ProfilePage() {
           <RecordPager page={recordPage} total={platformerRecords.length} onPage={setRecordPage} t={t} />
         </div>
       )}
+
+      {activeTab === 'challenge' && (() => {
+        const challengeRecords = data.challengeRecords || [];
+        const pagedChallenge = challengeRecords.slice((recordPage - 1) * RECORD_PAGE_SIZE, recordPage * RECORD_PAGE_SIZE);
+        return (
+          <div className="ui-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b text-[11px] font-bold uppercase ui-dim" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                    <th className="px-4 py-2.5 w-12 text-center">#</th>
+                    <th className="px-4 py-2.5">{t("profile.col_level")}</th>
+                    <th className="px-3 py-2.5 text-center w-24">{t("profile.col_device") || 'Thiết bị'}</th>
+                    <th className="px-4 py-2.5 text-center">{t("profile.col_progress")}</th>
+                    <th className="px-4 py-2.5 text-right">Base Pt</th>
+                    <th className="px-4 py-2.5 text-center w-24">Video</th>
+                  </tr>
+                </thead>
+                <tbody className="ui-zebra">
+                  {challengeRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-8 text-center ui-dim italic">
+                        {t('profile.no_records')}
+                      </td>
+                    </tr>
+                  ) : pagedChallenge.map((rec: any, idx: number) => {
+                    const rankNum = (recordPage - 1) * RECORD_PAGE_SIZE + idx + 1;
+                    return (
+                      <tr key={rec.recordId || `chal-${idx}`} className="hover:opacity-90">
+                        <td className="px-4 py-2.5 text-center font-bold ui-dim">{rankNum}</td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            {rec.placement != null && (
+                              <span className="px-1 py-0.2 rounded text-[9px] font-bold ui-subtle">#{rec.placement}</span>
+                            )}
+                            {rec.gdLevelId ? (
+                              <Link href={levelPath({ gdLevelId: rec.gdLevelId })} className="font-bold ui-title hover:underline" style={{ color: 'var(--accent)' }}>
+                                {rec.name}
+                              </Link>
+                            ) : (
+                              <span className="font-bold ui-title">{rec.name}</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <DeviceBadge device={rec.device} />
+                        </td>
+                        <td className="px-4 py-2.5 text-center font-semibold ui-title">
+                          {rec.timeMs != null ? `${(rec.timeMs / 1000).toFixed(3)}s` : (rec.progress != null ? `${rec.progress}%` : '—')}
+                        </td>
+                        <td className="px-4 py-2.5 text-right ui-dim">{Number(rec.basePt || 0).toFixed(2)}</td>
+                        <td className="px-4 py-2.5 text-center">
+                          <div className="flex items-center justify-center gap-2">
+                            <a href={rec.videoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                              <Play className="w-3 h-3" /> {t("profile.watch")}
+                            </a>
+                            {isStaff && (
+                              <button
+                                onClick={() => handleDeleteRecord(rec.recordId, rec.name)}
+                                className="p-1 rounded hover:bg-red-500/20 text-red-500 transition-colors"
+                                title="Xóa kỷ lục"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <RecordPager page={recordPage} total={challengeRecords.length} onPage={setRecordPage} t={t} />
+          </div>
+        );
+      })()}
 
       {activeTab === 'creator' && (
         <div className="ui-card overflow-hidden">
@@ -2251,6 +2290,40 @@ export default function ProfilePage() {
               </div>
               <div className="text-[11px] ui-dim mt-0.5 leading-snug">
                 {data.isBanned ? 'Khôi phục quyền truy cập cho người dùng' : 'Tạm dừng đăng nhập và hủy phiên làm việc'}
+              </div>
+            </button>
+
+            {/* 5. BAN / Gỡ BAN Tài khoản (trình bày giống nút Đình chỉ) */}
+            <button
+              type="button"
+              disabled={(!isFullAdmin && !isSuperAdmin) || banningUser}
+              onClick={() => {
+                if (data.isHardBanned) {
+                  handleToggleBan('unhard_ban' as any);
+                } else {
+                  handleToggleBan('hard_ban' as any, 'Vi phạm nghiêm trọng quy định cộng đồng.');
+                }
+              }}
+              className="p-3.5 rounded-2xl border transition-all text-left group hover:scale-[1.01] active:scale-[0.99] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
+                  data.isHardBanned
+                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-white'
+                    : 'bg-red-600/10 text-red-600 border-red-600/20 group-hover:bg-red-600 group-hover:text-white'
+                }`}>
+                  {data.isHardBanned ? <Unlock className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+                </div>
+                <span className={`text-[10px] font-bold uppercase tracking-wider ${data.isHardBanned ? 'text-emerald-500' : 'text-red-600'}`}>
+                  {data.isHardBanned ? 'Đang BAN' : 'Admin'}
+                </span>
+              </div>
+              <div className={`text-xs font-bold transition-colors ${data.isHardBanned ? 'group-hover:text-emerald-500' : 'group-hover:text-red-600'} ui-title`}>
+                {data.isHardBanned ? 'Gỡ BAN Tài Khoản' : 'BAN Tài Khoản'}
+              </div>
+              <div className="text-[11px] ui-dim mt-0.5 leading-snug">
+                {data.isHardBanned ? 'Khôi phục hiển thị và quyền đăng nhập' : 'Ẩn toàn bộ thông tin & khoá tài khoản'}
               </div>
             </button>
           </div>
@@ -3044,6 +3117,119 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Featured Created Levels Picker Modal */}
+      {showFeaturedModal && (
+        <div
+          className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !savingFeatured && setShowFeaturedModal(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border shadow-2xl p-6 space-y-4"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <h3 className="font-black text-sm sm:text-base ui-title flex items-center gap-2">
+                <Hammer className="w-4 h-4 text-pink-500" />
+                <span>Chọn level hiển thị trên Profile</span>
+              </h3>
+              <button type="button" onClick={() => setShowFeaturedModal(false)} className="p-1 rounded-xl border ui-dim cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+              {createdLevels.map((lvl: any) => {
+                const checked = featuredDraft.includes(lvl.id);
+                return (
+                  <label
+                    key={lvl.id}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl border text-xs cursor-pointer"
+                    style={{
+                      backgroundColor: checked ? 'var(--accent-bg)' : 'var(--bg-subtle)',
+                      borderColor: checked ? 'var(--accent)' : 'var(--border-ui)',
+                    }}
+                  >
+                    <span className="font-bold ui-title truncate">{lvl.name}</span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setFeaturedDraft((prev) =>
+                          prev.includes(lvl.id) ? prev.filter((id) => id !== lvl.id) : [...prev, lvl.id]
+                        )
+                      }
+                      className="accent-[var(--accent)]"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+              <button
+                type="button"
+                disabled={savingFeatured}
+                onClick={() => setShowFeaturedModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold ui-dim border cursor-pointer"
+                style={{ borderColor: 'var(--border-ui)' }}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={savingFeatured}
+                onClick={async () => {
+                  setSavingFeatured(true);
+                  try {
+                    await updateProfileField({ featuredCreatedLevelIds: featuredDraft });
+                    setData((prev: any) => ({ ...prev, featuredCreatedLevelIds: featuredDraft }));
+                    setShowFeaturedModal(false);
+                    showToast('Đã cập nhật danh sách level hiển thị!', 'success');
+                  } finally {
+                    setSavingFeatured(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+              >
+                {savingFeatured ? '...' : t('common.save')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Bottom-Right Profile Like Overlay (portaled to document.body) */}
+      {typeof document !== 'undefined' && createPortal(
+        <button
+          type="button"
+          onClick={handleToggleLike}
+          disabled={likeLoading}
+          className={`fixed bottom-5 right-5 z-[9999] inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black border shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer ${['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+          style={
+            ['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) && !hasLiked
+              ? undefined
+              : {
+                  backgroundColor: hasLiked
+                    ? 'color-mix(in srgb, #ec4899 22%, var(--bg-card))'
+                    : 'var(--bg-card)',
+                  borderColor: hasLiked
+                    ? 'color-mix(in srgb, #ec4899 55%, var(--border-ui))'
+                    : 'var(--border-ui)',
+                  color: hasLiked ? '#ec4899' : 'var(--text-title)',
+                }
+          }
+          title={hasLiked ? (isEn ? 'Unlike' : 'Bỏ tim') : (isEn ? 'Like profile' : 'Thả tim')}
+        >
+          <Heart
+            className={`w-4 h-4 transition-transform shrink-0 ${
+              hasLiked ? 'text-pink-500 fill-pink-500 scale-110' : 'text-gray-400 hover:text-pink-400'
+            }`}
+          />
+          <span>{likesCount}</span>
+        </button>,
+        document.body
       )}
 
     </div>

@@ -123,6 +123,7 @@ export default function WorksTab({
   const [levelTagsCatalog, setLevelTagsCatalog] = useState<any[]>([]);
   const [tagSuggestions, setTagSuggestions] = useState<any[]>([]);
   const [tagColorDrafts, setTagColorDrafts] = useState<Record<string, string>>({});
+  const [tagGroupDrafts, setTagGroupDrafts] = useState<Record<string, 'GAMEPLAY' | 'STYLE'>>({});
   useEffect(() => {
     fetch('/api/admin/badges')
       .then(res => res.json())
@@ -149,7 +150,7 @@ export default function WorksTab({
       const res = await fetch(`/api/admin/tag-suggestions/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, tagColors: tagColorDrafts }),
+        body: JSON.stringify({ action, tagColors: tagColorDrafts, tagGroups: tagGroupDrafts }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -1148,6 +1149,14 @@ const confirmWorkReviews = async () => {
                         {(sug.tagNames || []).map((tagName: string) => {
                           const existingTag = levelTagsCatalog.find((t: any) => t.name.toLowerCase() === tagName.toLowerCase());
                           const pickedColor = tagColorDrafts[tagName] || existingTag?.color || '#3b82f6';
+                          const suggestedGroup =
+                            sug.tagGroups && typeof sug.tagGroups === 'object'
+                              ? (sug.tagGroups[tagName] || sug.tagGroups[tagName.toLowerCase()])
+                              : undefined;
+                          const pickedGroup: 'GAMEPLAY' | 'STYLE' =
+                            tagGroupDrafts[tagName] ||
+                            (existingTag?.group === 'STYLE' || existingTag?.group === 'GAMEPLAY' ? existingTag.group : undefined) ||
+                            (suggestedGroup === 'STYLE' || suggestedGroup === 'GAMEPLAY' ? suggestedGroup : 'GAMEPLAY');
                           return (
                             <span
                               key={tagName}
@@ -1155,14 +1164,34 @@ const confirmWorkReviews = async () => {
                               style={{ backgroundColor: '#0c0e14', borderColor: pickedColor, color: '#f8fafc' }}
                             >
                               {tagName}
-                              {!existingTag && (
-                                <input
-                                  type="color"
-                                  value={pickedColor}
-                                  onChange={(e) => setTagColorDrafts((prev) => ({ ...prev, [tagName]: e.target.value }))}
-                                  className="w-3.5 h-3.5 p-0 border-0 bg-transparent cursor-pointer"
-                                  title="Chọn màu cho tag mới"
-                                />
+                              {existingTag ? (
+                                <span className="text-[9px] opacity-75 normal-case">
+                                  ({existingTag.group === 'STYLE' ? 'Style' : existingTag.group === 'GAMEPLAY' ? 'Skill set' : existingTag.group})
+                                </span>
+                              ) : (
+                                <>
+                                  <select
+                                    value={pickedGroup}
+                                    onChange={(e) =>
+                                      setTagGroupDrafts((prev) => ({
+                                        ...prev,
+                                        [tagName]: e.target.value === 'STYLE' ? 'STYLE' : 'GAMEPLAY',
+                                      }))
+                                    }
+                                    className="bg-slate-900 text-[9px] font-bold px-1 py-0 rounded border border-slate-700 text-slate-200 cursor-pointer"
+                                    title="Chọn loại tag mới"
+                                  >
+                                    <option value="GAMEPLAY">Skill set</option>
+                                    <option value="STYLE">Style</option>
+                                  </select>
+                                  <input
+                                    type="color"
+                                    value={pickedColor}
+                                    onChange={(e) => setTagColorDrafts((prev) => ({ ...prev, [tagName]: e.target.value }))}
+                                    className="w-3.5 h-3.5 p-0 border-0 bg-transparent cursor-pointer"
+                                    title="Chọn màu cho tag mới"
+                                  />
+                                </>
                               )}
                             </span>
                           );

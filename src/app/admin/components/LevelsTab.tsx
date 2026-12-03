@@ -1195,8 +1195,8 @@ export default function LevelsTab({
                 onChange={(e) => setLevelTagForm({ ...levelTagForm, group: e.target.value })}
                 className="ui-input px-2.5 py-1.5 rounded-lg"
               >
-                <option value="GAMEPLAY">GAMEPLAY</option>
-                <option value="STYLE">STYLE</option>
+                <option value="GAMEPLAY">Skill set (GAMEPLAY)</option>
+                <option value="STYLE">Style (STYLE)</option>
                 <option value="THEME">THEME</option>
                 <option value="META">META</option>
                 <option value="CUSTOM">CUSTOM</option>
@@ -1259,8 +1259,8 @@ export default function LevelsTab({
               className="ui-input px-2.5 py-1.5 rounded-lg text-xs"
             >
               <option value="ALL">Tất cả nhóm</option>
-              <option value="GAMEPLAY">GAMEPLAY</option>
-              <option value="STYLE">STYLE</option>
+              <option value="GAMEPLAY">Skill set (GAMEPLAY)</option>
+              <option value="STYLE">Style (STYLE)</option>
               <option value="THEME">THEME</option>
               <option value="META">META</option>
               <option value="CUSTOM">CUSTOM</option>

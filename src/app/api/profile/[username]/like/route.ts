@@ -30,12 +30,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ usernam
   const username = decodeURIComponent(rawUsername);
 
   try {
-    const user = await prisma.user.findFirst({
-      where: { username: { equals: username, mode: 'insensitive' } },
-      select: { id: true, username: true, likedUserIds: true },
+    let user = await prisma.user.findUnique({
+      where: { username },
+      select: { id: true, username: true, likedUserIds: true, isHardBanned: true },
     });
 
     if (!user) {
+      user = await prisma.user.findFirst({
+        where: { username: { equals: username, mode: 'insensitive' } },
+        select: { id: true, username: true, likedUserIds: true, isHardBanned: true },
+      });
+    }
+
+    if (!user || user.isHardBanned) {
       return NextResponse.json({ error: 'Không tìm thấy người chơi.' }, { status: 404 });
     }
 

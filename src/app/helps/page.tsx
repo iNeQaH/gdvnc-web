@@ -51,7 +51,7 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 ## 🏆 2. BẢNG XẾP HẠNG & DANH SÁCH MÀN CHƠI
 
 > **❓ Điểm Pt là gì? Khác gì Star trong game?**
-> Điểm Pt phản ánh trình độ kỹ năng thực tế khi bạn beat các màn chơi khó trên Demonlist. Điểm tổng không cộng dồn đơn thuần mà nhân trọng số lũy thừa **0.95^i**, ưu tiên chất lượng kỷ lục (*màn càng khó điểm càng cao*) thay vì cày số lượng màn dễ.
+> Điểm Pt phản ánh trình độ kỹ năng thực tế khi bạn beat các màn chơi khó trên Demonlist (tính theo công thức điểm gốc AREDL, Top 1 = 5000 Pt). Điểm tổng Profile được sắp xếp theo độ khó/điểm từ cao đến thấp và nhân **tỷ trọng theo thứ hạng Top z trong Profile**: Top 1 (**100%**), Top 2 (**90%**), Top 3 (**80%**), Top 4 (**65%**), Top 5 (**55%**), Top 6–10 (**30%**), Top 11–50 (**18%**), Top 51–100 (**6%**), Top 101–200 (**3%**), Top 201–500 (**1%**), Top 501+ (**0.5%**), giúp ưu tiên chất lượng kỷ lục mà vẫn ghi nhận số lượng màn đã hoàn thành.
 
 > **❓ Tôi vừa beat một Demon, tại sao trên BXH chưa có tên?**
 > Bạn cần quay video quá trình chơi và nộp tại trang **Nộp Kỷ Lục (Submit)**. Sau khi Ban Quản trị kiểm duyệt hợp lệ, điểm số và thứ hạng của bạn sẽ tự động xuất hiện.

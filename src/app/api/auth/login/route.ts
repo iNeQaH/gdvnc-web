@@ -83,6 +83,8 @@ export async function POST(req: Request) {
             isBanned: true,
             bannedUntil: true,
             banReason: true,
+            isHardBanned: true,
+            hardBanReason: true,
             failedLoginAttempts: true,
             lockedUntil: true,
             totpEnabled: true,
@@ -211,6 +213,18 @@ export async function POST(req: Request) {
           suggestReset,
         },
         { status: retryAfterSec > 0 ? 429 : 401 }
+      );
+    }
+
+    if (user.isHardBanned) {
+      await logAudit(user.id, 'LOGIN_FAILED', { reason: 'account_hard_banned' }, ip);
+      return NextResponse.json(
+        {
+          error: en
+            ? `Your account has been permanently banned.${user.hardBanReason ? ' Reason: ' + user.hardBanReason : ''}`
+            : `Tài khoản của bạn đã bị BAN vĩnh viễn khỏi hệ thống.${user.hardBanReason ? ' Lý do: ' + user.hardBanReason : ''}`,
+        },
+        { status: 403 }
       );
     }
 

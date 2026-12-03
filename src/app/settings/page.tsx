@@ -62,8 +62,10 @@ export default function SettingsPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'general' | 'profile' | 'appearance' | 'name_style'>('general');
-  const [profileSubTab, setProfileSubTab] = useState<'info' | 'theme'>('info');
+  const [activeTab, setActiveTab] = useState<'general' | 'profile' | 'appearance'>('general');
+  const [profileSubTab, setProfileSubTab] = useState<'info' | 'theme' | 'font'>('info');
+  const [inputDevice, setInputDevice] = useState<string>('');
+  const [defaultProfileMode, setDefaultProfileMode] = useState<string>('CLASSIC');
   const [profileMode, setProfileMode] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -224,6 +226,8 @@ export default function SettingsPage() {
         setDiscordTag(json.user.discordTag || '');
         setCountry(json.user.country || '');
         setBio(json.user.bio || '');
+        setInputDevice(json.user.inputDevice || '');
+        setDefaultProfileMode(json.user.defaultProfileMode || 'CLASSIC');
 
         const cfg = json.user.profileConfig || {};
         setProfileMode(cfg.profileMode === 'light' ? 'light' : 'dark');
@@ -304,8 +308,47 @@ export default function SettingsPage() {
     setLoading(false);
   };
 
+  const [oauthInfo, setOauthInfo] = useState<{
+    discordId?: string | null;
+    discordOAuthUsername?: string | null;
+    googleId?: string | null;
+    googleEmail?: string | null;
+  }>({});
+  const [unlinkingProvider, setUnlinkingProvider] = useState<'discord' | 'google' | null>(null);
+
+  const loadOAuthInfo = async () => {
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      const json = await res.json();
+      if (res.ok && json?.user) {
+        setOauthInfo({
+          discordId: json.user.discordId || null,
+          discordOAuthUsername: json.user.discordOAuthUsername || null,
+          googleId: json.user.googleId || null,
+          googleEmail: json.user.googleEmail || null,
+        });
+      }
+    } catch {}
+  };
+
   useEffect(() => {
     loadData();
+    loadOAuthInfo();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const linked = params.get('oauth_linked');
+      const oauthErr = params.get('oauth_error');
+      const prov = params.get('provider') === 'google' ? 'Google' : 'Discord';
+      if (linked) {
+        showToast(`Đã liên kết tài khoản ${linked === 'google' ? 'Google' : 'Discord'} thành công!`, 'success');
+      } else if (oauthErr === 'already_linked') {
+        showToast(`Tài khoản ${prov} này đã được liên kết với người dùng khác.`, 'error');
+      } else if (oauthErr === 'not_configured') {
+        showToast(`${prov} OAuth chưa được cấu hình trên máy chủ.`, 'error');
+      } else if (oauthErr) {
+        showToast(`Liên kết ${prov} thất bại.`, 'error');
+      }
+    }
   }, []);
 
   const isSupporter = Boolean(
@@ -573,7 +616,15 @@ export default function SettingsPage() {
       const res = await fetch(`/api/profile/${currentUser.username}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName, gdUsername, discordTag, country, bio, hideAllBadges, displayedBadgeIds }),
+        body: JSON.stringify({
+          displayName,
+          gdUsername,
+          country,
+          bio,
+          hideAllBadges,
+          displayedBadgeIds,
+          inputDevice: inputDevice || null,
+        }),
       });
       const resData = await res.json().catch(() => null);
       if (res.ok) {
@@ -958,7 +1009,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Category Tabs */}
-      <AnimatedTabs<'general' | 'profile' | 'appearance' | 'name_style'>
+      <AnimatedTabs<'general' | 'profile' | 'appearance'>
         active={activeTab}
         onChange={setActiveTab}
         themeOverride={data?.profileTheme || undefined}
@@ -977,11 +1028,6 @@ export default function SettingsPage() {
             id: 'appearance',
             label: t('settings.tab_appearance') || 'Giao diện',
             icon: <Palette className="w-4 h-4" />,
-          },
-          {
-            id: 'name_style',
-            label: t('settings.tab_font') || 'Font',
-            icon: <Type className="w-4 h-4" />,
           },
         ]}
       />
@@ -1098,12 +1144,92 @@ export default function SettingsPage() {
                   </h2>
                 </div>
 
+                {/* Discord & Google Link-Only OAuth */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl border text-xs" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                    <div className="min-w-0">
+                      <div className="font-bold ui-title">Discord</div>
+                      <div className="text-[11px] ui-dim truncate">
+                        {oauthInfo.discordId ? (oauthInfo.discordOAuthUsername || 'Đã liên kết') : 'Chưa liên kết'}
+                      </div>
+                    </div>
+                    {oauthInfo.discordId ? (
+                      <button
+                        type="button"
+                        disabled={unlinkingProvider === 'discord'}
+                        onClick={async () => {
+                          setUnlinkingProvider('discord');
+                          try {
+                            const r = await fetch('/api/auth/oauth/discord', { method: 'DELETE' });
+                            if (r.ok) {
+                              setOauthInfo((p) => ({ ...p, discordId: null, discordOAuthUsername: null }));
+                              showToast('Đã gỡ liên kết Discord.', 'success');
+                            }
+                          } finally {
+                            setUnlinkingProvider(null);
+                          }
+                        }}
+                        className="px-3 py-1 rounded-lg text-[11px] font-bold bg-red-500/15 text-red-500 border border-red-500/25 cursor-pointer"
+                      >
+                        Gỡ liên kết
+                      </button>
+                    ) : (
+                      <a
+                        href="/api/auth/oauth/discord?mode=link"
+                        className="px-3 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer"
+                        style={{ backgroundColor: '#5865F2' }}
+                      >
+                        Liên kết
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between p-2.5 rounded-xl border text-xs" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                    <div className="min-w-0">
+                      <div className="font-bold ui-title">Google</div>
+                      <div className="text-[11px] ui-dim truncate">
+                        {oauthInfo.googleId ? (oauthInfo.googleEmail || 'Đã liên kết') : 'Chưa liên kết'}
+                      </div>
+                    </div>
+                    {oauthInfo.googleId ? (
+                      <button
+                        type="button"
+                        disabled={unlinkingProvider === 'google'}
+                        onClick={async () => {
+                          setUnlinkingProvider('google');
+                          try {
+                            const r = await fetch('/api/auth/oauth/google', { method: 'DELETE' });
+                            if (r.ok) {
+                              setOauthInfo((p) => ({ ...p, googleId: null, googleEmail: null }));
+                              showToast('Đã gỡ liên kết Google.', 'success');
+                            }
+                          } finally {
+                            setUnlinkingProvider(null);
+                          }
+                        }}
+                        className="px-3 py-1 rounded-lg text-[11px] font-bold bg-red-500/15 text-red-500 border border-red-500/25 cursor-pointer"
+                      >
+                        Gỡ liên kết
+                      </button>
+                    ) : (
+                      <a
+                        href="/api/auth/oauth/google?mode=link"
+                        className="px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer"
+                        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                      >
+                        Liên kết
+                      </a>
+                    )}
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => router.push('/support')}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border rounded-xl text-xs font-bold cursor-pointer hover:bg-pink-50 dark:hover:bg-pink-950/30 text-pink-500 border-pink-500/20 transition-colors"
+                  onClick={() => setShowPasswordModal(true)}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border rounded-xl text-xs font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                  style={{ borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
                 >
-                  <Heart className="w-4 h-4" /> {t('settings.support_gdvn')}
+                  <Lock className="w-4 h-4 text-sky-500" /> {t('settings.change_password')}
                 </button>
                 <button
                   type="button"
@@ -1162,6 +1288,18 @@ export default function SettingsPage() {
             >
               <Palette className="w-3.5 h-3.5" />
               <span>{language === 'en' ? 'Profile Theme & Appearance' : 'Giao Diện Hồ Sơ'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setProfileSubTab('font')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                profileSubTab === 'font'
+                  ? 'bg-pink-500 text-white shadow-sm'
+                  : 'ui-dim hover:text-white'
+              }`}
+            >
+              <Type className="w-3.5 h-3.5" />
+              <span>{t('settings.tab_font') || 'Font'}</span>
             </button>
           </div>
 
@@ -1237,14 +1375,14 @@ export default function SettingsPage() {
                   <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-indigo-500/10 text-indigo-500 shrink-0 border border-indigo-500/20">
                     <MessageSquare className="w-4 h-4" />
                   </div>
-                  <input
-                    type="text"
-                    value={discordTag}
-                    onChange={(e) => setDiscordTag(e.target.value)}
-                    placeholder="VD: username#0000"
-                    className="flex-1 px-3 py-2 rounded-xl text-xs font-semibold border focus:ring-1 focus:ring-sky-500 outline-none"
-                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-                  />
+                  <div
+                    className="flex-1 px-3 py-2 rounded-xl text-xs font-semibold border truncate"
+                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: oauthInfo.discordId ? 'var(--text-title)' : 'var(--text-dim)' }}
+                  >
+                    {oauthInfo.discordId
+                      ? (oauthInfo.discordOAuthUsername || 'Đã liên kết Discord')
+                      : 'Chưa liên kết (vào tab Chung → Liên kết Discord)'}
+                  </div>
                 </div>
               </div>
 
@@ -1257,6 +1395,45 @@ export default function SettingsPage() {
                   value={country}
                   onChange={(val) => setCountry(val)}
                 />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs font-bold ui-dim block mb-1.5">Thiết bị chơi (có thể chọn nhiều)</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'MOUSE', label: 'Chuột' },
+                    { id: 'KEYBOARD', label: 'Bàn phím' },
+                    { id: 'SAYO', label: 'Sayo Device' },
+                    { id: 'TOUCH', label: 'Cảm ứng' },
+                    { id: 'PSYCHIC', label: 'Năng lực tâm linh' },
+                  ].map((dev) => {
+                    const selected = inputDevice
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    const active = selected.includes(dev.id);
+                    return (
+                      <button
+                        key={dev.id}
+                        type="button"
+                        onClick={() => {
+                          const next = active
+                            ? selected.filter((s) => s !== dev.id)
+                            : [...selected, dev.id];
+                          setInputDevice(next.join(','));
+                        }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
+                          color: active ? 'var(--accent-fg)' : 'var(--text-dim)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border-ui)',
+                        }}
+                      >
+                        {dev.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="sm:col-span-2">
@@ -1427,7 +1604,7 @@ export default function SettingsPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
               {[
                 { id: 'sky', label: t('theme.sky') || 'Christmas', color: 'bg-blue-900' },
-                { id: 'sakura', label: t('theme.sakura') || 'Cozy', color: 'bg-amber-800' },
+                { id: 'sakura', label: t('theme.sakura') || 'Cozy', color: 'bg-amber-800', supporterOnly: true },
                 { id: 'mono', label: t('theme.mono') || 'Mono', color: 'bg-gray-500' },
                 { id: 'mint', label: t('theme.mint') || 'RGB', color: 'bg-emerald-400', supporterOnly: true },
                 {
@@ -1478,12 +1655,14 @@ export default function SettingsPage() {
                       window.dispatchEvent(new Event('gdvnc_user_update'));
                     }}
                     className={`flex items-center gap-2.5 p-3 rounded-2xl border text-xs font-bold transition-all relative ${
+                      ['sky', 'sakura', 'lavender'].includes(th.id) ? `gdvn-theme-preview-${th.id}` : ''
+                    } ${
                       isLocked
-                        ? 'opacity-65 cursor-not-allowed ui-subtle'
-                        : 'cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800/60'
+                        ? 'opacity-65 cursor-not-allowed'
+                        : 'cursor-pointer hover:brightness-105'
                     } ${
                       isSelected
-                        ? 'ring-2 ring-purple-500 bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/30 shadow-xs'
+                        ? 'ring-2 ring-purple-500 shadow-xs'
                         : ''
                     }`}
                     style={!isSelected ? { borderColor: 'var(--border-ui)' } : {}}
@@ -1552,6 +1731,48 @@ export default function SettingsPage() {
                   <Moon className="w-3.5 h-3.5" />
                   <span>{t('settings.theme_mode_dark')}</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Default Profile Chart Mode */}
+            <div className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
+              <label className="text-xs font-bold ui-dim block">Chế độ hiển thị mặc định trên biểu đồ Profile</label>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'CLASSIC', label: 'Classic' },
+                  { id: 'PLATFORMER', label: 'Platformer' },
+                  { id: 'CHALLENGE', label: 'Challenge' },
+                  { id: 'CREATOR', label: 'Creator' },
+                  { id: 'STARS', label: 'Star' },
+                  { id: 'MOONS', label: 'Moon' },
+                  { id: 'DEMONS', label: 'Demon' },
+                ].map((m) => {
+                  const active = defaultProfileMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={async () => {
+                        setDefaultProfileMode(m.id);
+                        setData((prev: any) => ({ ...prev, defaultProfileMode: m.id }));
+                        await fetch('/api/profile/' + currentUser.username, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ defaultProfileMode: m.id }),
+                        });
+                        showToast(`Đã đặt ${m.label} làm chế độ mặc định trên Profile.`, 'success');
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                      style={{
+                        backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
+                        color: active ? 'var(--accent-fg)' : 'var(--text-dim)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border-ui)',
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -2126,16 +2347,7 @@ export default function SettingsPage() {
           </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* Tab 3: Appearance (Giao Diện Trình Duyệt Client) */}
-      {activeTab === 'appearance' && (
-        <AppearanceTab currentUser={data || currentUser} />
-      )}
-
-      {/* Tab 4: Font & Name Style */}
-      {activeTab === 'name_style' && (
+          {profileSubTab === 'font' && (
         <div className="space-y-6 animate-in fade-in-50 duration-200">
           <div className="ui-card p-6 space-y-6 border-purple-500/20 relative">
             <div className="flex items-center justify-between border-b pb-3 gap-3 flex-wrap" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -2536,8 +2748,13 @@ export default function SettingsPage() {
             </div>
           </div>
         )}
+        </div>
+      )}
 
-
+      {/* Tab 3: Appearance (Giao Diện Trình Duyệt Client) */}
+      {activeTab === 'appearance' && (
+        <AppearanceTab currentUser={data || currentUser} />
+      )}
 
       <ImageEditorModal
         isOpen={imageModal.open}

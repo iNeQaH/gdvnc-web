@@ -9,7 +9,9 @@ async function columnSet(db: PrismaClient) {
     FROM information_schema.columns
     WHERE table_schema = 'public'
       AND (
-        (table_name = 'User' AND column_name IN ('tokenVersion', 'hardestClassicLevelId', 'hardestPlatformerLevelId', 'isBanned', 'bannedUntil', 'banReason', 'failedLoginAttempts', 'lockedUntil', 'lastFailedLoginAt', 'lastLoginAt', 'displayName', 'gdStars', 'gdMoons', 'gdDemons', 'gdHasGlobalRank', 'gdStatsUpdatedAt', 'gdIconSet', 'likedUserIds', 'displayedBadgeIds', 'hideAllBadges', 'activityPoints', 'activityDate', 'activityPrevStars', 'activityPrevMoons', 'activityPrevDemons', 'ownedThemes', 'hideSupporterPublic', 'supporterTotalMonths', 'supporterTotalAmount', 'lastSupportedAt', 'nameColor', 'nameGradient', 'nameGlow', 'nameFont', 'hasGlitchTheme', 'easterEggCompleted', 'easterEggPoints', 'easterEggCode', 'easterEggSpins', 'easterEggLastSlot', 'easterEggDailyCount', 'easterEggDailyDate'))
+        (table_name = 'User' AND column_name IN ('tokenVersion', 'hardestClassicLevelId', 'hardestPlatformerLevelId', 'isBanned', 'bannedUntil', 'banReason', 'isHardBanned', 'hardBanReason', 'hardBannedAt', 'discordId', 'discordOAuthUsername', 'googleId', 'googleEmail', 'inputDevice', 'defaultProfileMode', 'featuredCreatedLevelIds', 'failedLoginAttempts', 'lockedUntil', 'lastFailedLoginAt', 'lastLoginAt', 'displayName', 'gdStars', 'gdMoons', 'gdDemons', 'gdHasGlobalRank', 'gdStatsUpdatedAt', 'gdIconSet', 'likedUserIds', 'displayedBadgeIds', 'hideAllBadges', 'activityPoints', 'activityDate', 'activityPrevStars', 'activityPrevMoons', 'activityPrevDemons', 'ownedThemes', 'hideSupporterPublic', 'supporterTotalMonths', 'supporterTotalAmount', 'lastSupportedAt', 'nameColor', 'nameGradient', 'nameGlow', 'nameFont', 'hasGlitchTheme', 'easterEggCompleted', 'easterEggPoints', 'easterEggCode', 'easterEggSpins', 'easterEggLastSlot', 'easterEggDailyCount', 'easterEggDailyDate'))
+        OR (table_name = 'LevelRating' AND column_name = 'id')
+        OR (table_name = 'UserStatSnapshot' AND column_name = 'id')
         OR (table_name = 'Otp' AND column_name = 'failedAttempts')
         OR (table_name = 'PageVisit' AND column_name = 'id')
         OR (table_name = 'ListChangeLog' AND column_name = 'id')
@@ -32,7 +34,7 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'LevelVariant' AND column_name IN ('id', 'creatorName', 'notes'))
         OR (table_name = 'LevelCategoryTag' AND column_name = 'id')
         OR (table_name = 'LevelTagAssignment' AND column_name = 'id')
-        OR (table_name = 'LevelTagSuggestion' AND column_name = 'id')
+        OR (table_name = 'LevelTagSuggestion' AND column_name IN ('id', 'tagGroups'))
         OR (table_name = 'CreatorWork' AND column_name IN ('isDemonList', 'isSlop', 'isLdm', 'ldmParentGdId', 'categoryTags'))
         OR (table_name = 'LevelSubmission' AND column_name IN ('isDemonList', 'isSlop', 'isLdm', 'ldmParentGdId', 'categoryTags'))
       )
@@ -473,6 +475,7 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
         "levelId" TEXT NOT NULL,
         "userId" TEXT NOT NULL,
         "tagNames" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+        "tagGroups" JSONB,
         "status" "RecordStatus" NOT NULL DEFAULT 'PENDING',
         "reviewerId" TEXT,
         "rejectReason" TEXT,
@@ -486,6 +489,8 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
     await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagSuggestion_status_idx" ON "LevelTagSuggestion"("status")`);
     await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagSuggestion_levelId_idx" ON "LevelTagSuggestion"("levelId")`);
     await db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "LevelTagSuggestion_userId_idx" ON "LevelTagSuggestion"("userId")`);
+  } else if (!have.has('LevelTagSuggestion.tagGroups')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "LevelTagSuggestion" ADD COLUMN IF NOT EXISTS "tagGroups" JSONB`);
   }
   if (!have.has('CreatorWork.isDemonList')) {
     await db.$executeRawUnsafe(`ALTER TABLE "CreatorWork" ADD COLUMN IF NOT EXISTS "isDemonList" BOOLEAN NOT NULL DEFAULT false`);
@@ -571,6 +576,67 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
   if (!have.has('WeeklyActivityRecap.allPlayers')) {
     await db.$executeRawUnsafe(`ALTER TABLE "WeeklyActivityRecap" ADD COLUMN IF NOT EXISTS "allPlayers" JSONB`).catch(() => {});
   }
+  if (!have.has('User.isHardBanned')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "isHardBanned" BOOLEAN NOT NULL DEFAULT false`).catch(() => {});
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "hardBanReason" TEXT`).catch(() => {});
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "hardBannedAt" TIMESTAMP(3)`).catch(() => {});
+  }
+  if (!have.has('User.discordId')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "discordId" TEXT`).catch(() => {});
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "discordOAuthUsername" TEXT`).catch(() => {});
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "googleId" TEXT`).catch(() => {});
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "googleEmail" TEXT`).catch(() => {});
+  }
+  if (!have.has('User.inputDevice')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "inputDevice" TEXT`).catch(() => {});
+  }
+  if (!have.has('User.defaultProfileMode')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "defaultProfileMode" TEXT NOT NULL DEFAULT 'CLASSIC'`).catch(() => {});
+  }
+  if (!have.has('User.featuredCreatedLevelIds')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "featuredCreatedLevelIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`).catch(() => {});
+  }
+  if (!have.has('LevelRating.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "LevelRating" (
+        "id" TEXT NOT NULL,
+        "levelId" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "score" INTEGER NOT NULL,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "LevelRating_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "LevelRating_levelId_fkey" FOREIGN KEY ("levelId") REFERENCES "Level"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+        CONSTRAINT "LevelRating_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
+    `).catch(() => {});
+  }
+  if (!have.has('UserStatSnapshot.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "UserStatSnapshot" (
+        "id" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "date" TEXT NOT NULL,
+        "classicPt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "classicRank" INTEGER,
+        "platformerPt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "platformerRank" INTEGER,
+        "challengePt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "challengeRank" INTEGER,
+        "creatorPoints" INTEGER NOT NULL DEFAULT 0,
+        "creatorRank" INTEGER,
+        "gdStars" INTEGER NOT NULL DEFAULT 0,
+        "starsRank" INTEGER,
+        "gdMoons" INTEGER NOT NULL DEFAULT 0,
+        "moonsRank" INTEGER,
+        "gdDemons" INTEGER NOT NULL DEFAULT 0,
+        "demonsRank" INTEGER,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "UserStatSnapshot_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "UserStatSnapshot_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
+    `).catch(() => {});
+  }
 }
 
 /** Indexes/FKs — do not block the request that needed the new columns. */
@@ -618,6 +684,13 @@ async function addIndexesInBackground(db: PrismaClient) {
     `CREATE INDEX IF NOT EXISTS "ListChangeLog_eventType_idx" ON "ListChangeLog"("eventType")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCode_code_idx" ON "RedeemCode"("code")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCode_isActive_idx" ON "RedeemCode"("isActive")`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "User_discordId_key" ON "User"("discordId")`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "User_googleId_key" ON "User"("googleId")`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "LevelRating_levelId_userId_key" ON "LevelRating"("levelId", "userId")`,
+    `CREATE INDEX IF NOT EXISTS "LevelRating_levelId_idx" ON "LevelRating"("levelId")`,
+    `CREATE INDEX IF NOT EXISTS "LevelRating_userId_idx" ON "LevelRating"("userId")`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "UserStatSnapshot_userId_date_key" ON "UserStatSnapshot"("userId", "date")`,
+    `CREATE INDEX IF NOT EXISTS "UserStatSnapshot_userId_date_idx" ON "UserStatSnapshot"("userId", "date")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCode_expiresAt_idx" ON "RedeemCode"("expiresAt")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCodeUse_userId_idx" ON "RedeemCodeUse"("userId")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCodeUse_codeId_idx" ON "RedeemCodeUse"("codeId")`,
@@ -915,6 +988,14 @@ export const REQUIRED_SCHEMA_KEYS = [
   'SepayTransaction.id',
   'WeeklyActivityRecap.id',
   'WeeklyActivityRecap.allPlayers',
+  'User.isHardBanned',
+  'User.discordId',
+  'User.googleId',
+  'User.inputDevice',
+  'User.defaultProfileMode',
+  'User.featuredCreatedLevelIds',
+  'LevelRating.id',
+  'UserStatSnapshot.id',
 ];
 
 

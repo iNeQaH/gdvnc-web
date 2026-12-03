@@ -56,7 +56,7 @@ export default function AppearanceTab({ currentUser }: AppearanceTabProps) {
 
   const REGULAR_THEME_LIST = [
     { id: 'sky' as ThemeType, label: t('theme.sky') || 'Christmas', icon: Snowflake, color: 'bg-blue-900' },
-    { id: 'sakura' as ThemeType, label: t('theme.sakura') || 'Cozy', icon: Home, color: 'bg-amber-800' },
+    { id: 'sakura' as ThemeType, label: t('theme.sakura') || 'Cozy', icon: Home, color: 'bg-amber-800', supporterOnly: true },
     { id: 'mono' as ThemeType, label: t('theme.mono') || 'Mono', icon: Palette, color: 'bg-gray-500' },
     { id: 'mint' as ThemeType, label: t('theme.mint') || 'RGB', icon: Rainbow, color: 'gdvn-swatch-rgb', supporterOnly: true },
     {
@@ -185,15 +185,21 @@ export default function AppearanceTab({ currentUser }: AppearanceTabProps) {
                 type="button"
                 onClick={() => handleSelectTheme(item.id, item.supporterOnly)}
                 className={`p-3.5 rounded-2xl border text-left flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                  ['sky', 'sakura', 'lavender'].includes(item.id) ? `gdvn-theme-preview-${item.id}` : ''
+                } ${
                   isSelected
-                    ? 'border-2 font-bold shadow-md'
+                    ? 'border-2 font-bold shadow-md ring-2 ring-[var(--accent)]'
                     : 'border hover:brightness-105'
                 }`}
-                style={{
-                  borderColor: isSelected ? 'var(--accent)' : 'var(--border-ui)',
-                  backgroundColor: isSelected ? 'var(--accent-bg)' : 'var(--bg-subtle)',
-                  color: isSelected ? 'var(--accent-text)' : 'var(--text-title)',
-                }}
+                style={
+                  ['sky', 'sakura', 'lavender'].includes(item.id)
+                    ? undefined
+                    : {
+                        borderColor: isSelected ? 'var(--accent)' : 'var(--border-ui)',
+                        backgroundColor: isSelected ? 'var(--accent-bg)' : 'var(--bg-subtle)',
+                        color: isSelected ? 'var(--accent-text)' : 'var(--text-title)',
+                      }
+                }
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span

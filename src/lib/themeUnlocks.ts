@@ -9,7 +9,14 @@ export interface ThemeInfo {
 
 export const THEMES: ThemeInfo[] = [
   { id: 'sky', name: 'Christmas', nameVi: 'Giáng sinh' },
-  { id: 'sakura', name: 'Cozy', nameVi: 'Ấm cúng' },
+  {
+    id: 'sakura',
+    name: 'Cozy',
+    nameVi: 'Ấm cúng',
+    isSpecial: true,
+    unlockCondition: 'Requires active Supporter subscription',
+    unlockConditionVi: 'Yêu cầu gói Supporter đang hoạt động',
+  },
   { id: 'mono', name: 'Mono', nameVi: 'Mono' },
   {
     id: 'mint',
@@ -46,14 +53,14 @@ export const THEMES: ThemeInfo[] = [
 ];
 
 export function isThemeUnlocked(themeId: string, user: any): boolean {
-  if (!themeId || ['sky', 'sakura', 'mono', 'peach'].includes(themeId)) {
+  if (!themeId || ['sky', 'mono', 'peach'].includes(themeId)) {
     return true;
   }
 
   const isSupporter = Boolean(user?.supporterUntil && new Date(user.supporterUntil) > new Date());
   const isAdmin = user?.role === 'ADMIN' || (user?.username && user.username.toLowerCase() === 'ineqah');
 
-  if (['lavender', 'mint', 'custom'].includes(themeId)) {
+  if (['sakura', 'lavender', 'mint', 'custom'].includes(themeId)) {
     return isSupporter || isAdmin;
   }
 

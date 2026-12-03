@@ -213,18 +213,24 @@ export const ThemeSwitcher = ({ dropUp = false }: { dropUp?: boolean }) => {
                   key={item.id}
                   ref={isSelected ? activeThemeRef : null}
                   type="button"
-                  onClick={() => { if (['lavender', 'mint', 'custom'].includes(item.id) && !canUseLavender) { window.location.href = '/support'; return; } setTheme(item.id); setOpen(false); }}
-                  className={`relative z-[2] w-full px-3 py-2 my-0.5 text-left flex items-center justify-between rounded-xl transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] hover:opacity-80 cursor-pointer ${isSelected && isLavender ? '-translate-y-[7px]' : ''}`}
-                  style={{
-                    color: isLavender && isSelected ? '#ffffff' : 'var(--text-title)',
-                    backgroundColor: isLavender ? 'transparent' : (isSelected ? 'var(--bg-subtle)' : 'transparent'),
-                  }}
+                  onClick={() => { if (['sakura', 'lavender', 'mint', 'custom'].includes(item.id) && !canUseLavender) { window.location.href = '/support'; return; } setTheme(item.id); setOpen(false); }}
+                  className={`relative z-[2] w-full px-3 py-2 my-1 text-left flex items-center justify-between rounded-xl transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] hover:brightness-105 cursor-pointer ${
+                    ['sky', 'sakura', 'lavender'].includes(item.id) ? `gdvn-theme-preview-${item.id}` : ''
+                  } ${isSelected ? 'ring-2 ring-[var(--accent)]' : ''}`}
+                  style={
+                    ['sky', 'sakura', 'lavender'].includes(item.id)
+                      ? undefined
+                      : {
+                          color: isLavender && isSelected ? '#ffffff' : 'var(--text-title)',
+                          backgroundColor: isLavender ? 'transparent' : (isSelected ? 'var(--bg-subtle)' : 'transparent'),
+                        }
+                  }
                 >
                   <div className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${item.color}`} style={item.customStyle || (item.customColor ? { backgroundColor: item.customColor } : undefined)}></span>
                     <TIcon className="w-3.5 h-3.5" />
                     <span className={isSelected ? 'font-bold' : 'font-medium'}>{item.label}</span>
-                      {['lavender', 'mint', 'custom'].includes(item.id) && !canUseLavender && <Lock className="w-3 h-3 ml-1 opacity-50" />}
+                      {['sakura', 'lavender', 'mint', 'custom'].includes(item.id) && !canUseLavender && <Lock className="w-3 h-3 ml-1 opacity-70" />}
                   </div>
                   {isSelected && <Check className="w-3.5 h-3.5" style={{ color: isLavender ? '#ffffff' : 'var(--accent)' }} />}
                 </button>

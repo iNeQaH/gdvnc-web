@@ -18,9 +18,7 @@ export const SITE_LINKS = {
     { href: '/guidelines', label: 'Quy Định Bảng Xếp Hạng' },
   ],
   support: [
-    { href: '/support', label: 'Ủng Hộ Supporter' },
     { href: '/helps', label: 'Trợ Giúp & FAQ' },
-    { href: '/redeem', label: 'Đổi Mã Quà Tặng' },
   ],
   navigation: [
     { href: '/leaderboard', label: 'Bảng Xếp Hạng' },

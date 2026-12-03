@@ -101,42 +101,39 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
 
   if (!user) return null;
 
-  if (user.isBanned) {
-    if (user.bannedUntil && user.bannedUntil <= new Date()) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { isBanned: false, banReason: null, bannedUntil: null },
-      });
-      user.isBanned = false;
-    } else {
-      const durationText = user.bannedUntil
-        ? `Đình chỉ tạm thời đến ${user.bannedUntil.toLocaleDateString('vi-VN')}`
-        : 'Đình chỉ vĩnh viễn';
-      return {
-        username: user.username,
-        role: user.role,
-        avatarUrl: null,
-        coverUrl: null,
-        classicPt: 0,
-        platformerPt: 0,
-        creatorPoints: 0,
-        supporterUntil: null,
-        badges: [],
-        hardestClassic: null,
-        hardestPlatformer: null,
-        pointLines: [],
-        hardestLines: [],
-        showBadgeRow: false,
-        clanTag: null,
-        rankClassic: null,
-        rankPlatformer: null,
-        rankCreator: null,
-        themeColor: '#ef4444',
-        bio: null,
-        title: `${user.username} (Đã bị đình chỉ)`,
-        description: `Tài khoản này đã bị đình chỉ hoạt động (${durationText}).`,
-      };
-    }
+  if (user.isHardBanned) {
+    return {
+      username: user.username,
+      role: user.role,
+      avatarUrl: null,
+      coverUrl: null,
+      classicPt: 0,
+      platformerPt: 0,
+      creatorPoints: 0,
+      supporterUntil: null,
+      badges: [],
+      hardestClassic: null,
+      hardestPlatformer: null,
+      pointLines: [],
+      hardestLines: [],
+      showBadgeRow: false,
+      clanTag: null,
+      rankClassic: null,
+      rankPlatformer: null,
+      rankCreator: null,
+      themeColor: '#ef4444',
+      bio: null,
+      title: `${user.username} (Đã bị BAN)`,
+      description: 'Tài khoản này đã bị BAN vĩnh viễn khỏi hệ thống.',
+    };
+  }
+
+  if (user.isBanned && user.bannedUntil && user.bannedUntil <= new Date()) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { isBanned: false, banReason: null, bannedUntil: null },
+    });
+    user.isBanned = false;
   }
 
   const dedupedRecords = dedupeRecordsByLevel(user.records);
@@ -199,18 +196,19 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
   if (hardestClassic) hardestLines.push(`Classic Hardest: ${hardestClassic.name}`);
   if (hardestPlatformer) hardestLines.push(`Platformer Hardest: ${hardestPlatformer.name}`);
 
-  // Query ranks for categories where points > 0
-  const [rankClassic, rankPlatformer, rankCreator] = await Promise.all([
-    user.classicPt > 0.005
-      ? prisma.user.count({ where: { isBanned: false, classicPt: { gt: user.classicPt } } }).then((c) => c + 1)
-      : Promise.resolve(null),
-    user.platformerPt > 0.005
-      ? prisma.user.count({ where: { isBanned: false, platformerPt: { gt: user.platformerPt } } }).then((c) => c + 1)
-      : Promise.resolve(null),
-    user.creatorPoints > 0.005
-      ? prisma.user.count({ where: { isBanned: false, creatorPoints: { gt: user.creatorPoints } } }).then((c) => c + 1)
-      : Promise.resolve(null),
+  // Query ranks matching Leaderboard 100%
+  const { getPlayerLeaderboard, getCreatorLeaderboard } = await import('@/lib/leaderboard');
+  const [classicLb, platformerLb, creatorLb] = await Promise.all([
+    user.classicPt > 0.005 ? getPlayerLeaderboard('CLASSIC', 'ALL') : Promise.resolve([]),
+    user.platformerPt > 0.005 ? getPlayerLeaderboard('PLATFORMER', 'ALL') : Promise.resolve([]),
+    user.creatorPoints > 0.005 ? getCreatorLeaderboard() : Promise.resolve([]),
   ]);
+  const cIdx = classicLb.findIndex((e: any) => e.id === user.id);
+  const pIdx = platformerLb.findIndex((e: any) => e.id === user.id);
+  const crIdx = creatorLb.findIndex((e: any) => e.id === user.id);
+  const rankClassic = cIdx >= 0 ? cIdx + 1 : null;
+  const rankPlatformer = pIdx >= 0 ? pIdx + 1 : null;
+  const rankCreator = crIdx >= 0 ? crIdx + 1 : null;
 
   const clan = user.clanMember?.clan;
   const clanTag = clan && !clan.isSuspended && clan.tag ? clan.tag : null;

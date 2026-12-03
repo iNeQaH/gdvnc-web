@@ -65,11 +65,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       );
     }
 
+    const rawGroups = body.tagGroups && typeof body.tagGroups === 'object' ? body.tagGroups : {};
+    const cleanTagGroups: Record<string, 'GAMEPLAY' | 'STYLE'> = {};
+    for (const tagName of filtered) {
+      const candidate = rawGroups[tagName] ?? rawGroups[tagName.toLowerCase()];
+      if (candidate === 'STYLE' || candidate === 'GAMEPLAY') {
+        cleanTagGroups[tagName] = candidate;
+      }
+    }
+
     const suggestion = await prisma.levelTagSuggestion.create({
       data: {
         levelId: level.id,
         userId: user.id,
         tagNames: filtered,
+        tagGroups: Object.keys(cleanTagGroups).length > 0 ? cleanTagGroups : undefined,
       },
     });
 

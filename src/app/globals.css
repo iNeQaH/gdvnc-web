@@ -1013,31 +1013,67 @@ tbody.ui-zebra tr[data-custom-row="true"] td {
 }
 
 .gdvn-lb-theme-lavender {
-  background-color: rgba(168, 85, 247, 0.14);
+  background-color: rgba(168, 85, 247, 0.22);
   background-image:
-    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 85, 247, 0.24), rgba(192, 132, 252, 0.10), rgba(139, 92, 246, 0.22));
-  background-size: 10px 10px, 100% 100%;
-  box-shadow: inset 4px 0 0 #a855f7, inset 0 -3px 0 rgba(139, 92, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    radial-gradient(rgba(255, 255, 255, 0.24) 1px, transparent 1px),
+    linear-gradient(to top, rgba(140, 96, 217, 0.48), rgba(196, 161, 251, 0.28));
+  background-size: 8px 8px, 100% 100%;
+  box-shadow: inset 4px 0 0 #8c60d9, inset 0 -3px 0 rgba(107, 63, 184, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .gdvn-lb-theme-sky {
-  background-color: rgba(14, 165, 233, 0.11);
+  background-color: rgba(14, 165, 233, 0.16);
   background-image:
-    radial-gradient(12px 5px at 8% 100%, rgba(224, 242, 254, 0.45) 60%, transparent 70%),
-    radial-gradient(14px 6px at 32% 100%, rgba(224, 242, 254, 0.4) 60%, transparent 70%),
-    radial-gradient(11px 5px at 64% 100%, rgba(224, 242, 254, 0.42) 60%, transparent 70%),
-    radial-gradient(15px 6px at 88% 100%, rgba(224, 242, 254, 0.45) 60%, transparent 70%),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(186, 230, 253, 0.08), rgba(14, 165, 233, 0.20));
-  box-shadow: inset 4px 0 0 #38bdf8, inset 0 -2px 0 rgba(125, 211, 252, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    radial-gradient(12px 5px at 8% 100%, rgba(240, 249, 255, 0.65) 60%, transparent 70%),
+    radial-gradient(14px 6px at 32% 100%, rgba(240, 249, 255, 0.58) 60%, transparent 70%),
+    radial-gradient(11px 5px at 64% 100%, rgba(240, 249, 255, 0.6) 60%, transparent 70%),
+    radial-gradient(15px 6px at 88% 100%, rgba(240, 249, 255, 0.65) 60%, transparent 70%),
+    linear-gradient(to bottom, rgba(186, 230, 253, 0.24), rgba(14, 165, 233, 0.18));
+  backdrop-filter: blur(8px);
+  box-shadow: inset 4px 0 0 #38bdf8, inset 0 -3px 0 rgba(186, 230, 253, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .gdvn-lb-theme-sakura {
-  background-color: rgba(180, 83, 9, 0.16);
+  background-color: rgba(180, 114, 58, 0.28);
   background-image:
-    repeating-linear-gradient(180deg, transparent 0 5px, rgba(94, 56, 25, 0.14) 5px 6.5px, transparent 6.5px 12px),
-    linear-gradient(90deg, rgba(180, 83, 9, 0.26), rgba(217, 119, 6, 0.14), rgba(146, 64, 14, 0.26));
-  box-shadow: inset 4px 0 0 #b45309, inset 0 -3px 0 rgba(120, 53, 15, 0.72), inset 0 1px 0 rgba(255, 237, 213, 0.2);
+    repeating-linear-gradient(180deg, transparent 0 4px, rgba(72, 42, 18, 0.22) 4px 5.5px, transparent 5.5px 11px),
+    linear-gradient(to top, rgba(120, 66, 28, 0.52), rgba(214, 162, 114, 0.34));
+  border-radius: 0px !important;
+  box-shadow: inset 4px 0 0 #b45309, inset 0 -3px 0 rgba(68, 39, 17, 0.85), inset 0 1px 0 rgba(255, 237, 213, 0.28);
+}
+
+/* Theme Selector Button Previews (independent of active data-theme) */
+.gdvn-theme-preview-sky {
+  background: linear-gradient(to bottom, rgba(186, 230, 253, 0.28), rgba(14, 165, 233, 0.16)) !important;
+  background-image:
+    radial-gradient(10px 4px at 14% 100%, rgba(240, 249, 255, 0.72) 60%, transparent 72%),
+    radial-gradient(12px 5px at 50% 100%, rgba(240, 249, 255, 0.68) 60%, transparent 72%),
+    radial-gradient(10px 4px at 84% 100%, rgba(240, 249, 255, 0.72) 60%, transparent 72%),
+    linear-gradient(to bottom, rgba(186, 230, 253, 0.28), rgba(14, 165, 233, 0.16)) !important;
+  border: 2px solid rgba(125, 211, 252, 0.65) !important;
+  box-shadow: 0 3px 0 rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+.gdvn-theme-preview-sakura {
+  border-radius: 0px !important;
+  background: linear-gradient(to top, #7c4720, #b4733d) !important;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 4px, rgba(58, 33, 14, 0.24) 4px 5.5px, transparent 5.5px 11px),
+    linear-gradient(to top, #7c4720, #c28550) !important;
+  color: #fff7ed !important;
+  border: 2px solid #4d2c14 !important;
+  box-shadow: 0 3px 0 #3a200d, inset 0 1px 0 rgba(255, 237, 213, 0.35) !important;
+}
+
+.gdvn-theme-preview-lavender {
+  background: linear-gradient(to top, #8c60d9, #c4a1fb) !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+    linear-gradient(to top, #8c60d9, #c4a1fb) !important;
+  background-size: 8px 8px, 100% 100% !important;
+  color: #ffffff !important;
+  border: 2px solid #6c43b5 !important;
+  box-shadow: 0 3px 0 #5b369c, inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
 }
 
 .gdvn-lb-theme-mint {

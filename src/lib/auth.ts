@@ -21,6 +21,7 @@ export interface JwtPayload {
   role: string;
   tokenVersion?: number;
   isBanned?: boolean;
+  isHardBanned?: boolean;
   iat?: number;
   exp?: number;
 }
@@ -107,9 +108,9 @@ export async function getSessionUser(): Promise<JwtPayload | null> {
   if (!jwt?.userId) return null;
   const user = await prisma.user.findUnique({
     where: { id: jwt.userId },
-    select: { id: true, username: true, role: true, tokenVersion: true, isBanned: true, bannedUntil: true },
+    select: { id: true, username: true, role: true, tokenVersion: true, isBanned: true, bannedUntil: true, isHardBanned: true },
   });
-  if (!user) return null;
+  if (!user || user.isHardBanned) return null;
   if (user.isBanned) {
     if (user.bannedUntil && user.bannedUntil <= new Date()) {
       await prisma.user.update({
@@ -126,6 +127,7 @@ export async function getSessionUser(): Promise<JwtPayload | null> {
     role: user.isBanned ? 'USER' : user.role,
     tokenVersion: user.tokenVersion,
     isBanned: user.isBanned,
+    isHardBanned: user.isHardBanned,
   };
 }
 

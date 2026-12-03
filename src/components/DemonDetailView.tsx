@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle, Video, Clock, Trash2, Pencil, Heart, BadgeCheck
 import { IconGlyph } from '@/components/BadgeIcon';
 import { isValidTagName, MAX_LEVEL_CATEGORY_TAGS, MAX_TAG_NAME_LENGTH, sanitizeTagName } from '@/lib/levelTagsCatalog';
 import LevelTagChips from '@/components/LevelTagChips';
+import LevelStarRating from '@/components/LevelStarRating';
 import { useLanguage } from '@/components/LanguageContext';
 import { useToast } from '@/components/GlobalToast';
 import LevelNeighborNav from '@/components/LevelNeighborNav';
@@ -51,7 +52,9 @@ export default function DemonDetailView({
   const [suggestTagOpen, setSuggestTagOpen] = useState(false);
   const [catalogTags, setCatalogTags] = useState<any[]>([]);
   const [suggestSelected, setSuggestSelected] = useState<string[]>([]);
+  const [suggestTagGroups, setSuggestTagGroups] = useState<Record<string, 'GAMEPLAY' | 'STYLE'>>({});
   const [customTagInput, setCustomTagInput] = useState('');
+  const [customTagGroup, setCustomTagGroup] = useState<'GAMEPLAY' | 'STYLE'>('GAMEPLAY');
   const [submittingSuggest, setSubmittingSuggest] = useState(false);
   const [musicLoading, setMusicLoading] = useState(true);
   const [originalSong, setOriginalSong] = useState<any>(null);
@@ -76,7 +79,9 @@ export default function DemonDetailView({
 
   const openSuggestTagModal = () => {
     setSuggestSelected([]);
+    setSuggestTagGroups({});
     setCustomTagInput('');
+    setCustomTagGroup('GAMEPLAY');
     setSuggestTagOpen(true);
     if (catalogTags.length === 0) {
       fetch('/api/level-tags')
@@ -107,6 +112,7 @@ export default function DemonDetailView({
       return;
     }
     setSuggestSelected((prev) => [...prev, clean]);
+    setSuggestTagGroups((prev) => ({ ...prev, [clean]: customTagGroup }));
     setCustomTagInput('');
   };
 
@@ -121,7 +127,7 @@ export default function DemonDetailView({
       const res = await fetch(`/api/levels/${level.id}/suggest-tags`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tagNames: suggestSelected }),
+        body: JSON.stringify({ tagNames: suggestSelected, tagGroups: suggestTagGroups }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -564,6 +570,9 @@ export default function DemonDetailView({
           </div>
         </div>
 
+        {/* Level 1-10 Star Rating */}
+        <LevelStarRating levelId={level.id} />
+
         {/* Original Music & SongFileHub Jukebox */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 ui-card p-5 space-y-3">
@@ -743,7 +752,7 @@ export default function DemonDetailView({
                                     {displayName[0]}
                                   </div>
                                 )}
-                                <UserDisplayName user={rec.user} fallbackName={displayName} linkClan />
+                                <UserDisplayName user={rec.user} fallbackName={displayName} linkClan={false} />
                                 {rec.user?.supporterUntil && new Date(rec.user.supporterUntil) > new Date() && (
                                   <span
                                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase shrink-0"
@@ -970,7 +979,7 @@ export default function DemonDetailView({
               </button>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap gap-2">
               <input
                 type="text"
                 maxLength={MAX_TAG_NAME_LENGTH}
@@ -983,12 +992,21 @@ export default function DemonDetailView({
                   }
                 }}
                 placeholder="Tự nhập tag mới (<= 15 ký tự)..."
-                className="flex-1 px-3 py-1.5 rounded-lg text-xs ui-input"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs ui-input"
               />
+              <select
+                value={customTagGroup}
+                onChange={(e) => setCustomTagGroup(e.target.value === 'STYLE' ? 'STYLE' : 'GAMEPLAY')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold ui-input shrink-0"
+                title="Phân loại tag mới"
+              >
+                <option value="GAMEPLAY">Skill set</option>
+                <option value="STYLE">Style</option>
+              </select>
               <button
                 type="button"
                 onClick={addCustomSuggestTag}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold border ui-title cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold border ui-title cursor-pointer shrink-0"
                 style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)' }}
               >
                 Thêm
@@ -999,58 +1017,84 @@ export default function DemonDetailView({
               <div className="space-y-1">
                 <div className="text-[10px] font-bold uppercase ui-dim">Đã chọn ({suggestSelected.length})</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {suggestSelected.map((name) => (
-                    <span
-                      key={name}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-sky-500/15 text-sky-500 border border-sky-500/30"
-                    >
-                      {name}
-                      <button
-                        type="button"
-                        onClick={() => setSuggestSelected((prev) => prev.filter((x) => x !== name))}
-                        className="hover:text-red-500 cursor-pointer"
+                  {suggestSelected.map((name) => {
+                    const matchedCatalog = catalogTags.find((t) => t.name.toLowerCase() === name.toLowerCase());
+                    const groupCode = suggestTagGroups[name] || matchedCatalog?.group;
+                    const groupLabel = groupCode === 'STYLE' ? 'Style' : groupCode === 'GAMEPLAY' ? 'Skill set' : null;
+                    return (
+                      <span
+                        key={name}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-sky-500/15 text-sky-500 border border-sky-500/30"
                       >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
+                        {name}
+                        {groupLabel && (
+                          <span className="text-[9px] opacity-75 font-bold normal-case">({groupLabel})</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSuggestSelected((prev) => prev.filter((x) => x !== name));
+                            setSuggestTagGroups((prev) => {
+                              const next = { ...prev };
+                              delete next[name];
+                              return next;
+                            });
+                          }}
+                          className="hover:text-red-500 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="text-[10px] font-bold uppercase ui-dim">Hoặc chọn từ danh mục có sẵn</div>
-              <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-2 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
-                {catalogTags
-                  .filter((tag) => !categoryTags.some((c) => c.name.toLowerCase() === tag.name.toLowerCase()))
-                  .map((tag) => {
-                    const picked = suggestSelected.some((s) => s.toLowerCase() === tag.name.toLowerCase());
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        onClick={() => {
-                          if (picked) {
-                            setSuggestSelected((prev) => prev.filter((s) => s.toLowerCase() !== tag.name.toLowerCase()));
-                          } else {
-                            if (categoryTags.length + suggestSelected.length >= MAX_LEVEL_CATEGORY_TAGS) {
-                              showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag / level.`, 'error');
-                              return;
-                            }
-                            setSuggestSelected((prev) => [...prev, tag.name]);
-                          }
-                        }}
-                        className="px-2 py-0.5 rounded text-[10px] font-black uppercase border cursor-pointer transition-all"
-                        style={{
-                          backgroundColor: picked ? tag.color : '#0c0e14',
-                          borderColor: tag.color || '#3b82f6',
-                          color: picked ? '#090a0f' : '#f8fafc',
-                        }}
-                      >
-                        {tag.name}
-                      </button>
-                    );
-                  })}
+              <div className="space-y-2.5 max-h-56 overflow-y-auto p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+                {[
+                  { key: 'GAMEPLAY', title: 'Skill set', items: catalogTags.filter((tag) => tag.group === 'GAMEPLAY' && !categoryTags.some((c) => c.name.toLowerCase() === tag.name.toLowerCase())) },
+                  { key: 'STYLE', title: 'Style', items: catalogTags.filter((tag) => tag.group === 'STYLE' && !categoryTags.some((c) => c.name.toLowerCase() === tag.name.toLowerCase())) },
+                  { key: 'OTHER', title: 'Khác', items: catalogTags.filter((tag) => tag.group !== 'GAMEPLAY' && tag.group !== 'STYLE' && !categoryTags.some((c) => c.name.toLowerCase() === tag.name.toLowerCase())) },
+                ]
+                  .filter((section) => section.items.length > 0)
+                  .map((section) => (
+                    <div key={section.key} className="space-y-1">
+                      <div className="text-[10px] font-black uppercase tracking-wider ui-dim">{section.title}</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {section.items.map((tag) => {
+                          const picked = suggestSelected.some((s) => s.toLowerCase() === tag.name.toLowerCase());
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              onClick={() => {
+                                if (picked) {
+                                  setSuggestSelected((prev) => prev.filter((s) => s.toLowerCase() !== tag.name.toLowerCase()));
+                                } else {
+                                  if (categoryTags.length + suggestSelected.length >= MAX_LEVEL_CATEGORY_TAGS) {
+                                    showToast(`Tối đa ${MAX_LEVEL_CATEGORY_TAGS} tag / level.`, 'error');
+                                    return;
+                                  }
+                                  setSuggestSelected((prev) => [...prev, tag.name]);
+                                }
+                              }}
+                              className="px-2 py-0.5 rounded text-[10px] font-black uppercase border cursor-pointer transition-all"
+                              style={{
+                                backgroundColor: picked ? tag.color : '#0c0e14',
+                                borderColor: tag.color || '#3b82f6',
+                                color: picked ? '#090a0f' : '#f8fafc',
+                              }}
+                            >
+                              {tag.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
               </div>
             </div>
 

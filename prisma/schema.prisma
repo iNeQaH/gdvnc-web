@@ -57,6 +57,16 @@ model User {
   profileTheme   String?   @default("sky")
   profileConfig  Json?
   banReason      String?   @db.Text
+  isHardBanned   Boolean   @default(false)
+  hardBanReason  String?   @db.Text
+  hardBannedAt   DateTime?
+  discordId      String?   @unique
+  discordOAuthUsername String?
+  googleId       String?   @unique
+  googleEmail    String?
+  inputDevice    String?
+  defaultProfileMode String @default("CLASSIC")
+  featuredCreatedLevelIds String[] @default([])
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
   lastFailedLoginAt   DateTime?
@@ -151,6 +161,8 @@ model User {
   @@index([hardestClassicLevelId])
   @@index([hardestPlatformerLevelId])
   helpRequests    HelpRequest[]
+  levelRatings    LevelRating[]
+  statSnapshots   UserStatSnapshot[]
 }
 
 model Level {
@@ -180,6 +192,7 @@ model Level {
 
   records       Record[]
   variants      LevelVariant[]
+  ratings       LevelRating[]
   tagAssignments LevelTagAssignment[]
   tagSuggestions LevelTagSuggestion[]
   hardestClassicFor  User[] @relation("UserHardestClassic")
@@ -255,6 +268,7 @@ model LevelTagSuggestion {
   userId       String
   user         User         @relation("LevelTagSuggestions", fields: [userId], references: [id], onDelete: Cascade)
   tagNames     String[]     @default([])
+  tagGroups    Json?
   status       RecordStatus @default(PENDING)
   reviewerId   String?
   reviewer     User?        @relation("LevelTagSuggestionReviewer", fields: [reviewerId], references: [id])
@@ -804,4 +818,46 @@ model WeeklyActivityRecap {
 
   @@index([weekNumber])
   @@index([createdAt])
+}
+
+model LevelRating {
+  id        String   @id @default(cuid())
+  levelId   String
+  userId    String
+  score     Int
+  createdAt DateTime @default(now())
+
+  level Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([levelId, userId])
+  @@index([levelId])
+  @@index([userId])
+}
+
+model UserStatSnapshot {
+  id             String   @id @default(cuid())
+  userId         String
+  date           String
+  classicPt      Float    @default(0)
+  classicRank    Int?
+  platformerPt   Float    @default(0)
+  platformerRank Int?
+  challengePt    Float    @default(0)
+  challengeRank  Int?
+  creatorPoints  Int      @default(0)
+  creatorRank    Int?
+  gdStars        Int      @default(0)
+  starsRank      Int?
+  gdMoons        Int      @default(0)
+  moonsRank      Int?
+  gdDemons       Int      @default(0)
+  demonsRank     Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
 }

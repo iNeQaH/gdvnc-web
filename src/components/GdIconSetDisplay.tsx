@@ -35,9 +35,11 @@ const FORMS = [
 export default function GdIconSetDisplay({
   iconSet,
   className = '',
+  hideHeader = false,
 }: {
   iconSet?: GdIconSet | null;
   className?: string;
+  hideHeader?: boolean;
 }) {
   if (!iconSet) return null;
 
@@ -54,23 +56,25 @@ export default function GdIconSetDisplay({
         borderColor: 'var(--border-ui)',
       }}
     >
-      <div className="flex items-center justify-between pb-3 mb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400">
-            <Gamepad2 className="w-4 h-4" />
+      {!hideHeader && (
+        <div className="flex items-center justify-between pb-3 mb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400">
+              <Gamepad2 className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-xs sm:text-sm font-bold ui-title tracking-wide block">
+                Icon set
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-xs sm:text-sm font-bold ui-title tracking-wide block">
-              Icon set
+          {iconSet.glow && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/30">
+              Glow ON
             </span>
-          </div>
+          )}
         </div>
-        {iconSet.glow && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/30">
-            Glow ON
-          </span>
-        )}
-      </div>
+      )}
 
       <div className="grid grid-cols-3 sm:grid-cols-9 gap-2.5">
         {FORMS.map(({ key, label, form }) => {

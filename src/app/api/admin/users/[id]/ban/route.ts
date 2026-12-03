@@ -24,7 +24,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const { id } = await params;
     const body = await req.json();
-    const action = body?.action === 'unban' ? 'unban' : 'ban';
+    const rawAction = body?.action;
+    const action =
+      rawAction === 'unban'
+        ? 'unban'
+        : rawAction === 'hard_ban'
+        ? 'hard_ban'
+        : rawAction === 'unhard_ban'
+        ? 'unhard_ban'
+        : 'ban';
     const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
     const rawDays = typeof body?.durationDays === 'number' ? body.durationDays : null;
     let bannedUntil: Date | null = null;
@@ -65,7 +73,108 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Admin không thể đình chỉ một Admin khác. Chỉ Super Admin mới có quyền này.' }, { status: 403 });
     }
 
-    if (action === 'ban') {
+    if (action === 'hard_ban') {
+      const hardBanReason = reason || 'Vi phạm nghiêm trọng quy định cộng đồng.';
+      await prisma.user.update({
+        where: { id: target.id },
+        data: {
+          isHardBanned: true,
+          hardBanReason,
+          hardBannedAt: new Date(),
+          isBanned: true,
+          banReason: hardBanReason,
+          bannedUntil: null,
+          tokenVersion: { increment: 1 },
+          gdVerified: false,
+          gdUsername: null,
+          gdStars: 0,
+          gdMoons: 0,
+          gdDemons: 0,
+          gdHasGlobalRank: false,
+          gdStatsUpdatedAt: null,
+          gdIconSet: Prisma.DbNull,
+          creatorPoints: 0,
+          activityPoints: 0,
+          activityDate: null,
+          activityPrevStars: 0,
+          activityPrevMoons: 0,
+          activityPrevDemons: 0,
+        },
+      });
+
+      try {
+        const autoBadges = await prisma.badge.findMany({
+          where: {
+            systemKey: {
+              in: [
+                'GRINDER_STAR',
+                'GRINDER_MOON',
+                'GRINDER_DEMON',
+                'CREATOR_MYTHIC',
+                'CREATOR_LEGENDARY',
+                'CREATOR_EPIC',
+                'CREATOR_FEATURED',
+                'CREATOR_STAR',
+              ],
+            },
+          },
+          select: { id: true },
+        });
+        if (autoBadges.length > 0) {
+          await prisma.userBadge.deleteMany({
+            where: {
+              userId: target.id,
+              badgeId: { in: autoBadges.map((b) => b.id) },
+            },
+          });
+        }
+      } catch (e) {
+        console.error('cleanup badges on hard ban error:', e);
+      }
+
+      clearLeaderboardCache();
+      bustPublicCache(CACHE_TAGS.home, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);
+
+      void logAudit(actor.id, 'HARD_BAN_USER', {
+        targetId: target.id,
+        targetUsername: target.username,
+        reason: hardBanReason,
+      }, getClientIp(req));
+
+      return NextResponse.json({
+        success: true,
+        isHardBanned: true,
+        isBanned: true,
+        message: `Đã BAN tài khoản "${target.username}" vĩnh viễn và ẩn toàn bộ thông tin.`,
+      });
+    } else if (action === 'unhard_ban') {
+      await prisma.user.update({
+        where: { id: target.id },
+        data: {
+          isHardBanned: false,
+          hardBanReason: null,
+          hardBannedAt: null,
+          isBanned: false,
+          banReason: null,
+          bannedUntil: null,
+        },
+      });
+
+      clearLeaderboardCache();
+      bustPublicCache(CACHE_TAGS.home, CACHE_TAGS.highlights, CACHE_TAGS.leaderboard);
+
+      void logAudit(actor.id, 'UNHARD_BAN_USER', {
+        targetId: target.id,
+        targetUsername: target.username,
+      }, getClientIp(req));
+
+      return NextResponse.json({
+        success: true,
+        isHardBanned: false,
+        isBanned: false,
+        message: `Đã gỡ BAN cho tài khoản "${target.username}".`,
+      });
+    } else if (action === 'ban') {
       const banReason = reason || 'Vi phạm quy định cộng đồng.';
       await prisma.user.update({
         where: { id: target.id },

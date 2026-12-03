@@ -62,6 +62,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const approvedNames = normalizeTagList(body.tagNames ?? suggestion.tagNames);
     const colorMap: Record<string, string> = tagColors && typeof tagColors === 'object' ? tagColors : {};
+    const savedGroups =
+      suggestion.tagGroups && typeof suggestion.tagGroups === 'object' && !Array.isArray(suggestion.tagGroups)
+        ? (suggestion.tagGroups as Record<string, string>)
+        : {};
+    const bodyGroups =
+      body.tagGroups && typeof body.tagGroups === 'object' && !Array.isArray(body.tagGroups)
+        ? (body.tagGroups as Record<string, string>)
+        : {};
+    const groupMap: Record<string, string> = { ...savedGroups, ...bodyGroups };
 
     const existingAssignments = await prisma.levelTagAssignment.findMany({
       where: { levelId: suggestion.levelId },
@@ -78,10 +87,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const pickedColor = colorMap[rawName] && /^#[0-9a-fA-F]{3,8}$/.test(colorMap[rawName])
           ? colorMap[rawName]
           : '#3b82f6';
+        const rawGroup = groupMap[rawName] ?? groupMap[rawName.toLowerCase()];
+        const pickedGroup = rawGroup === 'STYLE' || rawGroup === 'GAMEPLAY' ? rawGroup : 'GAMEPLAY';
         tag = await prisma.levelCategoryTag.create({
           data: {
             name: rawName,
-            group: 'CUSTOM',
+            group: pickedGroup,
             color: pickedColor,
             icon: 'Tag',
           },

@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { calculateUserSp, sanitizeUserClan } from '@/lib/clan';
 import { RecordStatus, LevelMode, Prisma } from '@prisma/client';
-import { awardedPtForProgress, getWeightedPtBreakdown, UNRANKED_MIN_PT } from '@/lib/ScoringEngine';
+import { awardedPtForProgress, getWeightedPtBreakdown, isRatedLevel, UNRANKED_MIN_PT } from '@/lib/ScoringEngine';
 import {
   dedupeRecordsByLevel,
   isQualifyingClassicRecord,
@@ -22,7 +22,8 @@ import {
 } from '@/lib/uploadthing';
 import { deleteUserAccount } from '@/lib/deleteUser';
 import { isSuperAdminUser, isStaffRole } from '@/lib/roles';
-import { clearLeaderboardCache } from '@/lib/leaderboard';
+import { clearLeaderboardCache, getPlayerLeaderboard, getCreatorLeaderboard, getStatLeaderboard } from '@/lib/leaderboard';
+import { getUserChartHistory, recordUserStatSnapshot } from '@/lib/statSnapshots';
 import { validateBioContent } from '@/lib/contentFilter';
 import { validateLocation } from '@/lib/location';
 import { getSessionUser } from '@/lib/auth';
@@ -75,12 +76,21 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       profileTheme: true,
       profileConfig: true,
       banReason: true,
+      isHardBanned: true,
+      hardBanReason: true,
+      hardBannedAt: true,
+      createdAt: true,
+      inputDevice: true,
+      defaultProfileMode: true,
+      featuredCreatedLevelIds: true,
+      discordOAuthUsername: true,
       discordTag: true,
       gdUsername: true,
       gdVerified: true,
       country: true,
       classicPt: true,
       platformerPt: true,
+      challengePt: true,
       creatorPoints: true,
       totpEnabled: true,
       nameColor: true,
@@ -146,6 +156,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
           difficultyFace: true,
           isVN: true,
           isChallenge: true,
+          creatorName: true,
         },
       },
       creatorWorks: {
@@ -290,45 +301,48 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       (user as any).createdLevels = refreshedLevels;
     }
 
-    if (user.isBanned) {
-      if (user.bannedUntil && user.bannedUntil <= new Date()) {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { isBanned: false, banReason: null, bannedUntil: null },
-        });
-        user.isBanned = false;
-        user.banReason = null;
-        user.bannedUntil = null;
-      } else {
-        // Return minimal suspension payload - hide avatar, cover, records, stats, clan, etc.
-        return NextResponse.json({
-          success: true,
-          user: {
-            id: user.id,
-            username: user.username,
-            role: user.role,
-            isBanned: true,
-            banReason: user.banReason,
-            bannedUntil: user.bannedUntil,
-            avatarUrl: null,
-            coverUrl: null,
-            bio: null,
-            country: null,
-            discordTag: null,
-            gdUsername: null,
-            classicPt: 0,
-            platformerPt: 0,
-            creatorPoints: 0,
-            records: [],
-            createdLevels: [],
-            badges: [],
-            clan: null,
-          },
+    if (user.isHardBanned) {
+      return NextResponse.json({
+        success: true,
+        user: {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          isHardBanned: true,
+          hardBanReason: user.hardBanReason,
+          hardBannedAt: user.hardBannedAt,
           isBanned: true,
-          banReason: user.banReason,
-          bannedUntil: user.bannedUntil,
-        });
-      }
+          banReason: user.hardBanReason || user.banReason,
+          bannedUntil: null,
+          avatarUrl: null,
+          coverUrl: null,
+          bio: null,
+          country: null,
+          discordTag: null,
+          gdUsername: null,
+          classicPt: 0,
+          platformerPt: 0,
+          challengePt: 0,
+          creatorPoints: 0,
+          records: [],
+          createdLevels: [],
+          badges: [],
+          clan: null,
+        },
+        isHardBanned: true,
+        hardBanReason: user.hardBanReason,
+        isBanned: true,
+      });
+    }
+
+    if (user.isBanned && user.bannedUntil && user.bannedUntil <= new Date()) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { isBanned: false, banReason: null, bannedUntil: null },
+      });
+      user.isBanned = false;
+      user.banReason = null;
+      user.bannedUntil = null;
     }
 
     const dedupedRecords = dedupeRecordsByLevel(user.records);
@@ -344,6 +358,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         progress: r.progress,
         awardedPt: awardedPtForProgress(r.progress, r.level.minPercent, r.level.basePt),
         qualifiesForPt: isQualifyingClassicRecord(r, r.level),
+        isChallenge: Boolean(r.level.isChallenge),
+        ratingType: r.level.ratingType,
+        difficultyFace: r.level.difficultyFace,
         recordId: r.id,
         videoUrl: r.videoUrl,
         hz: r.hz,
@@ -351,7 +368,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         submittedAt: r.submittedAt,
       }));
 
-    const classicForPt = classicRecords.filter((r) => r.qualifiesForPt);
+    const classicForPt = classicRecords.filter(
+      (r) =>
+        r.qualifiesForPt &&
+        !r.isChallenge &&
+        isRatedLevel(r.ratingType) &&
+        (r.placement != null || (r.difficultyFace ?? 0) >= 14)
+    );
     const classicBreakdown = getWeightedPtBreakdown(classicForPt);
 
     const weightedPtByRecordId = new Map<string, number>();
@@ -450,18 +473,228 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' })
     );
 
-    const classicRank = user.classicPt > 0.005 ? (await prisma.user.count({
-      where: { isBanned: false, classicPt: { gt: user.classicPt } },
-    })) + 1 : null;
+    const isGdVerified = Boolean(user.gdVerified);
 
-    const platformerRank = user.platformerPt > 0.005 ? (await prisma.user.count({
-      where: { isBanned: false, platformerPt: { gt: user.platformerPt } },
-    })) + 1 : null;
+    // Exact 100% Leaderboard rank matching
+    const [classicLb, platformerLb, challengeLb, creatorLb, starsLb, moonsLb, demonsLb] = await Promise.all([
+      getPlayerLeaderboard('CLASSIC', 'ALL'),
+      getPlayerLeaderboard('PLATFORMER', 'ALL'),
+      getPlayerLeaderboard('CHALLENGE', 'ALL'),
+      getCreatorLeaderboard(),
+      getStatLeaderboard('stars'),
+      getStatLeaderboard('moons'),
+      getStatLeaderboard('demons'),
+    ]);
 
-    const allCreatorRanks = await prisma.user.count({
-      where: { isBanned: false, creatorPoints: { gt: user.creatorPoints } },
-    });
-    const creatorRank = allCreatorRanks + 1;
+    const rankOf = (list: Array<{ id: string }>) => {
+      const idx = list.findIndex((e) => e.id === user.id);
+      return idx >= 0 ? idx + 1 : null;
+    };
+
+    const classicRank = rankOf(classicLb);
+    const platformerRank = rankOf(platformerLb);
+    const challengeRank = rankOf(challengeLb);
+    const creatorRank = rankOf(creatorLb);
+    let starsRank = isGdVerified ? rankOf(starsLb) : null;
+    let moonsRank = isGdVerified ? rankOf(moonsLb) : null;
+    let demonsRank = isGdVerified ? rankOf(demonsLb) : null;
+
+    const canHaveStatRank = isGdVerified && !user.isBanned && !user.isHardBanned;
+    const [exactStarsRank, exactMoonsRank, exactDemonsRank, totalStarsCount, totalMoonsCount, totalDemonsCount] = await Promise.all([
+      canHaveStatRank && starsRank === null && (user.gdStars || 0) > 0
+        ? prisma.user.count({ where: { isBanned: false, isHardBanned: false, gdStars: { gt: user.gdStars || 0 } } }).then((c) => c + 1)
+        : Promise.resolve(starsRank),
+      canHaveStatRank && moonsRank === null && (user.gdMoons || 0) > 0
+        ? prisma.user.count({ where: { isBanned: false, isHardBanned: false, gdMoons: { gt: user.gdMoons || 0 } } }).then((c) => c + 1)
+        : Promise.resolve(moonsRank),
+      canHaveStatRank && demonsRank === null && (user.gdDemons || 0) > 0
+        ? prisma.user.count({ where: { isBanned: false, isHardBanned: false, gdDemons: { gt: user.gdDemons || 0 } } }).then((c) => c + 1)
+        : Promise.resolve(demonsRank),
+      prisma.user.count({ where: { isBanned: false, isHardBanned: false, gdStars: { gt: 0 } } }),
+      prisma.user.count({ where: { isBanned: false, isHardBanned: false, gdMoons: { gt: 0 } } }),
+      prisma.user.count({ where: { isBanned: false, isHardBanned: false, gdDemons: { gt: 0 } } }),
+    ]);
+
+    starsRank = exactStarsRank;
+    moonsRank = exactMoonsRank;
+    demonsRank = exactDemonsRank;
+
+    const serverTotals = {
+      CLASSIC: Math.max(classicLb.length, 1),
+      PLATFORMER: Math.max(platformerLb.length, 1),
+      CHALLENGE: Math.max(challengeLb.length, 1),
+      CREATOR: Math.max(creatorLb.length, 1),
+      STARS: Math.max(totalStarsCount, starsLb.length, 1),
+      MOONS: Math.max(totalMoonsCount, moonsLb.length, 1),
+      DEMONS: Math.max(totalDemonsCount, demonsLb.length, 1),
+    };
+
+    const top1Values = {
+      CLASSIC: Number((classicLb[0] as any)?.pt || 0),
+      PLATFORMER: Number((platformerLb[0] as any)?.pt || 0),
+      CHALLENGE: Number((challengeLb[0] as any)?.pt || 0),
+      CREATOR: Number((creatorLb[0] as any)?.creatorPoints || 0),
+      STARS: Number((starsLb[0] as any)?.gdStars || 0),
+      MOONS: Number((moonsLb[0] as any)?.gdMoons || 0),
+      DEMONS: Number((demonsLb[0] as any)?.gdDemons || 0),
+    };
+
+    const challengeRecords = dedupedRecords
+      .filter((r) => r.level.isChallenge && (r.level.mode === LevelMode.PLATFORMER ? isQualifyingPlatformerRecord(r) : isQualifyingClassicRecord(r, r.level)))
+      .map((r) => ({
+        name: r.level.name,
+        gdLevelId: r.level.gdLevelId,
+        placement: r.level.placement,
+        basePt: r.level.basePt,
+        minPercent: r.level.minPercent,
+        progress: r.progress,
+        timeMs: r.timeMs,
+        mode: r.level.mode,
+        recordId: r.id,
+        videoUrl: r.videoUrl,
+        hz: r.hz,
+        device: r.device,
+        submittedAt: r.submittedAt,
+      }))
+      .sort((a, b) => (a.placement ?? Number.POSITIVE_INFINITY) - (b.placement ?? Number.POSITIVE_INFINITY) || b.basePt - a.basePt);
+
+    const hardestLevels = dedupedRecords
+      .filter((r) =>
+        r.level.mode === LevelMode.PLATFORMER
+          ? isQualifyingPlatformerRecord(r)
+          : isQualifyingClassicRecord(r, r.level)
+      )
+      .sort((a, b) => {
+        const pa = a.level.placement ?? Number.POSITIVE_INFINITY;
+        const pb = b.level.placement ?? Number.POSITIVE_INFINITY;
+        if (pa !== pb) return pa - pb;
+        return (b.level.basePt || 0) - (a.level.basePt || 0);
+      })
+      .slice(0, 3)
+      .map((r) => ({
+        id: r.level.id,
+        gdLevelId: r.level.gdLevelId,
+        name: r.level.name,
+        creatorName: r.level.creatorName,
+        mode: r.level.mode,
+        placement: r.level.placement,
+        difficultyFace: r.level.difficultyFace,
+        ratingType: r.level.ratingType,
+        youtubeId: r.level.youtubeId,
+        minPercent: r.level.minPercent,
+        isVN: r.level.isVN,
+        isChallenge: r.level.isChallenge,
+      }));
+
+    const snapCurrent = {
+      classicPt: user.classicPt || 0,
+      classicRank,
+      platformerPt: user.platformerPt || 0,
+      platformerRank,
+      challengePt: user.challengePt || 0,
+      challengeRank,
+      creatorPoints: Math.round(user.creatorPoints || 0),
+      creatorRank,
+      gdStars: isGdVerified ? (user.gdStars || 0) : 0,
+      starsRank,
+      gdMoons: isGdVerified ? (user.gdMoons || 0) : 0,
+      moonsRank,
+      gdDemons: isGdVerified ? (user.gdDemons || 0) : 0,
+      demonsRank,
+    };
+
+    if (!user.isBanned) {
+      void recordUserStatSnapshot(user.id, snapCurrent);
+    }
+    const qualifyingBeatenLevelIds = dedupedRecords
+      .filter((r) =>
+        r.level.mode === LevelMode.PLATFORMER
+          ? isQualifyingPlatformerRecord(r)
+          : isQualifyingClassicRecord(r, r.level)
+      )
+      .map((r) => r.level.id);
+
+    const createdLevelIds = createdLevels
+      .map((l: any) => l.id)
+      .filter((id: string) => typeof id === 'string' && !id.startsWith('work:'));
+
+    const allTagLevelIds = Array.from(new Set([...qualifyingBeatenLevelIds, ...createdLevelIds]));
+    const tagAssignments = allTagLevelIds.length > 0
+      ? await prisma.levelTagAssignment.findMany({
+          where: { levelId: { in: allTagLevelIds } },
+          include: { tag: true },
+        })
+      : [];
+
+    const summarizeTopTags = (levelIdList: string[], allowedGroups?: string[]) => {
+      const idSet = new Set(levelIdList);
+      const counts = new Map<string, { tag: any; count: number }>();
+      for (const a of tagAssignments) {
+        if (!idSet.has(a.levelId) || !a.tag) continue;
+        if (allowedGroups && !allowedGroups.includes(String(a.tag.group || '').toUpperCase())) continue;
+        const prev = counts.get(a.tag.id);
+        if (prev) prev.count += 1;
+        else counts.set(a.tag.id, { tag: a.tag, count: 1 });
+      }
+      return Array.from(counts.values())
+        .sort((a, b) => b.count - a.count || (a.tag.sortOrder ?? 0) - (b.tag.sortOrder ?? 0) || String(a.tag.name).localeCompare(String(b.tag.name)))
+        .slice(0, 5)
+        .map((entry) => ({
+          id: entry.tag.id,
+          name: entry.tag.name,
+          group: entry.tag.group,
+          color: entry.tag.color,
+          color2: entry.tag.color2,
+          effect: entry.tag.effect,
+          count: entry.count,
+        }));
+    };
+
+    const hardestTags = summarizeTopTags(qualifyingBeatenLevelIds, ['GAMEPLAY']);
+    const createdTagsBase = summarizeTopTags(createdLevelIds, ['STYLE']);
+
+    // Also include CreatorWork.categoryTags for created levels that only exist as CreatorWork (or alongside Level)
+    let createdTags = createdTagsBase;
+    const workCategoryTagNames = Array.from(
+      new Set(
+        user.creatorWorks
+          .flatMap((w: any) => (Array.isArray(w.categoryTags) ? w.categoryTags : []))
+          .map((t: any) => String(t || '').trim())
+          .filter(Boolean)
+      )
+    );
+    if (workCategoryTagNames.length > 0) {
+      const styleCatalogTags = await prisma.levelCategoryTag.findMany({
+        where: { group: 'STYLE' },
+      });
+      const styleByName = new Map(styleCatalogTags.map((t) => [t.name.toLowerCase(), t]));
+      const merged = new Map<string, any>(createdTagsBase.map((t) => [t.id, { ...t }]));
+      for (const work of user.creatorWorks as any[]) {
+        if (!Array.isArray(work.categoryTags)) continue;
+        for (const rawName of work.categoryTags) {
+          const matched = styleByName.get(String(rawName || '').trim().toLowerCase());
+          if (!matched) continue;
+          const prev = merged.get(matched.id);
+          if (prev) prev.count += 1;
+          else {
+            merged.set(matched.id, {
+              id: matched.id,
+              name: matched.name,
+              group: matched.group,
+              color: matched.color,
+              color2: matched.color2,
+              effect: matched.effect,
+              count: 1,
+            });
+          }
+        }
+      }
+      createdTags = Array.from(merged.values())
+        .sort((a, b) => b.count - a.count || String(a.name).localeCompare(String(b.name)))
+        .slice(0, 5);
+    }
+
+    const chartHistory = await getUserChartHistory(user.id, user.records, snapCurrent);
 
     const userSp = calculateUserSp({ supporterUntil: user.supporterUntil, spGrants: user.spGrants });
 
@@ -474,7 +707,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       }
     }
     const supporterMonths = isActiveSupporter ? Math.max(user.supporterTotalMonths || 0, activeSupporterMonths) : 0;
-    const isGdVerified = Boolean(user.gdVerified);
 
     return NextResponse.json(
       {
@@ -521,7 +753,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         country: user.country,
         classicPt: user.classicPt,
         platformerPt: user.platformerPt,
+        challengePt: user.challengePt,
         creatorPoints: user.creatorPoints,
+        createdAt: user.createdAt,
+        inputDevice: user.inputDevice,
+        defaultProfileMode: user.defaultProfileMode || 'CLASSIC',
+        featuredCreatedLevelIds: user.featuredCreatedLevelIds || [],
+        discordOAuthUsername: user.discordOAuthUsername,
         totpEnabled: user.totpEnabled,
         nameColor: user.nameColor,
         nameGradient: user.nameGradient,
@@ -537,12 +775,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
           : null,
         classicRank,
         platformerRank,
+        challengeRank,
         creatorRank,
+        starsRank,
+        moonsRank,
+        demonsRank,
         hardestClassic,
         hardestPlatformer,
+        hardestLevels,
+        hardestTags,
+        createdTags,
+        chartHistory,
+        serverTotals,
+        top1Values,
         classicBreakdown,
         classicRecords,
         platformerCompletions,
+        challengeRecords,
         createdLevels,
         creatorWorks: user.creatorWorks,
         totalRecordsCount: dedupedRecords.length,
@@ -624,7 +873,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userna
 
     if (
       body.profileTheme !== undefined &&
-      ['mint', 'custom', 'lavender'].includes(body.profileTheme) &&
+      ['sakura', 'mint', 'custom', 'lavender'].includes(body.profileTheme) &&
       !isSupporterOrOwner
     ) {
       return NextResponse.json(
@@ -815,7 +1064,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userna
           activityPrevMoons: 0,
           activityPrevDemons: 0,
         } : {}),
-        discordTag: body.discordTag !== undefined ? clipText(body.discordTag, 80) : undefined,
+        discordTag: undefined,
         profileConfig: nextProfileConfig !== undefined ? nextProfileConfig : undefined,
         profileTheme: body.profileTheme !== undefined ? body.profileTheme : undefined,
         displayedBadgeIds: Array.isArray(body.displayedBadgeIds) ? body.displayedBadgeIds.filter((x: any) => typeof x === 'string').slice(0, 3) : undefined,
@@ -825,6 +1074,26 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userna
         nameGlow: body.nameGlow !== undefined ? (clipText(body.nameGlow, 160)?.trim() || null) : undefined,
         hideSupporterPublic: body.hideSupporterPublic !== undefined ? Boolean(body.hideSupporterPublic) : undefined,
         nameFont: body.nameFont !== undefined ? (clipText(body.nameFont, 50)?.trim() || null) : undefined,
+        inputDevice:
+          body.inputDevice !== undefined
+            ? (() => {
+                const allowed = new Set(['MOUSE', 'KEYBOARD', 'SAYO', 'TOUCH', 'PSYCHIC']);
+                const parts = String(body.inputDevice || '')
+                  .split(',')
+                  .map((s) => s.trim().toUpperCase())
+                  .filter((s) => allowed.has(s));
+                const unique = Array.from(new Set(parts));
+                return unique.length > 0 ? unique.join(',') : null;
+              })()
+            : undefined,
+        defaultProfileMode:
+          body.defaultProfileMode !== undefined &&
+          ['CLASSIC', 'PLATFORMER', 'CHALLENGE', 'CREATOR', 'STARS', 'MOONS', 'DEMONS'].includes(String(body.defaultProfileMode))
+            ? String(body.defaultProfileMode)
+            : undefined,
+        featuredCreatedLevelIds: Array.isArray(body.featuredCreatedLevelIds)
+          ? body.featuredCreatedLevelIds.filter((x: any) => typeof x === 'string').slice(0, 50)
+          : undefined,
       },
       select: {
         displayName: true,
@@ -843,6 +1112,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userna
         nameGradient: true,
         nameGlow: true,
         nameFont: true,
+        inputDevice: true,
+        defaultProfileMode: true,
+        featuredCreatedLevelIds: true,
       }
     });
 
