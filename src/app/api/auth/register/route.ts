@@ -113,7 +113,7 @@ export async function POST(req: Request) {
           gdUsername: cleanGd || null,
           gdVerified: false,
           discordTag: discordTag?.trim() || null,
-          country: en ? 'Vietnam' : 'Việt Nam',
+          country: 'Việt Nam',
         },
       });
 

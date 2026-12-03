@@ -100,12 +100,12 @@ export const MAJOR_COUNTRIES = [
   'Trung Quốc (China)',
 ] as const;
 
-// Danh sách gợi ý sẵn cho ô chọn (Tỉnh/Thành phố, Việt Nam)
+// Danh sách gợi ý sẵn cho ô chọn (Chỉ hỗ trợ Việt Nam)
 export const LOCATION_OPTIONS: string[] = [
+  'Việt Nam',
   ...VN_PROVINCES.filter((p) => p !== 'Quần đảo Hoàng Sa' && p !== 'Quần đảo Trường Sa').map((p) => `${p}, Việt Nam`),
   'Khánh Hòa (Quần đảo Trường Sa), Việt Nam',
   'Đà Nẵng (Quần đảo Hoàng Sa), Việt Nam',
-  ...MAJOR_COUNTRIES.filter((c) => c !== 'Việt Nam'),
 ];
 
 // Hàm chuẩn hóa chuỗi để so sánh không dấu, bỏ ký tự thừa
@@ -266,52 +266,22 @@ export function validateLocation(input?: string | null): {
     }
   }
 
-  // 4. So khớp với danh sách quốc gia quốc tế
-  for (const country of MAJOR_COUNTRIES) {
-    const cStripped = stripVietnameseDiacritics(country);
-    // Bỏ phần trong ngoặc đơn nếu có
-    const simpleCountry = country.replace(/\s*\(.*?\)/, '');
-    const simpleStripped = stripVietnameseDiacritics(simpleCountry);
-    const inParenMatch = country.match(/\((.*?)\)/);
-    const parenStripped = inParenMatch ? stripVietnameseDiacritics(inParenMatch[1]) : '';
-
-    if (
-      stripped === cStripped ||
-      stripped === simpleStripped ||
-      (parenStripped && stripped === parenStripped)
-    ) {
-      return {
-        ok: true,
-        normalized: country,
-      };
-    }
-  }
-
-  // 4. Nếu người dùng nhập dạng "City, Country" quốc tế hợp lý (chỉ chữ cái, dấu phẩy, khoảng trắng, gạch ngang)
-  // và độ dài từ 3 đến 60 ký tự, không có số nhà, ký tự lạ
-  const internationalPattern = /^[\p{L}\s\-\.']+(?:,\s*[\p{L}\s\-\.']+)*$/u;
-  if (internationalPattern.test(raw) && raw.length >= 3 && raw.length <= 60) {
-    // Viết hoa chữ cái đầu mỗi từ
-    const formatted = raw
-      .split(',')
-      .map((part) =>
-        part
-          .trim()
-          .split(/\s+/)
-          .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
-          .join(' ')
-      )
-      .join(', ');
+  // 4. Chỉ cho phép Việt Nam
+  if (
+    stripped === 'viet nam' ||
+    stripped === 'vietnam' ||
+    stripped === 'vn'
+  ) {
     return {
       ok: true,
-      normalized: formatted,
+      normalized: 'Việt Nam',
     };
   }
 
   return {
     ok: false,
     normalized: null,
-    error: 'Vui lòng chọn hoặc tự điền đúng tên Tỉnh/Thành phố hoặc Quốc gia hợp lệ.',
+    error: 'Hiện tại hệ thống chỉ hỗ trợ chọn khu vực tại Việt Nam.',
   };
 }
 

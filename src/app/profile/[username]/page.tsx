@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Star, Sparkles, Moon, Sun, Medal, Play, Globe, MessageSquare, Gamepad2, ArrowLeft, Camera, Check, X, Pencil, ShieldCheck, Heart, Trash2, Hammer, User as UserIcon, Shield, Crown, Trophy, Award, Zap, Flame, Diamond, StarHalf, CheckCircle, ChevronDown, RotateCcw, UserCheck, MapPin, Edit, ShieldAlert, RefreshCw, Ban, Unlock, Lock, FileText, Save, Minus, Plus, Clock, Calendar } from 'lucide-react';
@@ -1421,6 +1420,34 @@ export default function ProfilePage() {
                   )}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={handleToggleLike}
+                disabled={likeLoading}
+                className={`shrink-0 self-start sm:self-end inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer ${['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
+                style={
+                  ['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) && !hasLiked
+                    ? undefined
+                    : {
+                        backgroundColor: hasLiked
+                          ? 'color-mix(in srgb, #ec4899 20%, var(--bg-subtle))'
+                          : 'var(--bg-subtle)',
+                        borderColor: hasLiked
+                          ? 'color-mix(in srgb, #ec4899 55%, var(--border-ui))'
+                          : 'var(--border-ui)',
+                        color: hasLiked ? '#ec4899' : 'var(--text-title)',
+                      }
+                }
+                title={hasLiked ? (isEn ? 'Unlike' : 'Bỏ tim') : (isEn ? 'Like profile' : 'Thả tim')}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 transition-transform shrink-0 ${
+                    hasLiked ? 'text-pink-500 fill-pink-500 scale-110' : 'text-gray-400 hover:text-pink-400'
+                  }`}
+                />
+                <span>{likesCount}</span>
+              </button>
             </div>
 
             {/* Bio right underneath inside Box 1 */}
@@ -1506,9 +1533,14 @@ export default function ProfilePage() {
                 </svg>
                 <span className="ui-dim font-bold text-[11px] uppercase">Discord</span>
               </div>
-              <span className="ui-title font-semibold truncate max-w-[190px]">
-                {data.discordOAuthUsername || (isEn ? 'Not linked' : 'Chưa liên kết')}
-              </span>
+              <div className="flex items-center gap-1.5 truncate">
+                <span className="ui-title font-semibold truncate max-w-[170px]">
+                  {data.discordOAuthUsername || (isEn ? 'Not linked' : 'Chưa liên kết')}
+                </span>
+                {Boolean(data.discordOAuthUsername) && (
+                  <span title="Đã xác minh"><CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" /></span>
+                )}
+              </div>
             </div>
 
             {/* GD Username */}
@@ -3200,38 +3232,6 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Floating Bottom-Right Profile Like Overlay (portaled to document.body) */}
-      {typeof document !== 'undefined' && createPortal(
-        <button
-          type="button"
-          onClick={handleToggleLike}
-          disabled={likeLoading}
-          className={`fixed bottom-5 right-5 z-[9999] inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black border shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer ${['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) ? 'tsumiki-btn !m-0 !mb-0' : ''}`}
-          style={
-            ['lavender', 'sky', 'sakura'].includes(effectiveProfileTheme) && !hasLiked
-              ? undefined
-              : {
-                  backgroundColor: hasLiked
-                    ? 'color-mix(in srgb, #ec4899 22%, var(--bg-card))'
-                    : 'var(--bg-card)',
-                  borderColor: hasLiked
-                    ? 'color-mix(in srgb, #ec4899 55%, var(--border-ui))'
-                    : 'var(--border-ui)',
-                  color: hasLiked ? '#ec4899' : 'var(--text-title)',
-                }
-          }
-          title={hasLiked ? (isEn ? 'Unlike' : 'Bỏ tim') : (isEn ? 'Like profile' : 'Thả tim')}
-        >
-          <Heart
-            className={`w-4 h-4 transition-transform shrink-0 ${
-              hasLiked ? 'text-pink-500 fill-pink-500 scale-110' : 'text-gray-400 hover:text-pink-400'
-            }`}
-          />
-          <span>{likesCount}</span>
-        </button>,
-        document.body
       )}
 
     </div>

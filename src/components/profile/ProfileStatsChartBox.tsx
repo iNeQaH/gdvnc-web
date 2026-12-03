@@ -68,16 +68,30 @@ export default function ProfileStatsChartBox({
   const rawSeries = chartHistory[activeMode] || [];
 
   const series = useMemo(() => {
+    const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const today = vnNow.toISOString().slice(0, 10);
     if (rawSeries.length >= 2) return rawSeries;
-    if (rawSeries.length === 1) return [rawSeries[0], rawSeries[0]];
-    const today = new Date().toISOString().slice(0, 10);
-    return [
-      { date: today, value: stat.value, rank: stat.rank },
-      { date: today, value: stat.value, rank: stat.rank },
-    ];
+    if (rawSeries.length === 1) return [rawSeries[0]];
+    return [{ date: today, value: stat.value, rank: stat.rank }];
   }, [rawSeries, stat.value, stat.rank]);
 
-  // Y-axis: lowest rank of the server at bottom (0%), player's highest (best) achieved rank at top (100%)
+  const dateWindow = useMemo(() => {
+    const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const todayStr = vnNow.toISOString().slice(0, 10);
+    const lastStr = series[series.length - 1]?.date || todayStr;
+    const endDate = lastStr > todayStr ? lastStr : todayStr;
+    const dEnd = new Date(`${endDate}T00:00:00Z`);
+    const dStart = new Date(dEnd.getTime() - 90 * 24 * 3600 * 1000);
+    const startDate = dStart.toISOString().slice(0, 10);
+    return {
+      startDate,
+      endDate,
+      startMs: dStart.getTime(),
+      endMs: dEnd.getTime(),
+    };
+  }, [series]);
+
+  // Y-axis: lowest rank of the server at bottom (0%), Top #1 at top (100%)
   const worstRank = useMemo(() => {
     const serverTotal = Math.max(serverTotals?.[activeMode] || 100, 2);
     const maxPointRank = Math.max(
@@ -92,7 +106,7 @@ export default function ProfileStatsChartBox({
     return series.some((p) => p.rank != null && p.rank >= 1);
   }, [series, stat.rank]);
 
-  const bestRank = useMemo(() => {
+  const personalBestRank = useMemo(() => {
     const validRanks = [
       ...series.map((p) => p.rank),
       stat.rank,
@@ -101,6 +115,8 @@ export default function ProfileStatsChartBox({
     const minR = Math.min(...validRanks);
     return Math.min(minR, worstRank);
   }, [series, stat.rank, worstRank]);
+
+  const scaleTopRank = 1;
 
   const W = 1000;
   const H = 220;
@@ -112,15 +128,20 @@ export default function ProfileStatsChartBox({
   const plotH = H - PAD_T - PAD_B;
 
   const coords = useMemo(() => {
-    return series.map((p, i) => {
-      const x = PAD_L + (series.length > 1 ? (i / (series.length - 1)) * plotW : plotW / 2);
+    const spanMs = Math.max(dateWindow.endMs - dateWindow.startMs, 1);
+    const spanRank = Math.max(worstRank - scaleTopRank, 1);
+    return series.map((p) => {
+      const pMs = Date.parse(`${p.date}T00:00:00Z`);
+      const xRatio = Number.isFinite(pMs)
+        ? Math.max(0, Math.min(1, (pMs - dateWindow.startMs) / spanMs))
+        : 1;
+      const x = PAD_L + xRatio * plotW;
       const effectiveRank = p.rank != null && p.rank >= 1 ? p.rank : worstRank;
-      const span = worstRank - bestRank;
-      const ratio = span > 0 ? Math.max(0, Math.min(1, (worstRank - effectiveRank) / span)) : 1;
-      const y = PAD_T + plotH * (1 - ratio);
+      const yRatio = Math.max(0, Math.min(1, (worstRank - effectiveRank) / spanRank));
+      const y = PAD_T + plotH * (1 - yRatio);
       return { ...p, x, y, effectiveRank };
     });
-  }, [series, bestRank, worstRank, plotW, plotH]);
+  }, [series, dateWindow, worstRank, plotW, plotH]);
 
   const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
   const areaPath =
@@ -149,10 +170,27 @@ export default function ProfileStatsChartBox({
     ? `${Number(stat.value || 0).toFixed(2)} Pt`
     : Math.round(stat.value || 0).toLocaleString('en-US');
 
-  const firstDate = series[0]?.date || '';
-  const lastDate = series[series.length - 1]?.date || '';
+  const firstDate = dateWindow.startDate;
+  const lastDate = dateWindow.endDate;
   const hoveredPoint = hoveredIdx != null ? coords[hoveredIdx] : null;
-  const midRank = Math.max(bestRank, Math.round((bestRank + worstRank) / 2));
+  const midRank = Math.max(scaleTopRank, Math.round((scaleTopRank + worstRank) / 2));
+
+  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (coords.length === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const svgX = Math.max(PAD_L, Math.min(W - PAD_R, ((e.clientX - rect.left) / rect.width) * W));
+    let nearestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < coords.length; i++) {
+      const dist = Math.abs(coords[i].x - svgX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearestIdx = i;
+      }
+    }
+    setHoveredIdx(nearestIdx);
+  };
 
   return (
     <div className="ui-card p-5 space-y-4">
@@ -205,7 +243,13 @@ export default function ProfileStatsChartBox({
 
       {/* Full-width SVG Rank Chart */}
       <div className="relative w-full">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-56 sm:h-64 overflow-visible select-none block">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          onMouseMove={handleSvgMouseMove}
+          onMouseLeave={() => setHoveredIdx(null)}
+          className="w-full h-56 sm:h-64 overflow-visible select-none block cursor-crosshair"
+        >
           <defs>
             <linearGradient id={`gdvn-chart-fill-${activeMode}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
@@ -213,11 +257,11 @@ export default function ProfileStatsChartBox({
             </linearGradient>
           </defs>
 
-          {/* Horizontal Y gridlines (bottom = worstRank, mid = midRank, top = bestRank) */}
+          {/* Horizontal Y gridlines (bottom = worstRank, mid = midRank, top = #1) */}
           {[
             { frac: 0, label: `#${worstRank}` },
             { frac: 0.5, label: `#${midRank}` },
-            { frac: 1, label: `#${bestRank}` },
+            { frac: 1, label: `#${scaleTopRank}` },
           ].map((tick) => {
             const y = PAD_T + plotH * (1 - tick.frac);
             return (
@@ -266,24 +310,33 @@ export default function ProfileStatsChartBox({
             {lastDate}
           </text>
 
+          {/* Vertical crosshair cursor */}
+          {hoveredPoint && (
+            <line
+              x1={hoveredPoint.x}
+              y1={PAD_T}
+              x2={hoveredPoint.x}
+              y2={H - PAD_B}
+              stroke="var(--accent)"
+              strokeOpacity={0.65}
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+              className="pointer-events-none"
+            />
+          )}
+
           {/* Interactive points */}
           {coords.map((c, idx) => (
-            <g
+            <circle
               key={`${c.date}-${idx}`}
-              onMouseEnter={() => setHoveredIdx(idx)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              className="cursor-pointer"
-            >
-              <circle cx={c.x} cy={c.y} r={12} fill="transparent" />
-              <circle
-                cx={c.x}
-                cy={c.y}
-                r={hoveredIdx === idx ? 5.5 : 3.5}
-                fill="var(--accent)"
-                stroke="var(--bg-card)"
-                strokeWidth={2}
-              />
-            </g>
+              cx={c.x}
+              cy={c.y}
+              r={hoveredIdx === idx ? 5.5 : 3.5}
+              fill="var(--accent)"
+              stroke="var(--bg-card)"
+              strokeWidth={2}
+              className="pointer-events-none"
+            />
           ))}
         </svg>
 
@@ -305,7 +358,7 @@ export default function ProfileStatsChartBox({
       <div className="flex flex-wrap items-center gap-6 pt-3 border-t text-sm" style={{ borderColor: 'var(--border-subtle)' }}>
         <div
           className="relative group flex items-center gap-2 cursor-default"
-          title={hasValidRank ? `Cao nhất: #${bestRank}` : undefined}
+          title={hasValidRank ? `Cao nhất: #${personalBestRank}` : undefined}
         >
           <span className="ui-dim font-bold text-xs uppercase tracking-wider">Thứ hạng:</span>
           <span className="font-black text-base" style={{ color: 'var(--accent)' }}>
@@ -316,7 +369,7 @@ export default function ProfileStatsChartBox({
               className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-0 mb-2 px-2.5 py-1 rounded-lg border text-xs font-bold whitespace-nowrap shadow-lg z-20"
               style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
             >
-              Cao nhất: <span style={{ color: 'var(--accent)' }}>#{bestRank}</span>
+              Cao nhất: <span style={{ color: 'var(--accent)' }}>#{personalBestRank}</span>
             </div>
           )}
         </div>

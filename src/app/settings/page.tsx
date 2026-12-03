@@ -1388,7 +1388,7 @@ export default function SettingsPage() {
 
               <div className="sm:col-span-2">
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold ui-dim">{t('settings.country') || 'Vị trí (Tỉnh/Thành phố, Quốc gia)'}</label>
+                  <label className="text-xs font-bold ui-dim">Vị trí (Tỉnh/Thành phố, Việt Nam)</label>
                   
                 </div>
                 <LocationPicker
