@@ -272,18 +272,6 @@ export async function POST(req: Request) {
         },
       });
 
-      // Thiết lập baseline ngày tạo clan: không cộng dồn stats cũ
-      await tx.user.update({
-        where: { id: user.id },
-        data: {
-          activityPoints: 0,
-          activityDate: getVnWeekString(),
-          activityPrevStars: user.gdStars || 0,
-          activityPrevMoons: user.gdMoons || 0,
-          activityPrevDemons: user.gdDemons || 0,
-        },
-      });
-
       if (initialPledge > 0) {
         await tx.clanSpContribution.upsert({
           where: { userId: user.id },

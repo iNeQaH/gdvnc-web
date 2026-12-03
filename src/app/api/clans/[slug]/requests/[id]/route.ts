@@ -1,4 +1,3 @@
-import { getVnWeekString } from '@/lib/activityPoints';
 import { requireAuth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
@@ -105,19 +104,6 @@ export async function POST(
             role: 'MEMBER',
           },
         });
-
-        // Thiết lập baseline ngày gia nhập clan: không cộng dồn stats cũ của ngày/tuần trước
-        await tx.user.update({
-          where: { id: joinRequest.userId },
-          data: {
-            activityPoints: 0,
-            activityDate: getVnWeekString(),
-            activityPrevStars: joinRequest.user.gdStars || 0,
-            activityPrevMoons: joinRequest.user.gdMoons || 0,
-            activityPrevDemons: joinRequest.user.gdDemons || 0,
-          },
-        });
-
 
         await tx.clanJoinRequest.delete({ where: { id: requestId } });
       });
