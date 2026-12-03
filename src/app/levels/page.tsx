@@ -264,6 +264,7 @@ export default function LevelsListPage({
           <div className="w-full overflow-x-auto pb-2">
             <AnimatedTabs
               active={listTab}
+              mobileGridCols={3}
               onChange={(newTab) => {
                 setListTab(newTab as any);
                 setCurrentPage(1);

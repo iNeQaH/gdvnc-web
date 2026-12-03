@@ -256,29 +256,36 @@ export async function syncAndGetClanSp(clanId: string) {
   }
 
   // Khi clan bị hạ xuống dưới Tier 3 (totalSp < 20):
-  // Tắt hiệu ứng hào quang Glow nếu có cài đặt trong themeColor hoặc themeGradient
+  // Tắt hiệu ứng hào quang Glow và gỡ bỏ clanTheme (đặc quyền Tier 3+)
   if (tierInfo.tier < 3) {
-    let needsGlowUpdate = false;
+    let needsTier3Reset = false;
     let nextThemeColor = clan.themeColor;
     let nextThemeGradient = clan.themeGradient;
+    let nextClanTheme = clan.clanTheme;
     if (nextThemeColor && nextThemeColor.includes('/*glow:1')) {
       nextThemeColor = nextThemeColor.replace(/\/\*glow:1/g, '/*glow:0');
-      needsGlowUpdate = true;
+      needsTier3Reset = true;
     }
     if (nextThemeGradient && nextThemeGradient.includes('/*glow:1')) {
       nextThemeGradient = nextThemeGradient.replace(/\/\*glow:1/g, '/*glow:0');
-      needsGlowUpdate = true;
+      needsTier3Reset = true;
     }
-    if (needsGlowUpdate) {
+    if (nextClanTheme) {
+      nextClanTheme = null;
+      needsTier3Reset = true;
+    }
+    if (needsTier3Reset) {
       await prisma.clan.update({
         where: { id: clanId },
         data: {
           themeColor: nextThemeColor,
           themeGradient: nextThemeGradient,
+          clanTheme: nextClanTheme,
         },
       });
       clan.themeColor = nextThemeColor;
       clan.themeGradient = nextThemeGradient;
+      clan.clanTheme = nextClanTheme;
     }
   }
 
@@ -288,6 +295,7 @@ export async function syncAndGetClanSp(clanId: string) {
     ...clan,
     colorGradient: tierInfo.tier >= 2 ? clan.colorGradient : null,
     themeGradient: tierInfo.tier >= 2 ? clan.themeGradient : null,
+    clanTheme: tierInfo.tier >= 3 ? (clan.clanTheme ?? null) : null,
     totalSp,
     tier: tierInfo.tier,
     tierName: tierInfo.name,

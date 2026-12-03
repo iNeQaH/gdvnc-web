@@ -10,6 +10,7 @@ import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/requestIp';
 import { isAllowedImageRef } from '@/lib/uploadthing';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
+import { computeAllClanRankings, getClanChartHistory, recordClanStatSnapshot } from '@/lib/clanStatSnapshots';
 import { RecordStatus } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -305,7 +306,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       const dbLvl = work.gdLevelId ? dbLevelByGdId.get(work.gdLevelId) : null;
       const effectiveRating = work.ratingType && work.ratingType !== 'NONE' ? work.ratingType : (dbLvl?.ratingType || 'NONE');
       const ytMatch = work.videoUrl
-        ? work.videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/)
+        ? work.videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([\w-]{11})/)
         : null;
       const effectiveYtId = dbLvl?.youtubeId || (ytMatch ? ytMatch[1] : null);
       const effectiveLevelName = work.levelName || dbLvl?.name || null;
@@ -451,6 +452,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 
     const tierInfo = getClanTier(clan.totalSp);
 
+    // Clan analytics: 8-mode rankings, snapshots, chart history & clan comparison data
+    const { compareClans, serverTotals, top1Values } = await computeAllClanRankings();
+    const thisClanRanking = compareClans.find((c) => c.id === rawClan.id);
+    const currentStats = thisClanRanking?.stats ?? {
+      CLASSIC: { value: 0, rank: null },
+      PLATFORMER: { value: 0, rank: null },
+      CHALLENGE: { value: 0, rank: null },
+      CREATOR: { value: 0, rank: null },
+      STARS: { value: 0, rank: null },
+      MOONS: { value: 0, rank: null },
+      DEMONS: { value: 0, rank: null },
+      ACTIVITY: { value: 0, rank: null },
+    };
+    await recordClanStatSnapshot(rawClan.id, currentStats);
+    const chartHistory = await getClanChartHistory(rawClan.id, currentStats);
+
     return NextResponse.json({
       success: true,
       clan: {
@@ -468,6 +485,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         colorGradient: tierInfo.tier >= 2 ? rawClan.colorGradient : null,
         themeColor: rawClan.themeColor,
         themeGradient: tierInfo.tier >= 2 ? rawClan.themeGradient : null,
+        clanTheme: tierInfo.tier >= 3 ? (rawClan.clanTheme ?? null) : null,
         totalSp: clan.totalSp,
         tier: tierInfo.tier,
         tierName: tierInfo.name,
@@ -489,6 +507,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         pendingRequests,
         myPledge,
         createdAt: rawClan.createdAt,
+        analytics: {
+          currentStats,
+          chartHistory,
+          serverTotals,
+          top1Values,
+          compareClans,
+        },
       },
     });
   } catch (error) {
@@ -650,13 +675,49 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
       }
     }
 
-    // Yêu cầu: Clan phải lên Tier 3 mới có Glow trong settings
+    // Yêu cầu: Clan phải lên Tier 3 mới có Glow & Giao diện Theme trong settings
     if (tierInfo.tier < 3) {
       if (updateData.themeGradient) {
         updateData.themeGradient = updateData.themeGradient.replace(/\/\*glow:\d+:\d+\*\//g, '/*glow:0:70*/');
       }
       if (updateData.themeColor) {
         updateData.themeColor = updateData.themeColor.replace(/\/\*glow:\d+:\d+\*\//g, '/*glow:0:70*/');
+      }
+      updateData.clanTheme = null;
+    } else if (body.clanTheme !== undefined) {
+      const ALLOWED_CLAN_THEMES = new Set(['sky', 'sakura', 'mono', 'mint', 'lavender', 'glitch']);
+      const rawTheme = typeof body.clanTheme === 'string' ? body.clanTheme.trim().toLowerCase() : '';
+      if (!rawTheme) {
+        updateData.clanTheme = null;
+      } else if (!ALLOWED_CLAN_THEMES.has(rawTheme)) {
+        return NextResponse.json({ error: 'Giao diện Theme Clan không hợp lệ.' }, { status: 400 });
+      } else if (rawTheme === 'glitch' && !isOwner) {
+        const actor = await prisma.user.findUnique({
+          where: { id: auth.userId },
+          select: {
+            role: true,
+            hasGlitchTheme: true,
+            easterEggCompleted: true,
+            easterEggCode: true,
+            easterEggPoints: true,
+          },
+        });
+        const unlockedGlitch = Boolean(
+          actor?.role === 'ADMIN' ||
+          actor?.hasGlitchTheme ||
+          actor?.easterEggCompleted ||
+          actor?.easterEggCode ||
+          (actor?.easterEggPoints ?? 0) >= 20
+        );
+        if (!unlockedGlitch) {
+          return NextResponse.json(
+            { error: 'Bạn cần mở khóa Easter Egg ??? trước khi áp dụng Theme này cho Clan.' },
+            { status: 403 }
+          );
+        }
+        updateData.clanTheme = 'glitch';
+      } else {
+        updateData.clanTheme = rawTheme;
       }
     }
 

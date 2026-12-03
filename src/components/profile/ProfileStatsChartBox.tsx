@@ -70,24 +70,29 @@ export default function ProfileStatsChartBox({
   const series = useMemo(() => {
     const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
     const today = vnNow.toISOString().slice(0, 10);
-    if (rawSeries.length >= 2) return rawSeries;
+    if (rawSeries.length >= 2) return [...rawSeries].sort((a, b) => a.date.localeCompare(b.date));
     if (rawSeries.length === 1) return [rawSeries[0]];
     return [{ date: today, value: stat.value, rank: stat.rank }];
   }, [rawSeries, stat.value, stat.rank]);
 
+  // Growing X-axis window: starts from earliest available date (at most 90 days ago) up to today
   const dateWindow = useMemo(() => {
     const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
     const todayStr = vnNow.toISOString().slice(0, 10);
+    const firstStr = series[0]?.date || todayStr;
     const lastStr = series[series.length - 1]?.date || todayStr;
     const endDate = lastStr > todayStr ? lastStr : todayStr;
     const dEnd = new Date(`${endDate}T00:00:00Z`);
-    const dStart = new Date(dEnd.getTime() - 90 * 24 * 3600 * 1000);
-    const startDate = dStart.toISOString().slice(0, 10);
+    const minStart = new Date(dEnd.getTime() - 90 * 24 * 3600 * 1000);
+    const minStartStr = minStart.toISOString().slice(0, 10);
+    const startDate = firstStr > minStartStr ? (firstStr <= endDate ? firstStr : endDate) : minStartStr;
+    const dStart = new Date(`${startDate}T00:00:00Z`);
     return {
       startDate,
       endDate,
       startMs: dStart.getTime(),
       endMs: dEnd.getTime(),
+      isSingleDay: startDate === endDate,
     };
   }, [series]);
 
@@ -120,33 +125,40 @@ export default function ProfileStatsChartBox({
 
   const W = 1000;
   const H = 220;
-  const PAD_L = 44;
-  const PAD_R = 14;
-  const PAD_T = 16;
-  const PAD_B = 28;
-  const plotW = W - PAD_L - PAD_R;
-  const plotH = H - PAD_T - PAD_B;
+  const PAD_Y = 10;
+  const plotH = H - PAD_Y * 2;
 
   const coords = useMemo(() => {
     const spanMs = Math.max(dateWindow.endMs - dateWindow.startMs, 1);
     const spanRank = Math.max(worstRank - scaleTopRank, 1);
     return series.map((p) => {
       const pMs = Date.parse(`${p.date}T00:00:00Z`);
-      const xRatio = Number.isFinite(pMs)
+      const xRatio = dateWindow.isSingleDay
+        ? 0.5
+        : Number.isFinite(pMs)
         ? Math.max(0, Math.min(1, (pMs - dateWindow.startMs) / spanMs))
         : 1;
-      const x = PAD_L + xRatio * plotW;
+      const x = xRatio * W;
       const effectiveRank = p.rank != null && p.rank >= 1 ? p.rank : worstRank;
       const yRatio = Math.max(0, Math.min(1, (worstRank - effectiveRank) / spanRank));
-      const y = PAD_T + plotH * (1 - yRatio);
-      return { ...p, x, y, effectiveRank };
+      const y = PAD_Y + plotH * (1 - yRatio);
+      return {
+        ...p,
+        x,
+        y,
+        xPct: xRatio * 100,
+        yPct: (y / H) * 100,
+        effectiveRank,
+      };
     });
-  }, [series, dateWindow, worstRank, plotW, plotH]);
+  }, [series, dateWindow, worstRank, plotH]);
 
-  const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+  const linePath = coords.length >= 2
+    ? coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ')
+    : '';
   const areaPath =
-    coords.length > 0
-      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(PAD_T + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(PAD_T + plotH).toFixed(1)} Z`
+    coords.length >= 2
+      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(PAD_Y + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(PAD_Y + plotH).toFixed(1)} Z`
       : '';
 
   const handleSetDefault = async () => {
@@ -175,15 +187,15 @@ export default function ProfileStatsChartBox({
   const hoveredPoint = hoveredIdx != null ? coords[hoveredIdx] : null;
   const midRank = Math.max(scaleTopRank, Math.round((scaleTopRank + worstRank) / 2));
 
-  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  const pickNearestByClientX = (el: HTMLDivElement, clientX: number) => {
     if (coords.length === 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const svgX = Math.max(PAD_L, Math.min(W - PAD_R, ((e.clientX - rect.left) / rect.width) * W));
+    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
     let nearestIdx = 0;
     let bestDist = Infinity;
     for (let i = 0; i < coords.length; i++) {
-      const dist = Math.abs(coords[i].x - svgX);
+      const dist = Math.abs(coords[i].xPct - pct);
       if (dist < bestDist) {
         bestDist = dist;
         nearestIdx = i;
@@ -193,10 +205,10 @@ export default function ProfileStatsChartBox({
   };
 
   return (
-    <div className="ui-card p-5 space-y-4">
-      {/* Mode Tabs + Set Default Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
-        <div className="flex flex-wrap items-center gap-1.5">
+    <div className="ui-card p-4 sm:p-5 space-y-4">
+      {/* Mode Tabs (4+4 grid on mobile, flex-wrap on sm+) + Set Default Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5">
           {MODES.map((m) => {
             const active = m.id === activeMode;
             return (
@@ -207,15 +219,15 @@ export default function ProfileStatsChartBox({
                   setActiveMode(m.id);
                   setHoveredIdx(null);
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer"
+                className="px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 border transition-all cursor-pointer truncate"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
                   color: active ? 'var(--accent-fg)' : 'var(--text-dim)',
                   borderColor: active ? 'var(--accent)' : 'var(--border-ui)',
                 }}
               >
-                <ModeIcon mode={m.id} className="w-3.5 h-3.5" />
-                <span>{m.label}</span>
+                <ModeIcon mode={m.id} className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{m.label}</span>
               </button>
             );
           })}
@@ -226,7 +238,7 @@ export default function ProfileStatsChartBox({
             type="button"
             disabled={savingDefault}
             onClick={handleSetDefault}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer hover:opacity-90 flex items-center gap-1.5 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer hover:opacity-90 flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
             style={{
               backgroundColor: 'var(--accent-bg)',
               color: 'var(--accent-text)',
@@ -235,123 +247,140 @@ export default function ProfileStatsChartBox({
           >
             <Check className="w-3.5 h-3.5" />
             <span>
-              Đặt <strong className="font-black">{modeMeta.label}</strong> làm hiển thị mặc định
+              Đặt <strong className="font-black">{modeMeta.label}</strong> làm mặc định
             </span>
           </button>
         )}
       </div>
 
-      {/* Full-width SVG Rank Chart */}
-      <div className="relative w-full">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          preserveAspectRatio="none"
-          onMouseMove={handleSvgMouseMove}
-          onMouseLeave={() => setHoveredIdx(null)}
-          className="w-full h-56 sm:h-64 overflow-visible select-none block cursor-crosshair"
-        >
-          <defs>
-            <linearGradient id={`gdvn-chart-fill-${activeMode}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-
-          {/* Horizontal Y gridlines (bottom = worstRank, mid = midRank, top = #1) */}
-          {[
-            { frac: 0, label: `#${worstRank}` },
-            { frac: 0.5, label: `#${midRank}` },
-            { frac: 1, label: `#${scaleTopRank}` },
-          ].map((tick) => {
-            const y = PAD_T + plotH * (1 - tick.frac);
-            return (
-              <g key={tick.frac}>
-                <line
-                  x1={PAD_L}
-                  y1={y}
-                  x2={W - PAD_R}
-                  y2={y}
-                  stroke="var(--border-subtle)"
-                  strokeDasharray={tick.frac === 0 ? undefined : '4 4'}
-                  strokeWidth={1}
-                />
-                <text
-                  x={PAD_L - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                  fontSize="11"
-                  fontWeight="700"
-                  fill="var(--text-dim)"
-                >
-                  {tick.label}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Area & Line */}
-          {areaPath && <path d={areaPath} fill={`url(#gdvn-chart-fill-${activeMode})`} />}
-          {linePath && (
-            <path
-              d={linePath}
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          )}
-
-          {/* X-axis labels */}
-          <text x={PAD_L} y={H - 5} textAnchor="start" fontSize="11" fontWeight="600" fill="var(--text-dim)">
-            {firstDate}
-          </text>
-          <text x={W - PAD_R} y={H - 5} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--text-dim)">
-            {lastDate}
-          </text>
-
-          {/* Vertical crosshair cursor */}
-          {hoveredPoint && (
-            <line
-              x1={hoveredPoint.x}
-              y1={PAD_T}
-              x2={hoveredPoint.x}
-              y2={H - PAD_B}
-              stroke="var(--accent)"
-              strokeOpacity={0.65}
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              className="pointer-events-none"
-            />
-          )}
-
-          {/* Interactive points */}
-          {coords.map((c, idx) => (
-            <circle
-              key={`${c.date}-${idx}`}
-              cx={c.x}
-              cy={c.y}
-              r={hoveredIdx === idx ? 5.5 : 3.5}
-              fill="var(--accent)"
-              stroke="var(--bg-card)"
-              strokeWidth={2}
-              className="pointer-events-none"
-            />
-          ))}
-        </svg>
-
-        {hoveredPoint && (
-          <div
-            className="absolute top-2 right-3 px-3 py-1.5 rounded-xl border text-xs shadow-lg pointer-events-none"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
-          >
-            <div className="font-bold ui-title">{hoveredPoint.date}</div>
-            <div className="ui-dim font-semibold">
-              {hoveredPoint.rank != null ? `#${hoveredPoint.rank}` : 'Unranked'} •{' '}
-              {modeMeta.isPt ? `${hoveredPoint.value.toFixed(2)} Pt` : Math.round(hoveredPoint.value).toLocaleString('en-US')}
-            </div>
+      {/* Rank Chart with crisp HTML Y-axis & X-axis labels */}
+      <div className="space-y-1.5">
+        <div className="flex items-stretch gap-2 sm:gap-3">
+          {/* HTML Y-axis labels (never stretched on mobile) */}
+          <div className="w-11 sm:w-14 shrink-0 flex flex-col justify-between py-1 text-right text-[11px] sm:text-xs font-bold tabular-nums ui-dim select-none">
+            <span>#{scaleTopRank}</span>
+            <span>#{midRank}</span>
+            <span>#{worstRank}</span>
           </div>
-        )}
+
+          {/* Plot Area */}
+          <div
+            className="relative flex-1 h-48 sm:h-60 cursor-crosshair select-none touch-pan-y"
+            onMouseMove={(e) => pickNearestByClientX(e.currentTarget, e.clientX)}
+            onMouseLeave={() => setHoveredIdx(null)}
+            onTouchStart={(e) => {
+              if (e.touches[0]) pickNearestByClientX(e.currentTarget, e.touches[0].clientX);
+            }}
+            onTouchMove={(e) => {
+              if (e.touches[0]) pickNearestByClientX(e.currentTarget, e.touches[0].clientX);
+            }}
+          >
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="none"
+              className="w-full h-full block overflow-visible"
+            >
+              <defs>
+                <linearGradient id={`gdvn-chart-fill-${activeMode}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal gridlines */}
+              {[0, 0.5, 1].map((frac) => {
+                const y = PAD_Y + plotH * (1 - frac);
+                return (
+                  <line
+                    key={frac}
+                    x1={0}
+                    y1={y}
+                    x2={W}
+                    y2={y}
+                    stroke="var(--border-subtle)"
+                    strokeDasharray={frac === 0 ? undefined : '4 4'}
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                );
+              })}
+
+              {/* Area & Line */}
+              {areaPath && <path d={areaPath} fill={`url(#gdvn-chart-fill-${activeMode})`} />}
+              {linePath && (
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth={2.5}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+
+              {/* Vertical crosshair cursor */}
+              {hoveredPoint && (
+                <line
+                  x1={hoveredPoint.x}
+                  y1={PAD_Y}
+                  x2={hoveredPoint.x}
+                  y2={H - PAD_Y}
+                  stroke="var(--accent)"
+                  strokeOpacity={0.65}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  vectorEffect="non-scaling-stroke"
+                  className="pointer-events-none"
+                />
+              )}
+            </svg>
+
+            {/* HTML circular dots (always round on all aspect ratios) */}
+            {coords.map((c, idx) => {
+              const isHovered = hoveredIdx === idx;
+              return (
+                <span
+                  key={`${c.date}-${idx}`}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-100"
+                  style={{
+                    left: `${c.xPct}%`,
+                    top: `${c.yPct}%`,
+                    width: isHovered ? 11 : 7,
+                    height: isHovered ? 11 : 7,
+                    backgroundColor: 'var(--accent)',
+                    border: '2px solid var(--bg-card)',
+                  }}
+                />
+              );
+            })}
+
+            {hoveredPoint && (
+              <div
+                className="absolute top-1.5 right-2 px-3 py-1.5 rounded-xl border text-xs shadow-lg pointer-events-none z-10"
+                style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
+              >
+                <div className="font-bold ui-title">{hoveredPoint.date}</div>
+                <div className="ui-dim font-semibold">
+                  {hoveredPoint.rank != null ? `#${hoveredPoint.rank}` : 'Unranked'} •{' '}
+                  {modeMeta.isPt ? `${hoveredPoint.value.toFixed(2)} Pt` : Math.round(hoveredPoint.value).toLocaleString('en-US')}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* HTML X-axis date labels */}
+        <div className="pl-13 sm:pl-17 flex items-center justify-between text-[11px] sm:text-xs font-semibold tabular-nums ui-dim select-none">
+          {dateWindow.isSingleDay ? (
+            <span className="mx-auto">{lastDate}</span>
+          ) : (
+            <>
+              <span>{firstDate}</span>
+              <span>{lastDate}</span>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Bottom Summary Stats */}

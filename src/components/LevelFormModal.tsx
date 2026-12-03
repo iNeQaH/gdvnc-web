@@ -29,6 +29,7 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
     gdLevelId: '',
     name: '',
     creatorName: '',
+    description: '',
     videoUrl: '',
     minPercent: '100',
     placement: '',
@@ -83,12 +84,15 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
           if (prev.gdLevelId.trim() !== id) return prev;
           const nextName = String(data.level.name || '').trim();
           const nextCreator = String(data.level.creatorName || '').trim();
+          const nextDesc = typeof data.level.description === 'string' ? data.level.description : '';
           const hasCustomName = isInitialEdit && prev.name && !/^unknown$/i.test(prev.name);
           const hasCustomCreator = isInitialEdit && prev.creatorName && !/^unknown$/i.test(prev.creatorName);
+          const keepExistingDesc = isInitialEdit && Boolean(prev.description && prev.description.trim());
           return {
             ...prev,
             name: hasCustomName ? prev.name : (nextName || prev.name),
             creatorName: hasCustomCreator ? prev.creatorName : (nextCreator || prev.creatorName),
+            description: keepExistingDesc ? prev.description : nextDesc,
             difficultyFace: fetchedFace,
             ratingType: fetchedRating,
             mode: data.level.isPlatformer ? 'PLATFORMER' : (prev.mode || 'CLASSIC'),
@@ -127,6 +131,7 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
         gdLevelId: gdId,
         name: initialData.name || '',
         creatorName: initialData.creatorName || '',
+        description: initialData.description || '',
         videoUrl: initialData.videoUrl || (initialData.youtubeId ? `https://youtube.com/watch?v=${initialData.youtubeId}` : ''),
         minPercent: initialData.minPercent?.toString() || '100',
         placement: initialData.placement?.toString() || '',
@@ -153,6 +158,7 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
         gdLevelId: '',
         name: '',
         creatorName: '',
+        description: '',
         videoUrl: '',
         minPercent: '100',
         placement: '',
@@ -442,6 +448,19 @@ export default function LevelFormModal({ isOpen, onClose, onSaved, initialData, 
                   placeholder={t('admin.creator_name_ph')}
                 />
               </div>
+
+              {!creatorSubmit && (
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase ui-dim">Mô tả (Description)</label>
+                  <textarea
+                    rows={2}
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    className="w-full ui-input px-3 py-2 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[var(--accent)] resize-y"
+                    placeholder="Mô tả level từ GD..."
+                  />
+                </div>
+              )}
 
               <div className="flex items-center justify-between p-2 rounded-xl border ui-subtle">
                 <span className="text-[11px] font-bold uppercase ui-title">{t('filters.tags')}</span>

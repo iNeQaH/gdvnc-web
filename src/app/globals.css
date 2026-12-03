@@ -1102,4 +1102,125 @@ tbody.ui-zebra tr[data-custom-row="true"] td {
   box-shadow: inset 4px 0 0 #ef4444, inset -3px 0 0 #06b6d4, inset 0 -2px 0 rgba(239, 68, 68, 0.4);
 }
 
+/* Clan List Special Theme Button Wrappers (Tier 3+) */
+.gdvn-clan-theme-wrap-lavender {
+  padding: 6px;
+  border-radius: 22px;
+  border: 2.5px solid #3f3f3f;
+  background-color: #c4a1fb;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.4) 1px, transparent 1px),
+    linear-gradient(to top, #ba92f5, #e3cdff);
+  background-size: 8px 8px, 100% 100%;
+  box-shadow:
+    0 5px 0 0 #a983e3,
+    0 5px 0 2px #3f3f3f,
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.7),
+    inset 2px 0 0 0 rgba(255, 255, 255, 0.7),
+    inset -2px 0 0 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.dark .gdvn-clan-theme-wrap-lavender {
+  border-color: #1a1a1a;
+  background-color: #8c60d9;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(to top, #8256cf, #9d73e6);
+  box-shadow:
+    0 5px 0 0 #6d42af,
+    0 5px 0 2px #1a1a1a,
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.4),
+    inset 2px 0 0 0 rgba(255, 255, 255, 0.35),
+    inset -2px 0 0 0 rgba(255, 255, 255, 0.35);
+}
+.gdvn-clan-theme-wrap-lavender:hover {
+  transform: translateY(-2px);
+}
+
+.gdvn-clan-theme-wrap-sakura {
+  padding: 6px;
+  border-radius: 0px !important;
+  border: 2.5px solid #4d2c14;
+  background-color: #b4733d;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 5px, rgba(58, 33, 14, 0.22) 5px 6.5px, transparent 6.5px 13px),
+    linear-gradient(to top, #7c4720, #c28550);
+  box-shadow:
+    0 5px 0 0 #5b3316,
+    0 5px 0 2px #2c1709,
+    inset 0 2px 0 0 rgba(255, 237, 213, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.gdvn-clan-theme-wrap-sakura > *,
+.gdvn-clan-theme-wrap-sakura .ui-card {
+  border-radius: 0px !important;
+}
+.gdvn-clan-theme-wrap-sakura:hover {
+  transform: translateY(-2px);
+}
+
+.gdvn-clan-theme-wrap-sky {
+  padding: 6px;
+  border-radius: 22px;
+  border: 2px solid rgba(125, 211, 252, 0.72);
+  background-color: rgba(186, 230, 253, 0.24);
+  background-image:
+    radial-gradient(16px 6px at 14% 100%, rgba(240, 249, 255, 0.75) 60%, transparent 72%),
+    radial-gradient(20px 7px at 50% 100%, rgba(240, 249, 255, 0.7) 60%, transparent 72%),
+    radial-gradient(16px 6px at 86% 100%, rgba(240, 249, 255, 0.75) 60%, transparent 72%),
+    linear-gradient(to bottom, rgba(186, 230, 253, 0.32), rgba(14, 165, 233, 0.2));
+  box-shadow:
+    0 4px 0 0 rgba(56, 189, 248, 0.45),
+    0 0 18px rgba(56, 189, 248, 0.25),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(8px);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.gdvn-clan-theme-wrap-sky:hover {
+  transform: translateY(-2px);
+}
+
+.gdvn-clan-theme-wrap-mint {
+  padding: 5px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #22c55e, #06b6d4, #a855f7, #ec4899);
+  box-shadow:
+    0 4px 0 0 rgba(6, 182, 212, 0.55),
+    0 0 18px rgba(16, 185, 129, 0.3);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.gdvn-clan-theme-wrap-mint:hover {
+  transform: translateY(-2px);
+}
+
+.gdvn-clan-theme-wrap-mono {
+  padding: 5px;
+  border-radius: 22px;
+  border: 2px solid #94a3b8;
+  background: linear-gradient(135deg, #64748b, #cbd5e1, #475569);
+  box-shadow: 0 4px 0 0 #334155;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.gdvn-clan-theme-wrap-mono:hover {
+  transform: translateY(-2px);
+}
+
+.gdvn-clan-theme-wrap-glitch {
+  padding: 5px;
+  border-radius: 20px;
+  border: 2px solid #ef4444;
+  background-color: #090b12;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(239, 68, 68, 0.35), rgba(15, 23, 42, 0.9), rgba(6, 182, 212, 0.35));
+  box-shadow:
+    -3px 0 0 #ef4444,
+    3px 0 0 #06b6d4,
+    0 4px 0 0 #1e293b;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.gdvn-clan-theme-wrap-glitch:hover {
+  transform: translateY(-2px);
+}
+
 

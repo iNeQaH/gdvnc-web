@@ -45,7 +45,10 @@ import { UserDisplayName } from '@/components/UserDisplayName';
 import JoinClanModal from '@/components/clan/JoinClanModal';
 import ClanDiscordMemberSidebar from '@/components/clan/ClanDiscordMemberSidebar';
 import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
-import { useTheme } from '@/components/ThemeProvider';
+import { useTheme, ThemeType } from '@/components/ThemeProvider';
+import { ChristmasDecorations } from '@/components/ChristmasDecorations';
+import ProfileStatsChartBox from '@/components/profile/ProfileStatsChartBox';
+import ClanProgressAndPieSection from '@/components/clan/ClanProgressAndPieSection';
 import { getCustomThemeVars } from '@/lib/customTheme';
 import { DifficultyRatingIcon } from '@/components/DifficultyRatingIcon';
 import { levelPath } from '@/lib/levelUrl';
@@ -190,7 +193,7 @@ function ClanHardestSlideshow({
   // Extract YouTube ID from record video or level video
   const videoSource = currentItem.videoUrl || lvl.videoUrl;
   const ytMatch = videoSource
-    ? videoSource.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/)
+    ? videoSource.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([\w-]{11})/)
     : null;
   const ytId = lvl.youtubeId || (ytMatch ? ytMatch[1] : null);
 
@@ -270,7 +273,7 @@ function ClanHardestSlideshow({
             const level = item.level;
             const videoSource = item.videoUrl || level.videoUrl;
             const ytMatch = videoSource
-              ? videoSource.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/)
+              ? videoSource.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([\w-]{11})/)
               : null;
             const ytId = level.youtubeId || (ytMatch ? ytMatch[1] : null);
             const highResThumb = ytId
@@ -297,6 +300,12 @@ function ClanHardestSlideshow({
                     alt={level.name || ''}
                     className="w-full h-full object-cover"
                     style={{ filter: 'brightness(0.45) contrast(1.15)' }}
+                    onLoad={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (ytId && img.naturalWidth <= 120 && img.src.includes('maxresdefault')) {
+                        img.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+                      }
+                    }}
                     onError={(e) => {
                       if (ytId && (e.currentTarget as HTMLImageElement).src.includes('maxresdefault')) {
                         (e.currentTarget as HTMLImageElement).src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
@@ -555,14 +564,14 @@ function CompactClanLevelsSlideshow({
               'GD Creator';
 
             const yIdFromUrl = item.videoUrl
-              ? (item.videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/) || [])[1]
+              ? (item.videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([\w-]{11})/) || [])[1]
               : null;
-            const yId = item.youtubeId || yIdFromUrl;
+            const mLevel = item.matchedLevel;
+            const yId = item.youtubeId || mLevel?.youtubeId || yIdFromUrl;
             const highResThumb = yId
               ? `https://img.youtube.com/vi/${yId}/maxresdefault.jpg`
               : item.imageUrl || '/difficulties/EXTREME DEMON.png';
 
-            const mLevel = item.matchedLevel;
             const tUrl = mLevel ? levelPath(mLevel) : item.gdLevelId ? `/levels?search=${item.gdLevelId}` : null;
 
             return (
@@ -577,6 +586,12 @@ function CompactClanLevelsSlideshow({
                     alt={itemLevelName}
                     className="w-full h-full object-cover"
                     style={{ filter: 'brightness(0.48) contrast(1.15)' }}
+                    onLoad={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (yId && img.naturalWidth <= 120 && img.src.includes('maxresdefault')) {
+                        img.src = `https://img.youtube.com/vi/${yId}/hqdefault.jpg`;
+                      }
+                    }}
                     onError={(e) => {
                       if (yId && (e.currentTarget as HTMLImageElement).src.includes('maxresdefault')) {
                         (e.currentTarget as HTMLImageElement).src = `https://img.youtube.com/vi/${yId}/hqdefault.jpg`;
@@ -951,7 +966,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
   const { t, language } = useLanguage();
   const isEn = language === 'en';
   const { showToast, showConfirm } = useToast();
-  const { resolvedMode } = useTheme();
+  const { theme, resolvedMode } = useTheme();
   const isDark = resolvedMode === 'dark';
 
   const [clan, setClan] = useState<any>(null);
@@ -1342,46 +1357,69 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
     clanThemeStyle['--border-glow-shadow'] = 'none';
   }
 
+  const effectiveClanTheme = (isTier3 && clan.clanTheme ? String(clan.clanTheme).trim().toLowerCase() : null) as ThemeType | null;
+  const isClanSeasonal = effectiveClanTheme === 'sky' || effectiveClanTheme === 'sakura';
+
   return (
     <div
-      className="relative min-h-[calc(100vh-8rem)] pb-16 transition-colors duration-300"
-      style={clanThemeStyle}
+      data-theme={effectiveClanTheme || undefined}
+      data-mode={effectiveClanTheme ? (isDark ? 'dark' : 'light') : undefined}
+      className={`relative min-h-[calc(100vh-8rem)] pb-16 transition-colors duration-300 ${
+        effectiveClanTheme ? `gdvn-profile-scope ${isDark ? 'dark' : ''}` : ''
+      }`}
+      style={effectiveClanTheme ? { colorScheme: isDark ? 'dark' : 'light', color: 'var(--text-body)' } : clanThemeStyle}
       data-tier3={isTier3 && clanGlowEnabled ? 'true' : undefined}
     >
       {/* Full-bleed Clan Theme Backdrop - 100% OPAQUE to replace the active theme background */}
-      <div
-        className="fixed inset-0 md:left-64 pointer-events-none z-0 transition-colors duration-500 overflow-hidden"
-        style={{
-          background: isDark
-            ? (cleanThemeGradient
-                ? `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${clanColors[0] || clan.color || '#10b981'} 28%, #05070a), color-mix(in srgb, ${clanColors[1] || clanColors[0] || clan.color || '#10b981'} 20%, #030406))`
-                : `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${cleanThemeColor || clan.color || '#10b981'} 26%, #05070a), #040608)`)
-            : (cleanThemeGradient
-                ? `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${clanColors[0] || clan.color || '#10b981'} 15%, #ffffff), color-mix(in srgb, ${clanColors[1] || clanColors[0] || clan.color || '#10b981'} 10%, #f1f5f9))`
-                : `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${cleanThemeColor || clan.color || '#10b981'} 12%, #ffffff), #f8fafc)`),
-        }}
-      >
-        {cleanThemeGradient ? (
+      {effectiveClanTheme ? (
+        <>
           <div
-            className="absolute inset-0 transition-opacity duration-300"
-            style={{
-              background: cleanThemeGradient,
-              opacity: isDark ? (clanGlowEnabled && isTier3 ? 0.35 : 0.18) : (clanGlowEnabled && isTier3 ? 0.22 : 0.10),
-            }}
+            data-theme={effectiveClanTheme}
+            className={`fixed inset-0 md:left-64 pointer-events-none z-0 transition-colors duration-300 ${isDark ? 'dark' : ''}`}
+            style={{ backgroundColor: 'var(--bg-page)' }}
           />
-        ) : (cleanThemeColor || clan.color) ? (
-          <div
-            className="absolute inset-0 transition-opacity duration-300"
-            style={{
-              background: `radial-gradient(ellipse 80% 50% at 50% -10%, ${cleanThemeColor || clan.color} 0%, transparent 75%)`,
-              opacity: isDark ? (clanGlowEnabled && isTier3 ? 0.40 : 0.20) : (clanGlowEnabled && isTier3 ? 0.22 : 0.12),
-            }}
-          />
-        ) : null}
-        {isDark && (
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/40 pointer-events-none" />
-        )}
-      </div>
+          {isClanSeasonal && theme !== effectiveClanTheme && (
+            <ChristmasDecorations
+              themeOverride={effectiveClanTheme}
+              modeOverride={isDark ? 'dark' : 'light'}
+            />
+          )}
+        </>
+      ) : (
+        <div
+          className="fixed inset-0 md:left-64 pointer-events-none z-0 transition-colors duration-500 overflow-hidden"
+          style={{
+            background: isDark
+              ? (cleanThemeGradient
+                  ? `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${clanColors[0] || clan.color || '#10b981'} 28%, #05070a), color-mix(in srgb, ${clanColors[1] || clanColors[0] || clan.color || '#10b981'} 20%, #030406))`
+                  : `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${cleanThemeColor || clan.color || '#10b981'} 26%, #05070a), #040608)`)
+              : (cleanThemeGradient
+                  ? `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${clanColors[0] || clan.color || '#10b981'} 15%, #ffffff), color-mix(in srgb, ${clanColors[1] || clanColors[0] || clan.color || '#10b981'} 10%, #f1f5f9))`
+                  : `radial-gradient(ellipse 120% 80% at 50% -10%, color-mix(in srgb, ${cleanThemeColor || clan.color || '#10b981'} 12%, #ffffff), #f8fafc)`),
+          }}
+        >
+          {cleanThemeGradient ? (
+            <div
+              className="absolute inset-0 transition-opacity duration-300"
+              style={{
+                background: cleanThemeGradient,
+                opacity: isDark ? (clanGlowEnabled && isTier3 ? 0.35 : 0.18) : (clanGlowEnabled && isTier3 ? 0.22 : 0.10),
+              }}
+            />
+          ) : (cleanThemeColor || clan.color) ? (
+            <div
+              className="absolute inset-0 transition-opacity duration-300"
+              style={{
+                background: `radial-gradient(ellipse 80% 50% at 50% -10%, ${cleanThemeColor || clan.color} 0%, transparent 75%)`,
+                opacity: isDark ? (clanGlowEnabled && isTier3 ? 0.40 : 0.20) : (clanGlowEnabled && isTier3 ? 0.22 : 0.12),
+              }}
+            />
+          ) : null}
+          {isDark && (
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/40 pointer-events-none" />
+          )}
+        </div>
+      )}
 
       <div className={`relative z-[1] max-w-6xl mx-auto space-y-6 transition-all duration-300 ease-in-out ${isRosterOpen ? 'xl:-translate-x-14 2xl:-translate-x-16' : ''}`}>
         {/* GRACE PERIOD & SUSPENSION WARNING BANNER */}
@@ -1842,7 +1880,30 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
           </div>
         </div>
 
-        {/* ROW 3: SIDE-BY-SIDE PODIUM LEADERBOARD & CLAN'S HARDEST */}
+        {/* ROW 3: CLAN ANALYTICS (CHART + PROGRESS + PIE) */}
+        {clan.analytics && (
+          <div className="space-y-5">
+            <ProfileStatsChartBox
+              username={clan.slug}
+              canEdit={false}
+              defaultMode="CLASSIC"
+              onDefaultModeSaved={() => {}}
+              chartHistory={clan.analytics.chartHistory || {}}
+              serverTotals={clan.analytics.serverTotals || {}}
+              currentStats={clan.analytics.currentStats}
+            />
+            <ClanProgressAndPieSection
+              clanId={clan.id}
+              clanTag={clan.tag}
+              currentStats={clan.analytics.currentStats}
+              top1Values={clan.analytics.top1Values || {}}
+              compareClans={clan.analytics.compareClans || []}
+              isEn={isEn}
+            />
+          </div>
+        )}
+
+        {/* ROW 4: SIDE-BY-SIDE PODIUM LEADERBOARD & CLAN'S HARDEST */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
           <ClanPodiumLeaderboard
             members={leaderboardMembers}

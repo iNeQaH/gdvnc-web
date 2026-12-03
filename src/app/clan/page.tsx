@@ -481,11 +481,14 @@ export default function ClanListPage() {
               }
             }
 
-            return (
+            const activeClanTheme = isTier3 && clan.clanTheme ? String(clan.clanTheme).trim().toLowerCase() : null;
+            const themeWrapClass = activeClanTheme ? `gdvn-clan-theme-wrap-${activeClanTheme}` : '';
+
+            const cardEl = (
               <Link
-                key={clan.id}
+                key={activeClanTheme ? undefined : clan.id}
                 href={`/clan/${clan.slug}`}
-                className="group ui-card rounded-2xl overflow-hidden border flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl"
+                className={`group ui-card rounded-2xl overflow-hidden border flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl ${activeClanTheme ? 'h-full' : ''}`}
                 style={cardStyle}
               >
                 {/* Cover Banner */}
@@ -583,6 +586,12 @@ export default function ClanListPage() {
                 </div>
               </Link>
             );
+
+            return activeClanTheme ? (
+              <div key={clan.id} className={themeWrapClass}>
+                {cardEl}
+              </div>
+            ) : cardEl;
           })}
         </div>
       ) : (
@@ -619,11 +628,14 @@ export default function ClanListPage() {
               }
             }
 
-            return (
+            const activeClanTheme = isTier3 && clan.clanTheme ? String(clan.clanTheme).trim().toLowerCase() : null;
+            const themeWrapClass = activeClanTheme ? `gdvn-clan-theme-wrap-${activeClanTheme}` : '';
+
+            const rowEl = (
               <Link
-                key={clan.id}
+                key={activeClanTheme ? undefined : clan.id}
                 href={`/clan/${clan.slug}`}
-                className="p-4 flex items-center justify-between gap-4 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                className={`p-4 flex items-center justify-between gap-4 hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${activeClanTheme ? 'rounded-2xl bg-[var(--bg-card)]' : ''}`}
                 style={rowStyle}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -688,6 +700,12 @@ export default function ClanListPage() {
                 </div>
               </Link>
             );
+
+            return activeClanTheme ? (
+              <div key={clan.id} className={`${themeWrapClass} my-1.5 mx-1.5`}>
+                {rowEl}
+              </div>
+            ) : rowEl;
           })}
         </div>
       )}

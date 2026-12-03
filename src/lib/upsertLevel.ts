@@ -411,6 +411,7 @@ export async function upsertLevelFromForm(input: {
   gdLevelId: number | string;
   name?: string;
   creatorName?: string;
+  description?: string;
   videoUrl?: string;
   minPercent?: number | string;
   placement?: number | string | null;
@@ -462,10 +463,12 @@ export async function upsertLevelFromForm(input: {
   const creatorName = creatorForm || existingLevel?.creatorName || pickGdCreatorName(gdbData) || 'GD Creator';
   const difficulty = gdbDiff || existingLevel?.difficulty || (gdbFace ? formatDifficultyLabel(gdbFace) : 'Demon');
   const description =
-    existingLevel?.description ||
-    (gdbData?.description !== undefined && gdbData?.description !== null
-      ? gdbData.description
-      : '');
+    input.description !== undefined
+      ? String(input.description)
+      : (existingLevel?.description ||
+        (gdbData?.description !== undefined && gdbData?.description !== null
+          ? gdbData.description
+          : ''));
 
   const isChallengeLevel = input.isChallenge !== undefined ? !!input.isChallenge : !!existingLevel?.isChallenge;
   const isVnLevel = input.isVN !== undefined ? !!input.isVN : !!existingLevel?.isVN;

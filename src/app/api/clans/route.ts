@@ -91,6 +91,7 @@ export async function GET(req: Request) {
         colorGradient: tierInfo.tier >= 2 ? c.colorGradient : null,
         themeColor: c.themeColor,
         themeGradient: tierInfo.tier >= 2 ? c.themeGradient : null,
+        clanTheme: tierInfo.tier >= 3 ? (c.clanTheme ?? null) : null,
         totalSp,
         effectiveSp: totalSp,
         activityPoints,

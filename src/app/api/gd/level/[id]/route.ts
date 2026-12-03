@@ -54,6 +54,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         gdLevelId: targetGdId,
         name: parent?.name || (data ? pickGdLevelName(data) : `Level ${targetGdId}`),
         creatorName: parent?.creatorName || (data ? pickGdCreatorName(data) : null) || null,
+        description: data?.description ?? '',
         difficulty: parent?.difficulty || data?.difficulty || 'Demon',
         difficultyFace: parent?.difficultyFace || (data ? mapDifficultyFace(data.difficulty) : 10),
         ratingType: parent?.ratingType || (data ? mapRatingType(data) : 'NONE'),

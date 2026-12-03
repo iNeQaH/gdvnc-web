@@ -183,6 +183,10 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
                   <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                   <span>{isEn ? 'Exclusive VIP Tier 3 badge on Clan list and member profiles.' : 'Huy hiệu VIP Tier 3 đặc quyền trên danh sách Clan và trang cá nhân thành viên.'}</span>
                 </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                  <span>{isEn ? 'Unlock full UI Themes (iNeQaH, Cozy, Christmas, RGB, Mono, ???) with special Clan card wrapper.' : 'Mở khóa giao diện Theme đặc biệt (iNeQaH, Ấm cúng, Giáng sinh, RGB, Mono, ???) kèm khung nút bọc nổi bật ngoài danh sách Clan (tự gỡ nếu hạ Tier).'}</span>
+                </li>
               </ul>
             </div>
 

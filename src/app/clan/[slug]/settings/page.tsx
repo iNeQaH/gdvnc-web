@@ -106,6 +106,7 @@ export default function ClanSettingsPage({
   // Glow controls
   const [glowEnabled, setGlowEnabled] = useState(true);
   const [glowOpacity, setGlowOpacity] = useState(70);
+  const [clanTheme, setClanTheme] = useState<string | null>(null);
 
   // Requests state
   const [pendingRequests, setPendingRequests] = useState<any[]>([]);
@@ -222,6 +223,7 @@ export default function ClanSettingsPage({
         setGlowEnabled(glowMatch[1] === '1');
         setGlowOpacity(Math.min(Math.max(parseInt(glowMatch[2], 10) || 70, 10), 100));
       }
+      setClanTheme(c.clanTheme || null);
 
       setPendingRequests(c.pendingRequests || []);
     } catch {
@@ -324,6 +326,7 @@ export default function ClanSettingsPage({
         },
         color: color || null,
         themeColor: themeColor || null,
+        clanTheme: isTier3 ? (clanTheme || null) : null,
       };
 
       // Chỉ Tier 3 mới có Glow
@@ -1198,6 +1201,77 @@ export default function ClanSettingsPage({
                   </p>
                 </div>
               )}
+            </div>
+
+            {/* CLAN UI THEME (TIER 3 ONLY) */}
+            <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="text-xs font-bold ui-title flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  <span>{isEn ? 'Clan UI Theme (Tier 3 Exclusive)' : 'Giao diện Theme Clan (Đặc quyền Cấp 3)'}</span>
+                </label>
+                {!isTier3 && (
+                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> {isEn ? 'Requires Tier 3' : 'Yêu cầu Tier 3'}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] ui-dim leading-relaxed">
+                {isEn
+                  ? 'Apply a full website theme (like iNeQaH, Cozy, Christmas...) inside your Clan page and wrap your Clan card with a special theme frame on the /clan list. Automatically removed if demoted below Tier 3.'
+                  : 'Áp dụng giao diện Theme (như iNeQaH, Ấm cúng, Giáng sinh...) vào trang Clan và bọc 1 lớp nút nổi bật ngoài danh sách /clan. Tự động mất nếu Clan hạ xuống dưới Tier 3.'}
+              </p>
+
+              {(() => {
+                const hasGlitchUnlocked = Boolean(
+                  isOwnerWeb ||
+                  currentUser?.role === 'ADMIN' ||
+                  currentUser?.hasGlitchTheme ||
+                  currentUser?.easterEggCompleted ||
+                  currentUser?.easterEggCode ||
+                  (currentUser?.easterEggPoints ?? 0) >= 20
+                );
+                const themeOptions = [
+                  { id: null as string | null, label: isEn ? 'Default (Custom Color)' : 'Mặc định (Màu tùy chỉnh)', previewClass: '' },
+                  { id: 'lavender', label: 'iNeQaH', previewClass: 'gdvn-theme-preview-lavender' },
+                  { id: 'sakura', label: isEn ? 'Cozy' : 'Ấm cúng', previewClass: 'gdvn-theme-preview-sakura' },
+                  { id: 'sky', label: isEn ? 'Christmas' : 'Giáng sinh', previewClass: 'gdvn-theme-preview-sky' },
+                  { id: 'mint', label: 'RGB', previewClass: 'gdvn-swatch-rgb text-white' },
+                  { id: 'mono', label: 'Mono', previewClass: '' },
+                  ...(hasGlitchUnlocked ? [{ id: 'glitch', label: '???', previewClass: 'gdvn-swatch-glitch text-white' }] : []),
+                ];
+                return (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {themeOptions.map((opt) => {
+                      const active = (clanTheme || null) === opt.id;
+                      const disabled = !isTier3 && opt.id !== null;
+                      return (
+                        <button
+                          key={opt.id || 'default'}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setClanTheme(opt.id)}
+                          className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition-all ${
+                            disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer hover:brightness-105'
+                          } ${opt.previewClass} ${active ? 'ring-2 ring-[var(--accent)] font-bold' : ''}`}
+                          style={
+                            opt.previewClass
+                              ? undefined
+                              : {
+                                  borderColor: active ? 'var(--accent)' : 'var(--border-ui)',
+                                  backgroundColor: active ? 'var(--accent-bg)' : 'var(--bg-subtle)',
+                                  color: active ? 'var(--accent-text)' : 'var(--text-title)',
+                                }
+                          }
+                        >
+                          <span className="text-xs font-bold truncate">{opt.label}</span>
+                          {disabled ? <Lock className="w-3.5 h-3.5 shrink-0 opacity-60" /> : active ? <Check className="w-3.5 h-3.5 shrink-0" /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             {canEditInfo && (

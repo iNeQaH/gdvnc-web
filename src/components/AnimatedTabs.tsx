@@ -16,6 +16,7 @@ interface AnimatedTabsProps<T extends string> {
   className?: string;
   tabClassName?: string;
   themeOverride?: string;
+  mobileGridCols?: 2 | 3 | 4;
 }
 
 export function AnimatedTabs<T extends string>({
@@ -25,6 +26,7 @@ export function AnimatedTabs<T extends string>({
   className = '',
   tabClassName = '',
   themeOverride,
+  mobileGridCols,
 }: AnimatedTabsProps<T>) {
   const { theme } = useTheme();
   const isLavender = (themeOverride || theme) === 'lavender';
@@ -63,11 +65,15 @@ export function AnimatedTabs<T extends string>({
     }
 
     const currentLeft = indicatorStyle.left;
+    const currentTop = indicatorStyle.top;
     const distance = Math.abs(targetLeft - currentLeft);
 
     setIsAnimating(true);
 
-    if (targetLeft > currentLeft) {
+    if (Math.abs(targetTop - currentTop) > 4) {
+      // Moving across rows on mobile grid: slide directly without horizontal over-stretch
+      setIndicatorStyle({ left: targetLeft, top: targetTop, height: tabHeight, width: tabWidth });
+    } else if (targetLeft > currentLeft) {
       setIndicatorStyle(prev => ({ ...prev, top: targetTop, height: tabHeight, width: tabWidth + distance }));
     } else {
       setIndicatorStyle({ left: targetLeft, top: targetTop, height: tabHeight, width: tabWidth + distance });
@@ -94,12 +100,21 @@ export function AnimatedTabs<T extends string>({
     };
   }, [isLavender, options]);
 
+  const mobileGridClass =
+    mobileGridCols === 4
+      ? 'grid grid-cols-4 sm:flex sm:flex-nowrap'
+      : mobileGridCols === 3
+      ? 'grid grid-cols-3 sm:flex sm:flex-nowrap'
+      : mobileGridCols === 2
+      ? 'grid grid-cols-2 sm:flex sm:flex-nowrap'
+      : 'flex flex-wrap sm:flex-nowrap';
+
   if (!isLavender) {
     // Standard look for other themes
     return (
       <div 
         ref={containerRef}
-        className={`relative flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl sm:rounded-2xl border max-w-full ${className}`} 
+        className={`relative ${mobileGridClass} items-center gap-1 p-1 rounded-xl sm:rounded-2xl border max-w-full ${className}`} 
         style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
       >
         {indicatorStyle.width > 0 && (
@@ -122,13 +137,13 @@ export function AnimatedTabs<T extends string>({
               key={opt.id}
               ref={isActive ? activeTabRef : null}
               onClick={() => onChange(opt.id)}
-              className={`relative z-[1] flex items-center justify-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer flex-1 ${tabClassName}`}
+              className={`relative z-[1] flex items-center justify-center gap-1 px-1.5 py-2 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer flex-1 min-w-0 ${tabClassName}`}
               style={{
                 color: isActive ? 'var(--accent)' : 'var(--text-dim)',
               }}
             >
               {opt.icon}
-              {opt.label}
+              <span className="truncate">{opt.label}</span>
             </button>
           );
         })}
@@ -140,7 +155,7 @@ export function AnimatedTabs<T extends string>({
   return (
     <div 
       ref={containerRef}
-      className={`relative flex flex-wrap sm:flex-nowrap gap-1 sm:gap-2 p-1.5 sm:p-2.5 bg-white rounded-2xl sm:rounded-[32px] shadow-[0_8px_24px_rgba(0,0,0,0.1)] max-w-full ${className}`}
+      className={`relative ${mobileGridClass} gap-1 sm:gap-2 p-1.5 sm:p-2.5 bg-white rounded-2xl sm:rounded-[32px] shadow-[0_8px_24px_rgba(0,0,0,0.1)] max-w-full ${className}`}
       style={{ backgroundColor: 'var(--bg-card)' }}
     >
       <div 
@@ -164,11 +179,11 @@ export function AnimatedTabs<T extends string>({
             key={opt.id}
             ref={isActive ? activeTabRef : null}
             onClick={() => !isAnimating && onChange(opt.id)}
-            className={`relative flex-1 flex items-center justify-center gap-1 px-2.5 py-2 sm:px-4 sm:py-3 min-w-fit sm:min-w-[70px] min-h-[38px] sm:min-h-[46px] h-full leading-tight text-center rounded-xl sm:rounded-[20px] font-bold text-xs sm:text-sm z-[2] transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] cursor-pointer select-none ${isActive ? "-translate-y-[5px] sm:-translate-y-[7px] text-white" : "text-gray-400 hover:text-gray-600"} ${tabClassName}`}
+            className={`relative flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-2 sm:px-4 sm:py-3 ${mobileGridCols ? '' : 'min-w-fit'} sm:min-w-[70px] min-h-[38px] sm:min-h-[46px] h-full leading-tight text-center rounded-xl sm:rounded-[20px] font-bold text-[11px] sm:text-sm z-[2] transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] cursor-pointer select-none ${isActive ? "-translate-y-[4px] sm:-translate-y-[7px] text-white" : "text-gray-400 hover:text-gray-600"} ${tabClassName}`}
             style={!isActive ? { color: 'var(--text-dim)' } : {}}
           >
             {opt.icon}
-            {opt.label}
+            <span className="truncate">{opt.label}</span>
           </button>
         );
       })}

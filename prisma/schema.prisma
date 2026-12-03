@@ -693,6 +693,7 @@ model Clan {
   colorGradient   String?
   themeColor      String?
   themeGradient   String?
+  clanTheme       String?
   socialLinks     Json?
 
   isSuspended      Boolean     @default(false)
@@ -704,6 +705,7 @@ model Clan {
   requests        ClanJoinRequest[]
   contributions   ClanSpContribution[]
   bans            ClanBan[]
+  statSnapshots   ClanStatSnapshot[]
 
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -867,4 +869,33 @@ model UserStatSnapshot {
 
   @@unique([userId, date])
   @@index([userId, date])
+}
+
+model ClanStatSnapshot {
+  id             String   @id @default(cuid())
+  clanId         String
+  date           String
+  classicPt      Float    @default(0)
+  classicRank    Int?
+  platformerPt   Float    @default(0)
+  platformerRank Int?
+  challengePt    Float    @default(0)
+  challengeRank  Int?
+  creatorPoints  Int      @default(0)
+  creatorRank    Int?
+  gdStars        Int      @default(0)
+  starsRank      Int?
+  gdMoons        Int      @default(0)
+  moonsRank      Int?
+  gdDemons       Int      @default(0)
+  demonsRank     Int?
+  activityPoints Int      @default(0)
+  activityRank   Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  clan Clan @relation(fields: [clanId], references: [id], onDelete: Cascade)
+
+  @@unique([clanId, date])
+  @@index([clanId, date])
 }

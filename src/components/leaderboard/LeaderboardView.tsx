@@ -869,6 +869,7 @@ export default function HomePage({
         <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 scrollbar-none">
           <AnimatedTabs
             active={mode}
+            mobileGridCols={4}
             onChange={handleModeChange}
             options={[
               { id: 'CLASSIC', label: t('leaderboard.classic'), icon: <Star className="w-3.5 h-3.5 fill-current" /> },

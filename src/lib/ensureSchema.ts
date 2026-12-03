@@ -20,7 +20,8 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'RedeemCodeUse' AND column_name IN ('id', 'rewardType', 'days', 'spAmount'))
         OR (table_name = 'UserSpGrant' AND column_name = 'id')
         OR (table_name = 'User' AND column_name IN ('nameColor', 'nameGradient', 'nameGlow', 'nameFont', 'hasGlitchTheme', 'easterEggCompleted', 'easterEggPoints', 'easterEggCode', 'easterEggSpins', 'easterEggLastSlot', 'easterEggDailyCount', 'easterEggDailyDate'))
-        OR (table_name = 'Clan' AND column_name IN ('id', 'socialLinks'))
+        OR (table_name = 'Clan' AND column_name IN ('id', 'socialLinks', 'clanTheme'))
+        OR (table_name = 'ClanStatSnapshot' AND column_name = 'id')
         OR (table_name = 'AuditLog' AND column_name = 'id')
         OR (table_name = 'ClanMember' AND column_name = 'id')
         OR (table_name = 'ClanJoinRequest' AND column_name = 'id')
@@ -653,6 +654,38 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
       await db.$executeRawUnsafe(`ALTER TABLE "UserStatSnapshot" ADD COLUMN IF NOT EXISTS "activityRank" INTEGER`).catch(() => {});
     }
   }
+  if (!have.has('Clan.clanTheme')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "clanTheme" TEXT`).catch(() => {});
+  }
+  if (!have.has('ClanStatSnapshot.id')) {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "ClanStatSnapshot" (
+        "id" TEXT NOT NULL,
+        "clanId" TEXT NOT NULL,
+        "date" TEXT NOT NULL,
+        "classicPt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "classicRank" INTEGER,
+        "platformerPt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "platformerRank" INTEGER,
+        "challengePt" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "challengeRank" INTEGER,
+        "creatorPoints" INTEGER NOT NULL DEFAULT 0,
+        "creatorRank" INTEGER,
+        "gdStars" INTEGER NOT NULL DEFAULT 0,
+        "starsRank" INTEGER,
+        "gdMoons" INTEGER NOT NULL DEFAULT 0,
+        "moonsRank" INTEGER,
+        "gdDemons" INTEGER NOT NULL DEFAULT 0,
+        "demonsRank" INTEGER,
+        "activityPoints" INTEGER NOT NULL DEFAULT 0,
+        "activityRank" INTEGER,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "ClanStatSnapshot_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "ClanStatSnapshot_clanId_fkey" FOREIGN KEY ("clanId") REFERENCES "Clan"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
+    `).catch(() => {});
+  }
 }
 
 /** Indexes/FKs — do not block the request that needed the new columns. */
@@ -708,6 +741,8 @@ async function addIndexesInBackground(db: PrismaClient) {
     `CREATE INDEX IF NOT EXISTS "LevelRating_userId_idx" ON "LevelRating"("userId")`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "UserStatSnapshot_userId_date_key" ON "UserStatSnapshot"("userId", "date")`,
     `CREATE INDEX IF NOT EXISTS "UserStatSnapshot_userId_date_idx" ON "UserStatSnapshot"("userId", "date")`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "ClanStatSnapshot_clanId_date_key" ON "ClanStatSnapshot"("clanId", "date")`,
+    `CREATE INDEX IF NOT EXISTS "ClanStatSnapshot_clanId_date_idx" ON "ClanStatSnapshot"("clanId", "date")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCode_expiresAt_idx" ON "RedeemCode"("expiresAt")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCodeUse_userId_idx" ON "RedeemCodeUse"("userId")`,
     `CREATE INDEX IF NOT EXISTS "RedeemCodeUse_codeId_idx" ON "RedeemCodeUse"("codeId")`,
@@ -1015,6 +1050,8 @@ export const REQUIRED_SCHEMA_KEYS = [
   'HelpRequest.reviewedAt',
   'LevelRating.id',
   'UserStatSnapshot.id',
+  'Clan.clanTheme',
+  'ClanStatSnapshot.id',
 ];
 
 
