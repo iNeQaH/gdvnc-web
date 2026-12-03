@@ -539,9 +539,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
     };
 
     const top1Values = {
-      CLASSIC: Number((classicLb[0] as any)?.pt || 0),
-      PLATFORMER: Number((platformerLb[0] as any)?.pt || 0),
-      CHALLENGE: Number((challengeLb[0] as any)?.pt || 0),
+      CLASSIC: Number((classicLb[0] as any)?.classicPt ?? (classicLb[0] as any)?.pt ?? 0),
+      PLATFORMER: Number((platformerLb[0] as any)?.platformerPt ?? (platformerLb[0] as any)?.pt ?? 0),
+      CHALLENGE: Number((challengeLb[0] as any)?.challengePt ?? (challengeLb[0] as any)?.pt ?? 0),
       CREATOR: Number((creatorLb[0] as any)?.creatorPoints || 0),
       STARS: Number((starsLb[0] as any)?.gdStars || 0),
       MOONS: Number((moonsLb[0] as any)?.gdMoons || 0),
