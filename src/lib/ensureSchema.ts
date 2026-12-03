@@ -20,7 +20,7 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'RedeemCodeUse' AND column_name IN ('id', 'rewardType', 'days', 'spAmount'))
         OR (table_name = 'UserSpGrant' AND column_name = 'id')
         OR (table_name = 'User' AND column_name IN ('nameColor', 'nameGradient', 'nameGlow', 'nameFont', 'hasGlitchTheme', 'easterEggCompleted', 'easterEggPoints', 'easterEggCode', 'easterEggSpins', 'easterEggLastSlot', 'easterEggDailyCount', 'easterEggDailyDate'))
-        OR (table_name = 'Clan' AND column_name IN ('id', 'socialLinks', 'clanTheme'))
+        OR (table_name = 'Clan' AND column_name IN ('id', 'socialLinks', 'clanTheme', 'defaultClanMode'))
         OR (table_name = 'ClanStatSnapshot' AND column_name = 'id')
         OR (table_name = 'AuditLog' AND column_name = 'id')
         OR (table_name = 'ClanMember' AND column_name = 'id')
@@ -657,6 +657,9 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
   if (!have.has('Clan.clanTheme')) {
     await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "clanTheme" TEXT`).catch(() => {});
   }
+  if (!have.has('Clan.defaultClanMode')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "defaultClanMode" TEXT NOT NULL DEFAULT 'CLASSIC'`).catch(() => {});
+  }
   if (!have.has('ClanStatSnapshot.id')) {
     await db.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "ClanStatSnapshot" (
@@ -1051,6 +1054,7 @@ export const REQUIRED_SCHEMA_KEYS = [
   'LevelRating.id',
   'UserStatSnapshot.id',
   'Clan.clanTheme',
+  'Clan.defaultClanMode',
   'ClanStatSnapshot.id',
 ];
 

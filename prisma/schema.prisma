@@ -694,6 +694,7 @@ model Clan {
   themeColor      String?
   themeGradient   String?
   clanTheme       String?
+  defaultClanMode String      @default("CLASSIC")
   socialLinks     Json?
 
   isSuspended      Boolean     @default(false)

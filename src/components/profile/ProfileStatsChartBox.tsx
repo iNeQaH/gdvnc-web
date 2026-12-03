@@ -48,6 +48,8 @@ interface ProfileStatsChartBoxProps {
   chartHistory: Partial<Record<ProfileChartMode, ChartPoint[]>>;
   serverTotals?: Partial<Record<ProfileChartMode, number>>;
   currentStats: Record<ProfileChartMode, { value: number; rank: number | null }>;
+  saveDefaultUrl?: string;
+  saveDefaultPayloadKey?: string;
 }
 
 export default function ProfileStatsChartBox({
@@ -58,6 +60,8 @@ export default function ProfileStatsChartBox({
   chartHistory,
   serverTotals,
   currentStats,
+  saveDefaultUrl,
+  saveDefaultPayloadKey,
 }: ProfileStatsChartBoxProps) {
   const [activeMode, setActiveMode] = useState<ProfileChartMode>(defaultMode || 'CLASSIC');
   const [savingDefault, setSavingDefault] = useState(false);
@@ -70,9 +74,21 @@ export default function ProfileStatsChartBox({
   const series = useMemo(() => {
     const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
     const today = vnNow.toISOString().slice(0, 10);
-    if (rawSeries.length >= 2) return [...rawSeries].sort((a, b) => a.date.localeCompare(b.date));
-    if (rawSeries.length === 1) return [rawSeries[0]];
-    return [{ date: today, value: stat.value, rank: stat.rank }];
+    const base =
+      rawSeries.length > 0
+        ? [...rawSeries].sort((a, b) => a.date.localeCompare(b.date))
+        : [{ date: today, value: stat.value, rank: stat.rank }];
+
+    // Always prepend 1 baseline day (value: 0, rank: null) before the first recorded day
+    const dToday = new Date(`${today}T00:00:00Z`);
+    const minStartStr = new Date(dToday.getTime() - 90 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const firstDate = base[0].date;
+    if (firstDate > minStartStr) {
+      const dFirst = new Date(`${firstDate}T00:00:00Z`);
+      const prevDayStr = new Date(dFirst.getTime() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+      return [{ date: prevDayStr, value: 0, rank: null }, ...base];
+    }
+    return base;
   }, [rawSeries, stat.value, stat.rank]);
 
   // Growing X-axis window: starts from earliest available date (at most 90 days ago) up to today
@@ -165,10 +181,12 @@ export default function ProfileStatsChartBox({
     if (!canEdit || savingDefault) return;
     setSavingDefault(true);
     try {
-      const res = await fetch(`/api/profile/${encodeURIComponent(username)}`, {
+      const targetUrl = saveDefaultUrl || `/api/profile/${encodeURIComponent(username)}`;
+      const payloadKey = saveDefaultPayloadKey || 'defaultProfileMode';
+      const res = await fetch(targetUrl, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ defaultProfileMode: activeMode }),
+        body: JSON.stringify({ [payloadKey]: activeMode }),
       });
       if (res.ok) {
         onDefaultModeSaved(activeMode);

@@ -486,6 +486,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         themeColor: rawClan.themeColor,
         themeGradient: tierInfo.tier >= 2 ? rawClan.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (rawClan.clanTheme ?? null) : null,
+        defaultClanMode: rawClan.defaultClanMode || 'CLASSIC',
         totalSp: clan.totalSp,
         tier: tierInfo.tier,
         tierName: tierInfo.name,
@@ -725,6 +726,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
     if (body.name !== undefined && (isClanLeader || isOwner)) {
       const nextName = clipText(body.name, 40).trim();
       if (nextName.length >= 2) updateData.name = nextName;
+    }
+
+    if (body.defaultClanMode !== undefined && (isClanLeader || isOwner)) {
+      const VALID_MODES = new Set(['CLASSIC', 'PLATFORMER', 'CHALLENGE', 'CREATOR', 'STARS', 'MOONS', 'DEMONS', 'ACTIVITY']);
+      const modeVal = String(body.defaultClanMode).trim().toUpperCase();
+      if (VALID_MODES.has(modeVal)) {
+        updateData.defaultClanMode = modeVal;
+      }
     }
 
     const updated = await prisma.clan.update({

@@ -1885,19 +1885,20 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
           <div className="space-y-5">
             <ProfileStatsChartBox
               username={clan.slug}
-              canEdit={false}
-              defaultMode="CLASSIC"
-              onDefaultModeSaved={() => {}}
+              canEdit={Boolean(isLeader || isOwnerWeb)}
+              defaultMode={(clan.defaultClanMode as any) || 'CLASSIC'}
+              onDefaultModeSaved={(nextMode) =>
+                setClan((prev: any) => (prev ? { ...prev, defaultClanMode: nextMode } : prev))
+              }
+              saveDefaultUrl={`/api/clans/${clan.slug}`}
+              saveDefaultPayloadKey="defaultClanMode"
               chartHistory={clan.analytics.chartHistory || {}}
               serverTotals={clan.analytics.serverTotals || {}}
               currentStats={clan.analytics.currentStats}
             />
             <ClanProgressAndPieSection
-              clanId={clan.id}
-              clanTag={clan.tag}
               currentStats={clan.analytics.currentStats}
               top1Values={clan.analytics.top1Values || {}}
-              compareClans={clan.analytics.compareClans || []}
               isEn={isEn}
             />
           </div>
