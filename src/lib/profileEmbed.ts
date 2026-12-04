@@ -162,29 +162,38 @@ export async function getProfileEmbedData(username: string): Promise<ProfileEmbe
       ? [...platformerForPt].sort((a, b) => a.placement - b.placement)[0]
       : null;
 
+  const sysRoleBadges = await prisma.badge.findMany({
+    where: { systemKey: { in: ['ROLE_ADMIN', 'ROLE_MODERATOR', 'ROLE_SUPPORTER'] } },
+  });
+  const sysRoleMap = new Map(sysRoleBadges.map((b) => [b.systemKey!, b]));
+  const existingKeys = new Set(user.userBadges.map((ub) => ub.badge.systemKey).filter(Boolean));
+
   const badges = user.userBadges
     .slice()
-    .sort((a, b) => (a.badge.sortOrder ?? 0) - (b.badge.sortOrder ?? 0))
     .map((ub) => ({
       color: ub.badge.color || '#0ea5e9',
       icon: ub.badge.icon || 'star',
+      sortOrder: ub.badge.sortOrder ?? 0,
     }));
 
   const isSuperAdmin = isSuperAdminUser(user);
   const isSupporter = Boolean(user.supporterUntil && new Date(user.supporterUntil) > new Date());
   const roleBadges = [];
   if (isSuperAdmin) {
-    roleBadges.push({ color: '#ef4444', icon: 'Crown' });
-  } else if (user.role === Role.ADMIN) {
-    roleBadges.push({ color: '#ef4444', icon: 'Shield' });
-  } else if (user.role === Role.MODERATOR) {
-    roleBadges.push({ color: '#22c55e', icon: 'ShieldCheck' });
+    roleBadges.push({ color: '#ef4444', icon: 'Crown', sortOrder: 10000 });
+  } else if (user.role === Role.ADMIN && !existingKeys.has('ROLE_ADMIN')) {
+    const dbRole = sysRoleMap.get('ROLE_ADMIN');
+    roleBadges.push({ color: dbRole?.color || '#ef4444', icon: dbRole?.icon || 'Shield', sortOrder: dbRole?.sortOrder ?? 160 });
+  } else if (user.role === Role.MODERATOR && !existingKeys.has('ROLE_MODERATOR')) {
+    const dbRole = sysRoleMap.get('ROLE_MODERATOR');
+    roleBadges.push({ color: dbRole?.color || '#22c55e', icon: dbRole?.icon || 'ShieldCheck', sortOrder: dbRole?.sortOrder ?? 150 });
   }
-  if (isSupporter) {
-    roleBadges.push({ color: '#ec4899', icon: 'Heart' });
+  if (isSupporter && !existingKeys.has('ROLE_SUPPORTER')) {
+    const dbRole = sysRoleMap.get('ROLE_SUPPORTER');
+    roleBadges.push({ color: dbRole?.color || '#ec4899', icon: dbRole?.icon || 'Heart', sortOrder: dbRole?.sortOrder ?? 110 });
   }
 
-  const allBadges = [...roleBadges, ...badges];
+  const allBadges = [...roleBadges, ...badges].sort((a, b) => b.sortOrder - a.sortOrder);
   const showBadgeRow = user.role !== Role.USER || allBadges.length > 0 || isSupporter;
 
   const pointLines: string[] = [];

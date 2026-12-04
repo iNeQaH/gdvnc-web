@@ -3,6 +3,7 @@ import { publicApiError } from '@/lib/apiError';
 import { requireSuperAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { clearLeaderboardCache } from '@/lib/leaderboard';
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isBrowserSameOriginFetch(req)) {
@@ -33,8 +34,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
       const badges = await prisma.badge.findMany({
         include: { badgeCategory: true },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        orderBy: [{ sortOrder: 'desc' }, { name: 'asc' }],
       });
+      clearLeaderboardCache();
       return NextResponse.json({ success: true, badges });
     }
 
@@ -61,6 +63,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       },
       include: { badgeCategory: true },
     });
+    clearLeaderboardCache();
     return NextResponse.json({ success: true, badge });
   } catch (error: any) {
     return publicApiError(error, 'Lỗi cập nhật huy hiệu', 500);

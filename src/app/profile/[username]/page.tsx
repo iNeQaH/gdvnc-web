@@ -1155,13 +1155,20 @@ export default function ProfilePage() {
 
   const roleBadges: Array<{
     id: string;
+    systemKey?: string;
     name: string;
     description?: string;
     icon: string;
     color: string;
+    color2?: string | null;
+    effect?: string | null;
     glowColor?: string;
     sortOrder: number;
   }> = [];
+
+  const existingBadges: any[] = data.badges || [];
+  const hasBadgeKey = (key: string) => existingBadges.some((b: any) => b.systemKey === key);
+  const sysRoles = data.systemRoleBadges || {};
 
   if (isTargetSuperAdmin) {
     if (isStaff || isSuperAdmin) {
@@ -1175,41 +1182,53 @@ export default function ProfilePage() {
         sortOrder: 10000,
       });
     }
-  } else if (data.role === 'ADMIN') {
-    roleBadges.push({
-      id: 'role-admin',
-      name: 'Admin',
-      description: 'Administrator',
-      icon: 'Shield',
-      color: '#ef4444',
-      glowColor: '#ef4444',
-      sortOrder: 9999,
-    });
-  } else if (data.role === 'MODERATOR') {
-    roleBadges.push({
-      id: 'role-mod',
-      name: 'Moderator',
-      description: 'Moderator',
-      icon: 'ShieldCheck',
-      color: '#22c55e',
-      glowColor: '#22c55e',
-      sortOrder: 9998,
-    });
+  } else if (data.role === 'ADMIN' && !hasBadgeKey('ROLE_ADMIN')) {
+    const dbRole = sysRoles.ROLE_ADMIN;
+    roleBadges.push(
+      dbRole || {
+        id: 'role-admin',
+        systemKey: 'ROLE_ADMIN',
+        name: 'Admin',
+        description: 'Administrator',
+        icon: 'Shield',
+        color: '#ef4444',
+        glowColor: '#ef4444',
+        sortOrder: 160,
+      }
+    );
+  } else if (data.role === 'MODERATOR' && !hasBadgeKey('ROLE_MODERATOR')) {
+    const dbRole = sysRoles.ROLE_MODERATOR;
+    roleBadges.push(
+      dbRole || {
+        id: 'role-mod',
+        systemKey: 'ROLE_MODERATOR',
+        name: 'Moderator',
+        description: 'Moderator',
+        icon: 'ShieldCheck',
+        color: '#22c55e',
+        glowColor: '#22c55e',
+        sortOrder: 150,
+      }
+    );
   }
 
-  if (isSupporter) {
-    roleBadges.push({
-      id: 'role-supporter',
-      name: 'Supporter',
-      description: 'GDVN Supporter',
-      icon: 'Heart',
-      color: '#ec4899',
-      glowColor: '#ec4899',
-      sortOrder: 9997,
-    });
+  if (isSupporter && !hasBadgeKey('ROLE_SUPPORTER')) {
+    const dbRole = sysRoles.ROLE_SUPPORTER;
+    roleBadges.push(
+      dbRole || {
+        id: 'role-supporter',
+        systemKey: 'ROLE_SUPPORTER',
+        name: 'Supporter',
+        description: 'GDVN Supporter',
+        icon: 'Heart',
+        color: '#ec4899',
+        glowColor: '#ec4899',
+        sortOrder: 110,
+      }
+    );
   }
 
-  const allBadges = [...roleBadges, ...(data.badges || [])].sort((a: any, b: any) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+  const allBadges = [...roleBadges, ...existingBadges].sort((a: any, b: any) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0));
   let headerBadges: any[] = [];
   if (!data.hideAllBadges) {
     if (Array.isArray(data.displayedBadgeIds) && data.displayedBadgeIds.length > 0) {

@@ -95,8 +95,18 @@ export function playerDisplayName(player: {
   return (player.gdUsername || player.displayName || player.username || '').trim();
 }
 
-function buildLeaderboardRoles(player: { id?: string | null; username?: string | null; role?: string | null; supporterUntil?: Date | string | null }) {
-  const roles = [];
+async function getSystemRoleBadgesMap() {
+  const badges = await prisma.badge.findMany({
+    where: { systemKey: { in: ['ROLE_ADMIN', 'ROLE_MODERATOR', 'ROLE_SUPPORTER'] } },
+  });
+  return new Map(badges.map((b) => [b.systemKey!, b]));
+}
+
+function buildLeaderboardRoles(
+  player: { id?: string | null; username?: string | null; role?: string | null; supporterUntil?: Date | string | null },
+  roleBadgesMap?: Map<string, any>
+) {
+  const roles: any[] = [];
   const isSuperAdmin = isSuperAdminUser(player);
   if (isSuperAdmin) {
     roles.push({
@@ -110,41 +120,80 @@ function buildLeaderboardRoles(player: { id?: string | null; username?: string |
       sortOrder: 10000,
     });
   } else if (player.role === 'ADMIN') {
-    roles.push({
-      id: 'role-admin',
-      name: 'Admin',
-      icon: 'Shield',
-      bgColor: 'var(--badge-red-bg)',
-      color: 'var(--badge-red-text)',
-      borderColor: 'rgba(239, 68, 68, 0.3)',
-      glowColor: '#ef4444',
-      sortOrder: 9999,
-    });
+    const dbBadge = roleBadgesMap?.get('ROLE_ADMIN');
+    roles.push(
+      dbBadge
+        ? { ...dbBadge, bgColor: dbBadge.bgColor || 'var(--badge-red-bg)', borderColor: dbBadge.borderColor || 'rgba(239, 68, 68, 0.3)' }
+        : {
+            id: 'role-admin',
+            systemKey: 'ROLE_ADMIN',
+            name: 'Admin',
+            icon: 'Shield',
+            bgColor: 'var(--badge-red-bg)',
+            color: 'var(--badge-red-text)',
+            borderColor: 'rgba(239, 68, 68, 0.3)',
+            glowColor: '#ef4444',
+            sortOrder: 160,
+          }
+    );
   } else if (player.role === 'MODERATOR') {
-    roles.push({
-      id: 'role-mod',
-      name: 'Moderator',
-      icon: 'ShieldCheck',
-      bgColor: 'var(--badge-green-bg)',
-      color: 'var(--badge-green-text)',
-      borderColor: 'rgba(34, 197, 94, 0.3)',
-      glowColor: '#22c55e',
-      sortOrder: 9998,
-    });
+    const dbBadge = roleBadgesMap?.get('ROLE_MODERATOR');
+    roles.push(
+      dbBadge
+        ? { ...dbBadge, bgColor: dbBadge.bgColor || 'var(--badge-green-bg)', borderColor: dbBadge.borderColor || 'rgba(34, 197, 94, 0.3)' }
+        : {
+            id: 'role-mod',
+            systemKey: 'ROLE_MODERATOR',
+            name: 'Moderator',
+            icon: 'ShieldCheck',
+            bgColor: 'var(--badge-green-bg)',
+            color: 'var(--badge-green-text)',
+            borderColor: 'rgba(34, 197, 94, 0.3)',
+            glowColor: '#22c55e',
+            sortOrder: 150,
+          }
+    );
   }
   if (player.supporterUntil && new Date(player.supporterUntil) > new Date()) {
-    roles.push({
-      id: 'role-supporter',
-      name: 'Supporter',
-      icon: 'Heart',
-      bgColor: 'rgba(236, 72, 153, 0.15)',
-      color: '#ec4899',
-      borderColor: 'rgba(236, 72, 153, 0.3)',
-      glowColor: '#ec4899',
-      sortOrder: 9997,
-    });
+    const dbBadge = roleBadgesMap?.get('ROLE_SUPPORTER');
+    roles.push(
+      dbBadge
+        ? { ...dbBadge, bgColor: dbBadge.bgColor || 'rgba(236, 72, 153, 0.15)', borderColor: dbBadge.borderColor || 'rgba(236, 72, 153, 0.3)' }
+        : {
+            id: 'role-supporter',
+            systemKey: 'ROLE_SUPPORTER',
+            name: 'Supporter',
+            icon: 'Heart',
+            bgColor: 'rgba(236, 72, 153, 0.15)',
+            color: '#ec4899',
+            borderColor: 'rgba(236, 72, 153, 0.3)',
+            glowColor: '#ec4899',
+            sortOrder: 110,
+          }
+    );
   }
   return roles;
+}
+
+function buildTopBadges(
+  player: { id?: string | null; username?: string | null; role?: string | null; supporterUntil?: Date | string | null; userBadges?: any[] },
+  roleBadgesMap?: Map<string, any>
+) {
+  const combined = [...(player.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(player, roleBadgesMap)];
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  const deduped: any[] = [];
+  for (const b of combined) {
+    if (!b) continue;
+    if (b.id && seenIds.has(b.id)) continue;
+    if (b.systemKey && seenKeys.has(b.systemKey)) continue;
+    if (b.id) seenIds.add(b.id);
+    if (b.systemKey) seenKeys.add(b.systemKey);
+    deduped.push(b);
+  }
+  deduped.sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0));
+  const hasSuperAdminInTop = deduped.slice(0, 3).some((b) => b.id === 'role-super-admin');
+  return deduped.slice(0, hasSuperAdminInTop ? 4 : 3);
 }
 
 function hardestFromLevel(
@@ -296,7 +345,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
               { device: { contains: 'ipad', mode: 'insensitive' as const } },
             ],
           };
-    const [userRecords, orphanDeviceRecords, claimedUsers] = await Promise.all([
+    const [userRecords, orphanDeviceRecords, claimedUsers, roleBadgesMap] = await Promise.all([
       prisma.record.findMany({
         where: {
           status: RecordStatus.APPROVED,
@@ -333,6 +382,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
         },
         select: { gdUsername: true },
       }),
+      getSystemRoleBadgesMap(),
     ]);
 
     const byUser = new Map<string, typeof userRecords>();
@@ -384,9 +434,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
         displayName: playerDisplayName(player),
         isLegacy: false as const,
         hardestLevel: pickHardestLevel(recs, mode === 'CHALLENGE' ? 'CHALLENGE' : undefined),
-        topBadges: [...(player.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(player)]
-          .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-          .slice(0, 3)
+        topBadges: buildTopBadges(player, roleBadgesMap)
       };
     });
 
@@ -401,7 +449,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       });
   }
 
-  const [players, orphanRecords, claimedUsers] = await Promise.all([
+  const [players, orphanRecords, claimedUsers, roleBadgesMap] = await Promise.all([
     prisma.user.findMany({
       where: { [ptField]: { gt: 0 }, isBanned: false },
       orderBy: { [ptField]: 'desc' },
@@ -439,6 +487,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       },
       select: { gdUsername: true },
     }),
+    getSystemRoleBadgesMap(),
   ]);
 
   const registered = players.map((player) => {
@@ -472,9 +521,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
       displayName: playerDisplayName(player),
       isLegacy: false as const,
       hardestLevel: hardestFromLevel(stored),
-      topBadges: [...(player.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(player)]
-        .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-        .slice(0, 3),
+      topBadges: buildTopBadges(player, roleBadgesMap),
     };
   });
 
@@ -492,7 +539,7 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
 }
 
 export async function getCreatorLeaderboard() {
-  const [creators, vnLevels] = await Promise.all([
+  const [creators, vnLevels, roleBadgesMap] = await Promise.all([
     prisma.user.findMany({
       where: {
         isBanned: false,
@@ -521,6 +568,7 @@ export async function getCreatorLeaderboard() {
       },
       orderBy: [{ vnPlacement: 'asc' }, { name: 'asc' }],
     }),
+    getSystemRoleBadgesMap(),
   ]);
 
   type VnLevel = { name: string; difficulty: string; gdLevelId: number; ratingType: string };
@@ -573,9 +621,7 @@ export async function getCreatorLeaderboard() {
         isLegacy: false as const,
         unverified: !creator.gdVerified,
         createdLevels: merged,
-        topBadges: [...(userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(creator)]
-          .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-          .slice(0, 3),
+        topBadges: buildTopBadges({ ...creator, userBadges }, roleBadgesMap),
         qualityBadges: pickDecoAndLayoutBadges(
           userBadges.map((ub) => ({
             ...ub.badge,
@@ -618,24 +664,27 @@ export async function getCreatorLeaderboard() {
 
 export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
   const field = stat === 'stars' ? 'gdStars' : stat === 'moons' ? 'gdMoons' : 'gdDemons';
-  const players = await prisma.user.findMany({
-    where: {
-      [field]: { gt: 0 },
-      isBanned: false,
-      isHardBanned: false,
-    },
-    orderBy: { [field]: 'desc' },
-    select: {
-      ...publicUser,
-      classicPt: true,
-      platformerPt: true,
-      gdStars: true,
-      gdMoons: true,
-      gdDemons: true,
-      userBadges: { include: { badge: true } },
-    },
-    take: 150,
-  });
+  const [players, roleBadgesMap] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        [field]: { gt: 0 },
+        isBanned: false,
+        isHardBanned: false,
+      },
+      orderBy: { [field]: 'desc' },
+      select: {
+        ...publicUser,
+        classicPt: true,
+        platformerPt: true,
+        gdStars: true,
+        gdMoons: true,
+        gdDemons: true,
+        userBadges: { include: { badge: true } },
+      },
+      take: 150,
+    }),
+    getSystemRoleBadgesMap(),
+  ]);
 
   return players.map((p) => {
     const statVal = p[field] ?? 0;
@@ -665,9 +714,7 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
       gdMoons: p.gdMoons,
       gdDemons: p.gdDemons,
       isLegacy: false as const,
-      topBadges: [...(p.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(p)]
-        .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-        .slice(0, 3),
+      topBadges: buildTopBadges(p, roleBadgesMap),
     };
   });
 }
@@ -780,6 +827,7 @@ export async function getActivityLeaderboard(week: string = 'this') {
 
     const userIds = sortedPeaks.map((e) => e.userId).filter((id): id is string => Boolean(id));
     const userMap = new Map<string, any>();
+    const roleBadgesMap = await getSystemRoleBadgesMap();
     if (userIds.length > 0) {
       const dbUsers = await prisma.user.findMany({
         where: { id: { in: userIds }, isBanned: false },
@@ -831,11 +879,7 @@ export async function getActivityLeaderboard(week: string = 'this') {
           gdMoons: 0,
           gdDemons: 0,
           isLegacy: false as const,
-          topBadges: u
-            ? [...(u.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(u)]
-                .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-                .slice(0, 3)
-            : [],
+          topBadges: u ? buildTopBadges(u, roleBadgesMap) : [],
         };
       });
   }
@@ -864,6 +908,7 @@ export async function getActivityLeaderboard(week: string = 'this') {
 
     const userIds = recapPlayers.map((p) => p.userId).filter(Boolean);
     const userMap = new Map<string, any>();
+    const roleBadgesMap = await getSystemRoleBadgesMap();
     if (userIds.length > 0) {
       const dbUsers = await prisma.user.findMany({
         where: { id: { in: userIds }, isBanned: false },
@@ -945,72 +990,73 @@ export async function getActivityLeaderboard(week: string = 'this') {
         gdMoons: 0,
         gdDemons: 0,
         isLegacy: false as const,
-        topBadges: u ? [...(u.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(u)]
-          .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-          .slice(0, 3) : [],
+        topBadges: u ? buildTopBadges(u, roleBadgesMap) : [],
       };
     });
   }
 
   const currentWeekVn = getVnWeekString();
-  const players = await prisma.user.findMany({
-    where: {
-      activityDate: currentWeekVn,
-      activityPoints: { gt: 0 },
-      isBanned: false,
-    },
-    select: {
-      id: true,
-      username: true,
-      displayName: true,
-      gdUsername: true,
-      avatarUrl: true,
-      role: true,
-      country: true,
-      supporterUntil: true,
-      gdVerified: true,
-      nameColor: true,
-      nameGradient: true,
-      nameGlow: true,
-      nameFont: true,
-      profileTheme: true,
-      profileConfig: true,
-      activityPoints: true,
-      activityDate: true,
-      gdStars: true,
-      gdMoons: true,
-      gdDemons: true,
-      activityPrevStars: true,
-      activityPrevMoons: true,
-      activityPrevDemons: true,
-      displayedBadgeIds: true,
-      hideAllBadges: true,
-      userBadges: {
-        include: { badge: true },
+  const [players, roleBadgesMap] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        activityDate: currentWeekVn,
+        activityPoints: { gt: 0 },
+        isBanned: false,
       },
-      clanMember: {
-        select: {
-          role: true,
-          clan: {
-            select: {
-              name: true,
-              tag: true,
-              slug: true,
-              color: true,
-              colorGradient: true,
-              isSuspended: true,
+      select: {
+        id: true,
+        username: true,
+        displayName: true,
+        gdUsername: true,
+        avatarUrl: true,
+        role: true,
+        country: true,
+        supporterUntil: true,
+        gdVerified: true,
+        nameColor: true,
+        nameGradient: true,
+        nameGlow: true,
+        nameFont: true,
+        profileTheme: true,
+        profileConfig: true,
+        activityPoints: true,
+        activityDate: true,
+        gdStars: true,
+        gdMoons: true,
+        gdDemons: true,
+        activityPrevStars: true,
+        activityPrevMoons: true,
+        activityPrevDemons: true,
+        displayedBadgeIds: true,
+        hideAllBadges: true,
+        userBadges: {
+          include: { badge: true },
+        },
+        clanMember: {
+          select: {
+            role: true,
+            clan: {
+              select: {
+                name: true,
+                tag: true,
+                slug: true,
+                color: true,
+                colorGradient: true,
+                isSuspended: true,
+              },
             },
           },
         },
       },
-    },
-    orderBy: [
-      { activityPoints: 'desc' },
-      { gdStars: 'desc' },
-      { username: 'asc' },
-    ],
-    take: 100,
-  });
+      orderBy: [
+        { activityPoints: 'desc' },
+        { gdStars: 'desc' },
+        { username: 'asc' },
+      ],
+      take: 100,
+    }),
+    getSystemRoleBadgesMap(),
+  ]);
 
   return players.map((p, idx) => {
     const starsGained = Math.max(0, (p.gdStars || 0) - (p.activityPrevStars || 0));
@@ -1049,9 +1095,7 @@ export async function getActivityLeaderboard(week: string = 'this') {
       gdMoons: p.gdMoons,
       gdDemons: p.gdDemons,
       isLegacy: false as const,
-      topBadges: [...(p.userBadges || []).map((ub: any) => ub.badge), ...buildLeaderboardRoles(p)]
-        .sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0))
-        .slice(0, 3),
+      topBadges: buildTopBadges(p, roleBadgesMap),
     };
   });
 }

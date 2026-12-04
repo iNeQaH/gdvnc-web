@@ -62,9 +62,9 @@ export default function BadgePickerModal({
     return list.sort((a, b) => {
       if (sortBy === 'name') return a.name.localeCompare(b.name);
       if (sortBy === 'category') {
-        return (a.badgeCategory?.name || '').localeCompare(b.badgeCategory?.name || '') || (a.sortOrder || 0) - (b.sortOrder || 0);
+        return (a.badgeCategory?.name || '').localeCompare(b.badgeCategory?.name || '') || (b.sortOrder || 0) - (a.sortOrder || 0);
       }
-      return (a.sortOrder || 0) - (b.sortOrder || 0) || a.name.localeCompare(b.name);
+      return (b.sortOrder || 0) - (a.sortOrder || 0) || a.name.localeCompare(b.name);
     });
   }, [badges, search, categoryId, sortBy]);
 

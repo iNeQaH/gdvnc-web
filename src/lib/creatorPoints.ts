@@ -101,11 +101,11 @@ export function pickDecoAndLayoutBadges(badges: BadgeLike[]): {
     };
 
     if (isDecoCategory(badge) || cat.includes('deco') || isDecoBadgeName(badge.name)) {
-      const score = getDecoBadgeCp(badge.name) ?? 1000 - (badge.sortOrder ?? 0);
+      const score = getDecoBadgeCp(badge.name) ?? (badge.sortOrder ?? 0);
       if (!deco || score > deco.score) deco = { badge: mapped, score };
     }
     if (isLayoutCategory(badge) || cat.includes('layout') || isLayoutBadgeName(badge.name)) {
-      const score = getLayoutBadgeCp(badge.name) ?? 1000 - (badge.sortOrder ?? 0);
+      const score = getLayoutBadgeCp(badge.name) ?? (badge.sortOrder ?? 0);
       if (!layout || score > layout.score) layout = { badge: mapped, score };
     }
   }

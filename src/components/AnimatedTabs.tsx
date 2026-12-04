@@ -102,12 +102,18 @@ export function AnimatedTabs<T extends string>({
 
   const mobileGridClass =
     mobileGridCols === 4
-      ? 'grid grid-cols-4 sm:flex sm:flex-nowrap'
+      ? 'grid grid-cols-4 w-full sm:w-max sm:flex sm:flex-nowrap'
       : mobileGridCols === 3
-      ? 'grid grid-cols-3 sm:flex sm:flex-nowrap'
+      ? 'grid grid-cols-3 w-full sm:w-max sm:flex sm:flex-nowrap'
       : mobileGridCols === 2
-      ? 'grid grid-cols-2 sm:flex sm:flex-nowrap'
-      : 'flex flex-wrap sm:flex-nowrap';
+      ? 'grid grid-cols-2 w-full sm:w-max sm:flex sm:flex-nowrap'
+      : 'flex flex-wrap sm:flex-nowrap w-fit';
+
+  const buttonSizingClass = mobileGridCols
+    ? 'min-w-0 sm:flex-none sm:min-w-fit'
+    : 'flex-none min-w-fit';
+
+  const labelClass = mobileGridCols ? 'max-sm:truncate whitespace-nowrap' : 'whitespace-nowrap';
 
   if (!isLavender) {
     // Standard look for other themes
@@ -137,13 +143,13 @@ export function AnimatedTabs<T extends string>({
               key={opt.id}
               ref={isActive ? activeTabRef : null}
               onClick={() => onChange(opt.id)}
-              className={`relative z-[1] flex items-center justify-center gap-1 px-1.5 py-2 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer flex-1 min-w-0 ${tabClassName}`}
+              className={`relative z-[1] flex items-center justify-center gap-1.5 px-2 py-2 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${buttonSizingClass} ${tabClassName}`}
               style={{
                 color: isActive ? 'var(--accent)' : 'var(--text-dim)',
               }}
             >
               {opt.icon}
-              <span className="truncate">{opt.label}</span>
+              <span className={labelClass}>{opt.label}</span>
             </button>
           );
         })}
@@ -179,11 +185,11 @@ export function AnimatedTabs<T extends string>({
             key={opt.id}
             ref={isActive ? activeTabRef : null}
             onClick={() => !isAnimating && onChange(opt.id)}
-            className={`relative flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-2 sm:px-4 sm:py-3 ${mobileGridCols ? '' : 'min-w-fit'} sm:min-w-[70px] min-h-[38px] sm:min-h-[46px] h-full leading-tight text-center rounded-xl sm:rounded-[20px] font-bold text-[11px] sm:text-sm z-[2] transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] cursor-pointer select-none ${isActive ? "-translate-y-[4px] sm:-translate-y-[7px] text-white" : "text-gray-400 hover:text-gray-600"} ${tabClassName}`}
+            className={`relative ${buttonSizingClass} flex items-center justify-center gap-1.5 px-2 py-2 sm:px-4 sm:py-3 min-h-[38px] sm:min-h-[46px] h-full leading-tight text-center rounded-xl sm:rounded-[20px] font-bold text-[11px] sm:text-sm z-[2] transition-all duration-250 ease-[cubic-bezier(0.19,1,0.22,1)] cursor-pointer select-none ${isActive ? "-translate-y-[4px] sm:-translate-y-[7px] text-white" : "text-gray-400 hover:text-gray-600"} ${tabClassName}`}
             style={!isActive ? { color: 'var(--text-dim)' } : {}}
           >
             {opt.icon}
-            <span className="truncate">{opt.label}</span>
+            <span className={labelClass}>{opt.label}</span>
           </button>
         );
       })}

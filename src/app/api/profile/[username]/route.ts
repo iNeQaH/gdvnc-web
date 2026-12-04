@@ -808,9 +808,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         createdLevels,
         creatorWorks: user.creatorWorks,
         totalRecordsCount: dedupedRecords.length,
+        systemRoleBadges: Object.fromEntries(
+          (
+            await prisma.badge.findMany({
+              where: { systemKey: { in: ['ROLE_ADMIN', 'ROLE_MODERATOR', 'ROLE_SUPPORTER'] } },
+            })
+          ).map((b) => [b.systemKey!, b])
+        ),
         badges: user.userBadges
           .slice()
-          .sort((a: any, b: any) => (a.badge.sortOrder ?? 0) - (b.badge.sortOrder ?? 0))
+          .sort((a: any, b: any) => (b.badge.sortOrder ?? 0) - (a.badge.sortOrder ?? 0))
           .map((ub: any) => ub.badge),
       },
     },

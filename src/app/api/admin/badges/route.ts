@@ -4,6 +4,7 @@ import { requireAdmin, requireSuperAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { seedSystemBadges } from '@/lib/ensureSchema';
+import { clearLeaderboardCache } from '@/lib/leaderboard';
 
 export async function GET() {
   try { await requireAdmin(); } catch { return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }); }
@@ -74,6 +75,7 @@ export async function PATCH(req: Request) {
         prisma.badge.update({ where: { id }, data: { sortOrder: (total - index) * 10 } })
       )
     );
+    clearLeaderboardCache();
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return publicApiError(error, 'Lỗi server', 500);
