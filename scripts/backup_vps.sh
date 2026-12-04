@@ -30,15 +30,18 @@ rm -rf "$TMP"
 
 echo "[$(date)] Bản sao lưu đã lưu tại: $ARCHIVE ($(du -h "$ARCHIVE" | cut -f1))"
 
-# 5. Tự động xoá các bản sao lưu cũ hơn 7 ngày trên VPS (tránh đầy ổ cứng)
-find "$BACKUP_DIR" -name "gdvn_backup_*.tar.gz" -type f -mtime +7 -delete
-
-# 6. Nếu rclone đã được cấu hình với remote gdrive, tự động đẩy lên Google Drive
+# 5. Nếu rclone đã được cấu hình với remote gdrive, tự động đẩy lên Google Drive
 if command -v rclone &> /dev/null && rclone listremotes | grep -q "^gdrive:"; then
-    echo "[$(date)] 6. Đang đồng bộ bản sao lưu lên Google Drive (gdrive:GDVN_Backups)..."
+    echo "[$(date)] 5. Đang đồng bộ bản sao lưu lên Google Drive (gdrive:GDVN_Backups)..."
     rclone copy "$ARCHIVE" "gdrive:GDVN_Backups" --transfers=2 --log-level INFO
     echo "[$(date)] Đã đồng bộ lên Google Drive thành công!"
+    # Chỉ giữ lại 1 bản gần nhất trên VPS để tiết kiệm ổ đĩa
+    ls -1t "$BACKUP_DIR"/gdvn_backup_*.tar.gz 2>/dev/null | tail -n +2 | xargs -r rm -f
+    # Dọn các bản trên Google Drive cũ hơn 30 ngày
+    rclone delete --min-age 30d "gdrive:GDVN_Backups" --log-level INFO || true
 else
+    # Chưa cấu hình Drive: giữ 7 ngày gần nhất trên VPS
+    find "$BACKUP_DIR" -name "gdvn_backup_*.tar.gz" -type f -mtime +7 -delete
     echo "[$(date)] Chưa cấu hình Google Drive rclone (bỏ qua bước tải lên cloud)."
 fi
 
