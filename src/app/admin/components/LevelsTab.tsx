@@ -365,12 +365,13 @@ export default function LevelsTab({
     if (!isSuperAdmin) return;
     setDownloadingBackup(true);
     showToast('Đang đóng gói và tải xuống bản sao lưu toàn hệ thống...', 'info');
-    const link = document.createElement('a');
-    link.href = '/api/admin/backup?action=download';
-    link.download = `gdvn_backup_${new Date().toISOString().replace(/[:.]/g, '-')}.tar.gz`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/api/admin/backup';
+    form.style.display = 'none';
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
     setTimeout(() => {
       setDownloadingBackup(false);
       showToast('Đã bắt đầu tải file sao lưu về máy!', 'success');

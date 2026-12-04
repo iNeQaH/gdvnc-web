@@ -32,13 +32,13 @@ export async function POST(req: Request) {
       ipHash = `ip_${crypto.createHash('sha256').update(ip + salt).digest('hex').substring(0, 16)}`;
     }
 
-    // If it's a heartbeat, throttle to avoid DB bloat: only record if user hasn't been active in the last 2 minutes
+    // If it's a heartbeat, throttle to avoid DB bloat: only record if user hasn't been active in the last 4 minutes
     if (isHeartbeat) {
-      const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
+      const fourMinutesAgo = new Date(Date.now() - 4 * 60 * 1000);
       const recentActivity = await prisma.pageVisit.findFirst({
         where: {
           ipHash,
-          createdAt: { gte: twoMinutesAgo },
+          createdAt: { gte: fourMinutesAgo },
         },
         select: { id: true },
       });

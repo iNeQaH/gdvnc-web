@@ -36,11 +36,11 @@ let lastPageVisitPurgeAt = 0;
 export async function GET(req: Request) {
   try { await requireAdmin(); } catch { return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }); }
 
-  // Opportunistic retention cleanup: delete PageVisit rows older than 90 days (at most once per 6 hours)
+  // Opportunistic retention cleanup: delete PageVisit rows older than 45 days (at most once per 6 hours)
   if (Date.now() - lastPageVisitPurgeAt > 6 * 3600 * 1000) {
     lastPageVisitPurgeAt = Date.now();
-    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 3600 * 1000);
-    prisma.pageVisit.deleteMany({ where: { createdAt: { lt: ninetyDaysAgo } } }).catch(() => {});
+    const fortyFiveDaysAgo = new Date(Date.now() - 45 * 24 * 3600 * 1000);
+    prisma.pageVisit.deleteMany({ where: { createdAt: { lt: fortyFiveDaysAgo } } }).catch(() => {});
   }
 
   try {

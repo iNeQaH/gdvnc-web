@@ -4,7 +4,12 @@ import { LevelMode, RecordStatus } from '@prisma/client';
 import { pickDecoAndLayoutBadges, cpFromVnLevels } from '@/lib/creatorPoints';
 import { calculateModePt, pickHardestLevel, type HardestLevel } from '@/lib/recordUtils';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
-import { invalidateLeaderboardMemoryCache } from '@/lib/leaderboardMemoryCache';
+import {
+  invalidateLeaderboardMemoryCache,
+  getLeaderboardMemoryCache,
+  setLeaderboardMemoryCache,
+  coalesceLeaderboardQuery,
+} from '@/lib/leaderboardMemoryCache';
 import { isSuperAdminUser } from '@/lib/roles';
 import { sanitizeUserClan } from '@/lib/clan';
 
@@ -324,6 +329,16 @@ function buildLegacyLeaderboardEntries(
 }
 
 export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHALLENGE', device: 'ALL' | 'PC' | 'MOBILE' = 'ALL') {
+  const cacheKey = `raw:lb:${mode}:${device}:this`;
+  const cached = getLeaderboardMemoryCache<any[]>(cacheKey);
+  if (cached) return cached;
+
+  const result = await coalesceLeaderboardQuery(cacheKey, () => computePlayerLeaderboard(mode, device));
+  setLeaderboardMemoryCache(cacheKey, result);
+  return result;
+}
+
+async function computePlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHALLENGE', device: 'ALL' | 'PC' | 'MOBILE' = 'ALL') {
   const levelMode = mode === 'PLATFORMER' ? LevelMode.PLATFORMER : LevelMode.CLASSIC;
   const ptField = mode === 'PLATFORMER' ? 'platformerPt' : mode === 'CHALLENGE' ? 'challengePt' : 'classicPt';
 
@@ -539,6 +554,16 @@ export async function getPlayerLeaderboard(mode: 'CLASSIC' | 'PLATFORMER' | 'CHA
 }
 
 export async function getCreatorLeaderboard() {
+  const cacheKey = 'raw:lb:CREATOR:ALL:this';
+  const cached = getLeaderboardMemoryCache<any[]>(cacheKey);
+  if (cached) return cached;
+
+  const result = await coalesceLeaderboardQuery(cacheKey, () => computeCreatorLeaderboard());
+  setLeaderboardMemoryCache(cacheKey, result);
+  return result;
+}
+
+async function computeCreatorLeaderboard() {
   const [creators, vnLevels, roleBadgesMap] = await Promise.all([
     prisma.user.findMany({
       where: {
@@ -663,6 +688,16 @@ export async function getCreatorLeaderboard() {
 }
 
 export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
+  const cacheKey = `raw:lb:${stat.toUpperCase()}:ALL:this`;
+  const cached = getLeaderboardMemoryCache<any[]>(cacheKey);
+  if (cached) return cached;
+
+  const result = await coalesceLeaderboardQuery(cacheKey, () => computeStatLeaderboard(stat));
+  setLeaderboardMemoryCache(cacheKey, result);
+  return result;
+}
+
+async function computeStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
   const field = stat === 'stars' ? 'gdStars' : stat === 'moons' ? 'gdMoons' : 'gdDemons';
   const [players, roleBadgesMap] = await Promise.all([
     prisma.user.findMany({
@@ -721,6 +756,17 @@ export async function getStatLeaderboard(stat: 'stars' | 'moons' | 'demons') {
 
 
 export async function getActivityLeaderboard(week: string = 'this') {
+  const normalizedWeek = week === 'prev' ? 'prev' : week === 'peak' ? 'peak' : 'this';
+  const cacheKey = `raw:lb:ACTIVITY:ALL:${normalizedWeek}`;
+  const cached = getLeaderboardMemoryCache<any[]>(cacheKey);
+  if (cached) return cached;
+
+  const result = await coalesceLeaderboardQuery(cacheKey, () => computeActivityLeaderboard(normalizedWeek));
+  setLeaderboardMemoryCache(cacheKey, result);
+  return result;
+}
+
+async function computeActivityLeaderboard(week: string = 'this') {
   if (week === 'peak') {
     const currentWeekVn = getVnWeekString();
     const [recaps, currentUsers] = await Promise.all([

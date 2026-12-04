@@ -151,11 +151,13 @@ model User {
 
   @@index([classicPt(sort: Desc)])
   @@index([platformerPt(sort: Desc)])
+  @@index([challengePt(sort: Desc)])
   @@index([creatorPoints(sort: Desc)])
   @@index([gdStars(sort: Desc)])
   @@index([gdMoons(sort: Desc)])
   @@index([gdDemons(sort: Desc)])
   @@index([activityPoints(sort: Desc)])
+  @@index([activityDate, activityPoints(sort: Desc)])
   @@index([role])
   @@index([gdUsername])
   @@index([hardestClassicLevelId])

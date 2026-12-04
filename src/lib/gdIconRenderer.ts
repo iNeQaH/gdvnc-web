@@ -3,6 +3,9 @@ import path from 'path';
 import sharp from 'sharp';
 import { getGdColor } from './gdColors';
 
+sharp.concurrency(1);
+sharp.cache({ memory: 20, items: 50, files: 0 });
+
 const POTENTIAL_ICON_DIRS = [
   process.env.GD_ICONS_PATH,
   'D:/Programs/Steam/steamapps/common/Geometry Dash/Resources/icons',
@@ -58,7 +61,7 @@ interface AnimSprite {
 const plistCache = new Map<string, Record<string, FrameData>>();
 const animCache = new Map<string, AnimSprite[]>();
 const renderedIconCache = new Map<string, Buffer>();
-const MAX_RENDER_CACHE = 500;
+const MAX_RENDER_CACHE = 200;
 
 function parsePlist(content: string): Record<string, FrameData> {
   const frames: Record<string, FrameData> = {};

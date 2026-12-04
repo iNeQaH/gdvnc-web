@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { renderGdPlayerIcon } from '@/lib/gdIconRenderer';
+import { getClientIp } from '@/lib/requestIp';
+import { rateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = rateLimit(`gd-icon:${ip}`, 60, 60_000);
+  if (!rl.ok) {
+    return rateLimitResponse(rl.retryAfterSec, 'Quá nhiều yêu cầu tải icon');
+  }
   try {
     const { searchParams } = new URL(req.url);
     const form = searchParams.get('form') || 'cube';
@@ -35,7 +42,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+        'Cache-Control': 'public, max-age=604800, immutable',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
       },

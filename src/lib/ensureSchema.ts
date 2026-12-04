@@ -785,6 +785,8 @@ async function addIndexesInBackground(db: PrismaClient) {
     `CREATE INDEX IF NOT EXISTS "User_gdStars_idx" ON "User"("gdStars" DESC)`,
     `CREATE INDEX IF NOT EXISTS "User_gdMoons_idx" ON "User"("gdMoons" DESC)`,
     `CREATE INDEX IF NOT EXISTS "User_gdDemons_idx" ON "User"("gdDemons" DESC)`,
+    `CREATE INDEX IF NOT EXISTS "User_challengePt_idx" ON "User"("challengePt" DESC)`,
+    `CREATE INDEX IF NOT EXISTS "User_activityDate_activityPoints_idx" ON "User"("activityDate", "activityPoints" DESC)`,
     `CREATE INDEX IF NOT EXISTS "Badge_systemKey_idx" ON "Badge"("systemKey")`,
     `CREATE INDEX IF NOT EXISTS "SiteAnnouncement_expiresAt_idx" ON "SiteAnnouncement"("expiresAt")`,
   ];

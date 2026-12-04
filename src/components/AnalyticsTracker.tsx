@@ -38,8 +38,8 @@ export default function AnalyticsTracker() {
       }).catch(() => {});
     };
 
-    // Heartbeat every 2 minutes (120,000 ms)
-    const interval = setInterval(sendHeartbeat, 120_000);
+    // Heartbeat every 4 minutes (240,000 ms) — fits within 5-minute online window while halving PageVisit writes
+    const interval = setInterval(sendHeartbeat, 240_000);
     return () => clearInterval(interval);
   }, []);
 
