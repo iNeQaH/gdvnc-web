@@ -9,11 +9,23 @@ import { getClientIp } from '@/lib/requestIp';
 import { publicApiError } from '@/lib/apiError';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const posts = await prisma.homePost.findMany({
-      orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }],
-      take: 20,
+    const { searchParams } = new URL(req.url);
+    const offset = Math.max(0, parseInt(searchParams.get('offset') || '0', 10) || 0);
+    const limit = Math.min(20, Math.max(1, parseInt(searchParams.get('limit') || '3', 10) || 3));
+    const now = new Date();
+
+    const rows = await prisma.homePost.findMany({
+      where: {
+        OR: [
+          { expiresAt: null },
+          { expiresAt: { gt: now } },
+        ],
+      },
+      orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      skip: offset,
+      take: limit + 1,
       include: {
         author: {
           select: {
@@ -26,7 +38,8 @@ export async function GET() {
         },
       },
     });
-    return NextResponse.json({ success: true, posts });
+    const hasMore = rows.length > limit;
+    return NextResponse.json({ success: true, posts: rows.slice(0, limit), hasMore });
   } catch (error: any) {
     return publicApiError(error, 'Lỗi lấy danh sách bài viết.', 500);
   }

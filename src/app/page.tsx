@@ -99,7 +99,9 @@ export default function HomePage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [posts, setPosts] = useState<HomePost[]>([]);
-  const [showAllPosts, setShowAllPosts] = useState(false);
+  const [visiblePostCount, setVisiblePostCount] = useState(1);
+  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [loadingMorePosts, setLoadingMorePosts] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [recentSupporters, setRecentSupporters] = useState<Supporter[]>([]);
   const [topSupporters, setTopSupporters] = useState<Supporter[]>([]);
@@ -133,6 +135,7 @@ export default function HomePage() {
       if (res.ok) {
         const data = await res.json();
         setPosts(data.posts || []);
+        setHasMorePosts(Boolean(data.hasMorePosts));
         setAnnouncements(data.announcements || []);
         setRecentSupporters(data.recentSupporters || []);
         setTopSupporters(data.topSupporters || []);
@@ -155,6 +158,34 @@ export default function HomePage() {
   useEffect(() => {
     fetchHomeData();
   }, []);
+
+  const handleLoadMorePosts = async () => {
+    if (loadingMorePosts) return;
+    const nextCount = visiblePostCount + 3;
+    if (posts.length >= nextCount || !hasMorePosts) {
+      setVisiblePostCount(nextCount);
+      return;
+    }
+    setLoadingMorePosts(true);
+    try {
+      const needed = Math.max(3, nextCount - posts.length);
+      const res = await fetch(`/api/home-posts?offset=${posts.length}&limit=${needed}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        const nextRows: HomePost[] = data.posts || [];
+        setPosts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...nextRows.filter((p) => !seen.has(p.id))];
+        });
+        setHasMorePosts(Boolean(data.hasMore));
+      }
+      setVisiblePostCount(nextCount);
+    } catch {
+      /* ignore */
+    } finally {
+      setLoadingMorePosts(false);
+    }
+  };
 
   const loadMoreApprovedRecords = async (type: 'demon' | 'challenge') => {
     const isChallenge = type === 'challenge';
@@ -302,7 +333,7 @@ export default function HomePage() {
         {/* SPOTLIGHT POSTS: HIỂN THỊ 1 BÀI MỚI NHẤT, CÁC BÀI CŨ HƠN CÓ NÚT MỞ RỘNG */}
         {posts.length > 0 ? (
           <div className="space-y-4">
-            {(showAllPosts ? posts : posts.slice(0, 1)).map((post) => {
+            {posts.slice(0, visiblePostCount).map((post) => {
               const embedUrl = post.videoUrl ? getYoutubeEmbed(post.videoUrl) : null;
               return (
                 <div
@@ -424,24 +455,16 @@ export default function HomePage() {
                   </div>
                 );
               })}
-              {posts.length > 1 && (
+              {(visiblePostCount < posts.length || hasMorePosts) && (
                 <div className="flex justify-center">
                   <button
                     type="button"
-                    onClick={() => setShowAllPosts((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border/60 bg-card/80 hover:bg-card text-xs font-bold text-foreground transition-all cursor-pointer shadow-xs"
+                    disabled={loadingMorePosts}
+                    onClick={handleLoadMorePosts}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border/60 bg-card/80 hover:bg-card text-xs font-bold text-foreground transition-all cursor-pointer shadow-xs disabled:opacity-50"
                   >
-                    {showAllPosts ? (
-                      <>
-                        <ChevronUp className="w-4 h-4" />
-                        Thu gọn bài viết cũ
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="w-4 h-4" />
-                        Xem thêm {posts.length - 1} bài viết cũ hơn
-                      </>
-                    )}
+                    <ChevronDown className="w-4 h-4" />
+                    {loadingMorePosts ? 'Đang tải...' : 'Xem thêm bài viết'}
                   </button>
                 </div>
               )}

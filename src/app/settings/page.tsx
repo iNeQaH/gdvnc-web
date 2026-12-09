@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   Check,
+  CheckCircle,
   Sparkles,
   LogOut,
   Trash2,
@@ -1149,8 +1150,13 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between p-2.5 rounded-xl border text-xs" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
                     <div className="min-w-0">
                       <div className="font-bold ui-title">Discord</div>
-                      <div className="text-[11px] ui-dim truncate">
-                        {oauthInfo.discordId ? (oauthInfo.discordOAuthUsername || 'Đã liên kết') : 'Chưa liên kết'}
+                      <div className="text-[11px] ui-dim truncate flex items-center gap-1">
+                        <span className="truncate">
+                          {oauthInfo.discordId ? (oauthInfo.discordOAuthUsername || 'Đã liên kết') : 'Chưa liên kết'}
+                        </span>
+                        {Boolean(oauthInfo.discordId || oauthInfo.discordOAuthUsername) && (
+                          <span title="Đã liên kết Discord"><CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" /></span>
+                        )}
                       </div>
                     </div>
                     {oauthInfo.discordId ? (
@@ -1340,7 +1346,7 @@ export default function SettingsPage() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-bold ui-dim">{t('settings.gd_username')}</label>
-                  {data?.gdVerified && gdUsername.trim().toLowerCase() === (data?.gdUsername || '').trim().toLowerCase() ? (
+                  {Boolean(data?.gdVerified && data?.gdUsername?.trim()) && gdUsername.trim().toLowerCase() === data.gdUsername.trim().toLowerCase() ? (
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                       <Check className="w-3 h-3" /> Đã xác minh
                     </span>
@@ -1370,18 +1376,30 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold ui-dim block mb-1.5">{t('settings.discord_tag')}</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold ui-dim">{t('settings.discord_tag')}</label>
+                  {Boolean(oauthInfo.discordId || oauthInfo.discordOAuthUsername) && (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                      <Check className="w-3 h-3" /> Đã liên kết
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-2">
                   <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-indigo-500/10 text-indigo-500 shrink-0 border border-indigo-500/20">
                     <MessageSquare className="w-4 h-4" />
                   </div>
                   <div
-                    className="flex-1 px-3 py-2 rounded-xl text-xs font-semibold border truncate"
-                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: oauthInfo.discordId ? 'var(--text-title)' : 'var(--text-dim)' }}
+                    className="flex-1 px-3 py-2 rounded-xl text-xs font-semibold border flex items-center justify-between gap-1.5 min-w-0"
+                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: (oauthInfo.discordId || oauthInfo.discordOAuthUsername) ? 'var(--text-title)' : 'var(--text-dim)' }}
                   >
-                    {oauthInfo.discordId
-                      ? (oauthInfo.discordOAuthUsername || 'Đã liên kết Discord')
-                      : 'Chưa liên kết (vào tab Chung → Liên kết Discord)'}
+                    <span className="truncate">
+                      {(oauthInfo.discordId || oauthInfo.discordOAuthUsername)
+                        ? (oauthInfo.discordOAuthUsername || 'Đã liên kết Discord')
+                        : 'Chưa liên kết (vào tab Chung → Liên kết Discord)'}
+                    </span>
+                    {Boolean(oauthInfo.discordId || oauthInfo.discordOAuthUsername) && (
+                      <span title="Đã liên kết Discord"><CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" /></span>
+                    )}
                   </div>
                 </div>
               </div>

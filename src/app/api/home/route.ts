@@ -436,8 +436,8 @@ export async function GET() {
             { expiresAt: { gt: now } },
           ],
         },
-        orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }],
-        take: 10,
+        orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        take: 5,
         include: {
           author: {
             select: {
@@ -474,7 +474,8 @@ export async function GET() {
 
     return NextResponse.json({
       ...cachedData,
-      posts: freshPosts,
+      posts: freshPosts.slice(0, 4),
+      hasMorePosts: freshPosts.length > 4,
       approvedDemonRecords,
       approvedChallengeRecords,
     }, {

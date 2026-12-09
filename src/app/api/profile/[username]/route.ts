@@ -83,6 +83,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       inputDevice: true,
       defaultProfileMode: true,
       featuredCreatedLevelIds: true,
+      discordId: true,
       discordOAuthUsername: true,
       discordTag: true,
       gdUsername: true,
@@ -473,7 +474,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' })
     );
 
-    const isGdVerified = Boolean(user.gdVerified);
+    const hasGdUsername = Boolean(user.gdUsername && user.gdUsername.trim());
+    const isGdVerified = Boolean(user.gdVerified && hasGdUsername);
 
     // Exact 100% Leaderboard rank matching
     const [classicLb, platformerLb, challengeLb, creatorLb, starsLb, moonsLb, demonsLb, activityLb] = await Promise.all([
@@ -760,8 +762,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         bannedUntil: user.bannedUntil,
         banReason: user.banReason,
         discordTag: user.discordTag,
-        gdUsername: user.gdUsername,
-        gdVerified: user.gdVerified,
+        gdUsername: hasGdUsername ? user.gdUsername : null,
+        gdVerified: isGdVerified,
         country: user.country,
         classicPt: user.classicPt,
         platformerPt: user.platformerPt,
@@ -772,6 +774,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         defaultProfileMode: user.defaultProfileMode || 'CLASSIC',
         featuredCreatedLevelIds: user.featuredCreatedLevelIds || [],
         discordOAuthUsername: user.discordOAuthUsername,
+        discordVerified: Boolean(user.discordId || user.discordOAuthUsername),
         totpEnabled: user.totpEnabled,
         nameColor: user.nameColor,
         nameGradient: user.nameGradient,

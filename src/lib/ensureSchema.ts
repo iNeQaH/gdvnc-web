@@ -1114,5 +1114,11 @@ export async function applyPendingSchema(db: PrismaClient): Promise<void> {
     void addIndexesInBackground(db);
     void seedSystemBadges(db);
   }
+  await db.$executeRawUnsafe(`
+    UPDATE "User"
+    SET "gdVerified" = false
+    WHERE "gdVerified" = true
+      AND ("gdUsername" IS NULL OR BTRIM("gdUsername") = '')
+  `).catch(() => {});
   await migrateIllegalUsernames(db);
 }

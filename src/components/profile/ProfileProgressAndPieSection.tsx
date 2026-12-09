@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Star, Gamepad2, Crosshair, Wrench, Moon, Goal, Flame } from 'lucide-react';
 import type { ProfileChartMode } from '@/lib/statSnapshots';
 
@@ -18,6 +18,17 @@ const PROGRESS_MODES: Array<{
   { id: 'DEMONS', label: 'Demon', color: '#ef4444' },        // đỏ
   { id: 'ACTIVITY', label: 'Hoạt động', color: '#d946ef' },  // tím hồng (tuần)
 ];
+
+function formatActualValue(mode: ProfileChartMode, val: number): string {
+  const safe = Number.isFinite(val) ? Math.max(0, val) : 0;
+  if (mode === 'CLASSIC' || mode === 'PLATFORMER' || mode === 'CHALLENGE') {
+    return `${safe.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Pt`;
+  }
+  if (mode === 'CREATOR') {
+    return `${Math.round(safe).toLocaleString('en-US')} CP`;
+  }
+  return Math.round(safe).toLocaleString('en-US');
+}
 
 function ModeIcon({ mode, className = 'w-4 h-4' }: { mode: ProfileChartMode; className?: string }) {
   switch (mode) {
@@ -49,12 +60,15 @@ export default function ProfileProgressAndPieSection({
   currentValues,
   top1Values,
 }: ProfileProgressAndPieSectionProps) {
+  const [showPoints, setShowPoints] = useState(false);
+
   const items = PROGRESS_MODES.map((m) => {
     const val = Number(currentValues[m.id] || 0);
     const top1 = Number(top1Values?.[m.id] || 0);
     const pct = top1 > 0 && val > 0 ? Math.min(100, (val / top1) * 100) : 0;
     return {
       ...m,
+      val,
       pct,
     };
   });
@@ -79,6 +93,8 @@ export default function ProfileProgressAndPieSection({
       dashOffset,
     };
   });
+
+  const toggleTitle = showPoints ? 'Bấm để xem phần trăm (%)' : 'Bấm để xem điểm';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-10 gap-5">
@@ -106,9 +122,14 @@ export default function ProfileProgressAndPieSection({
                 }}
               />
             </div>
-            <span className="w-14 text-right text-xs font-black tabular-nums ui-title shrink-0">
-              {item.pct.toFixed(1)}%
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowPoints((v) => !v)}
+              title={toggleTitle}
+              className="min-w-[3.75rem] whitespace-nowrap text-right text-xs font-black tabular-nums ui-title shrink-0 cursor-pointer hover:opacity-75 transition-opacity"
+            >
+              {showPoints ? formatActualValue(item.id, item.val) : `${item.pct.toFixed(1)}%`}
+            </button>
           </div>
           ))}
         </div>
@@ -144,7 +165,14 @@ export default function ProfileProgressAndPieSection({
               )}
           </svg>
           {sumPct <= 0 && (
-            <span className="absolute text-[11px] font-bold ui-dim">0%</span>
+            <button
+              type="button"
+              onClick={() => setShowPoints((v) => !v)}
+              title={toggleTitle}
+              className="absolute text-[11px] font-bold ui-dim cursor-pointer hover:opacity-75 transition-opacity"
+            >
+              {showPoints ? '0' : '0%'}
+            </button>
           )}
         </div>
 
@@ -158,7 +186,14 @@ export default function ProfileProgressAndPieSection({
                 />
                 <span className="font-semibold ui-title truncate">{s.label}</span>
               </div>
-              <span className="font-bold ui-dim tabular-nums shrink-0">{s.sharePct.toFixed(1)}%</span>
+              <button
+                type="button"
+                onClick={() => setShowPoints((v) => !v)}
+                title={toggleTitle}
+                className="font-bold ui-dim tabular-nums shrink-0 cursor-pointer hover:opacity-75 transition-opacity"
+              >
+                {showPoints ? formatActualValue(s.id, s.val) : `${s.sharePct.toFixed(1)}%`}
+              </button>
             </div>
           ))}
         </div>

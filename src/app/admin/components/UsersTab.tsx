@@ -29,6 +29,7 @@ import {
   Clock,
   Calendar,
   Sparkles,
+  Unlink,
 } from 'lucide-react';
 import BadgeIcon, { IconGlyph } from '@/components/BadgeIcon';
 import BadgePickerModal from '@/components/BadgePickerModal';
@@ -363,6 +364,29 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
     }
   };
 
+  const unlinkGdUser = (user: any) => {
+    showConfirm(
+      `Bạn có chắc chắn muốn huỷ liên kết GD${user.gdUsername ? ` "${user.gdUsername}"` : ''} của ${user.username}? Các chỉ số Boomlings sẽ về 0 nhưng kỷ lục web đã duyệt vẫn được giữ nguyên.`,
+      async () => {
+        setActionLoading(user.id);
+        try {
+          const res = await fetch(`/api/admin/users/${user.id}/verify`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            showToast(data.error || 'Huỷ liên kết GD thất bại.', 'error');
+            return;
+          }
+          showToast(data.message || `Đã huỷ liên kết GD cho ${user.username}`, 'success');
+          fetchUsers(userQuery);
+        } catch {
+          showToast('Lỗi kết nối khi huỷ liên kết GD.', 'error');
+        } finally {
+          setActionLoading(null);
+        }
+      }
+    );
+  };
+
   const confirmGiveSupporter = async () => {
     if (!supporterTarget) return;
     setGivingSupporter(true);
@@ -665,16 +689,16 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="flex flex-col gap-1">
-                            {user.gdUsername ? (
+                            {user.gdUsername?.trim() ? (
                               <span className="text-[11px] ui-dim truncate max-w-[160px]">{user.gdUsername}</span>
                             ) : (
                               <span className="text-[11px] ui-dim">—</span>
                             )}
-                            {user.gdVerified ? (
+                            {user.gdVerified && user.gdUsername?.trim() ? (
                               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase text-emerald-600 bg-emerald-500/10 w-fit">
                                 <ShieldCheck className="w-3 h-3" /> {t('admin.verified')}
                               </span>
-                            ) : (
+                            ) : user.gdUsername?.trim() ? (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -687,6 +711,20 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                                 style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
                               >
                                 <UserCheck className="w-3 h-3" /> {t('admin.verify_gd')}
+                              </button>
+                            ) : null}
+                            {isFullAdmin && (user.gdUsername?.trim() || user.gdVerified) && (!isTargetSuper || isSuperAdmin) && (user.role !== 'ADMIN' || user.id === currentUser?.id || isSuperAdmin) && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  unlinkGdUser(user);
+                                }}
+                                disabled={actionLoading === user.id}
+                                className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50 w-fit"
+                              >
+                                <Unlink className="w-3 h-3" /> Huỷ liên kết GD
                               </button>
                             )}
                             {isTargetSuper && (
@@ -1191,7 +1229,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
             </button>
           )}
 
-          {!contextMenu.user.gdVerified && (
+          {!contextMenu.user.gdVerified && contextMenu.user.gdUsername?.trim() && (
             <button
               type="button"
               onClick={() => {
@@ -1202,6 +1240,20 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
               className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-500 hover:bg-emerald-500/10 transition-colors text-left cursor-pointer"
             >
               <UserCheck className="w-3.5 h-3.5" /> Xác minh GD
+            </button>
+          )}
+
+          {isFullAdmin && (contextMenu.user.gdUsername?.trim() || contextMenu.user.gdVerified) && (!isSuperAdminUser(contextMenu.user) || isSuperAdmin) && (contextMenu.user.role !== 'ADMIN' || contextMenu.user.id === currentUser?.id || isSuperAdmin) && (
+            <button
+              type="button"
+              onClick={() => {
+                const u = contextMenu.user;
+                setContextMenu((prev) => ({ ...prev, visible: false }));
+                unlinkGdUser(u);
+              }}
+              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors text-left cursor-pointer"
+            >
+              <Unlink className="w-3.5 h-3.5" /> Huỷ liên kết GD
             </button>
           )}
 

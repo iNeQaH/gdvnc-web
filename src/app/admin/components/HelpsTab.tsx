@@ -2,11 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, UserCheck, X, Heart, Link2, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { ShieldCheck, UserCheck, X, Heart, Link2, CheckCircle2, XCircle, Clock, Unlink } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageContext';
 import { useToast } from '@/components/GlobalToast';
 import { AdminListPager, UserAvatar } from './SharedUI';
 import { QueueStatusFilters, type QueueCounts, type QueueStatus } from './AdminQueueShared';
+import { useAdminContext } from '../AdminClientWrapper';
+import { isFullAdminRole } from '@/lib/roles';
 
 function HelpStatusBadge({ status }: { status: string }) {
   if (status === 'APPROVED') {
@@ -42,7 +44,9 @@ export default function HelpsTab({
   onTotalChange?: (n: number) => void;
 }) {
   const { t } = useLanguage();
-  const { showToast } = useToast();
+  const { showToast, showConfirm } = useToast();
+  const { currentUser } = useAdminContext();
+  const isFullAdmin = isFullAdminRole(currentUser?.role);
 
   const [verifyBusy, setVerifyBusy] = useState<string | null>(null);
   const [helps, setHelps] = useState<any[]>([]);
@@ -120,6 +124,34 @@ export default function HelpsTab({
     } finally {
       setVerifyBusy(null);
     }
+  };
+
+  const unlinkGdUser = (user: any) => {
+    showConfirm(
+      `Bạn có chắc chắn muốn huỷ liên kết GD${user.gdUsername ? ` "${user.gdUsername}"` : ''} của ${user.username}? Các chỉ số Boomlings sẽ về 0 nhưng kỷ lục web đã duyệt vẫn được giữ nguyên.`,
+      async () => {
+        setVerifyBusy(user.id);
+        try {
+          const res = await fetch(`/api/admin/users/${user.id}/verify`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            showToast(data.error || 'Huỷ liên kết GD thất bại.', 'error');
+            return;
+          }
+          showToast(data.message || `Đã huỷ liên kết GD cho ${user.username}`, 'success');
+          setSelectedHelp((prev: any) =>
+            prev?.user?.id === user.id
+              ? { ...prev, user: { ...prev.user, gdUsername: null, gdVerified: false } }
+              : prev
+          );
+          loadHelps(page, statusFilter);
+        } catch {
+          showToast(t('common.server_error'), 'error');
+        } finally {
+          setVerifyBusy(null);
+        }
+      }
+    );
   };
 
   const linkLegacyRecords = async (userId: string, username: string) => {
@@ -286,21 +318,33 @@ export default function HelpsTab({
                   </div>
                 )}
                 {selectedHelp.user?.id ? (
-                  selectedHelp.user.gdVerified ? (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase text-emerald-600 bg-emerald-500/10">
-                      <ShieldCheck className="w-3 h-3" /> {t('admin.verified')}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => verifyUser(selectedHelp.user.id, selectedHelp.user.gdUsername || selectedHelp.user.username)}
-                      disabled={verifyBusy === selectedHelp.user.id}
-                      className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer disabled:opacity-50"
-                      style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
-                    >
-                      <UserCheck className="w-3 h-3" /> {t('admin.verify_gd')}
-                    </button>
-                  )
+                  <div className="flex flex-col items-center gap-1.5">
+                    {selectedHelp.user.gdVerified && selectedHelp.user.gdUsername?.trim() ? (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase text-emerald-600 bg-emerald-500/10">
+                        <ShieldCheck className="w-3 h-3" /> {t('admin.verified')}
+                      </span>
+                    ) : selectedHelp.user.gdUsername?.trim() ? (
+                      <button
+                        type="button"
+                        onClick={() => verifyUser(selectedHelp.user.id, selectedHelp.user.gdUsername || selectedHelp.user.username)}
+                        disabled={verifyBusy === selectedHelp.user.id}
+                        className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer disabled:opacity-50"
+                        style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                      >
+                        <UserCheck className="w-3 h-3" /> {t('admin.verify_gd')}
+                      </button>
+                    ) : null}
+                    {isFullAdmin && (selectedHelp.user.gdUsername?.trim() || selectedHelp.user.gdVerified) && (
+                      <button
+                        type="button"
+                        onClick={() => unlinkGdUser(selectedHelp.user)}
+                        disabled={verifyBusy === selectedHelp.user.id}
+                        className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
+                      >
+                        <Unlink className="w-3 h-3" /> Huỷ liên kết GD
+                      </button>
+                    )}
+                  </div>
                 ) : null}
                 <HelpStatusBadge status={selectedHelp.status} />
                 <div className="text-[10px] font-bold ui-dim">{new Date(selectedHelp.createdAt).toLocaleString()}</div>
