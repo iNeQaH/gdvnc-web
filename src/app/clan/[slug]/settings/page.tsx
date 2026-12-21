@@ -786,18 +786,18 @@ export default function ClanSettingsPage({
                   <span>{isEn ? 'Clan Members' : 'Số lượng thành viên'}</span>
                 </span>
                 <span className="text-xs font-extrabold ui-title">
-                  {clan.memberCount ?? (1 + (clan.membersGrouped?.mods?.length || 0) + (clan.membersGrouped?.contributors?.length || 0) + (clan.membersGrouped?.members?.length || 0))} / {tierInfo.maxMembers} {isEn ? 'members' : 'thành viên'}
+                  {clan.memberCount ?? (1 + (clan.membersGrouped?.mods?.length || 0) + (clan.membersGrouped?.contributors?.length || 0) + (clan.membersGrouped?.members?.length || 0))} {isEn ? 'members' : 'thành viên'}
                 </span>
               </label>
               <div className="w-full px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between bg-slate-50 dark:bg-black/30 border-slate-200 dark:border-white/10">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-sky-400" />
                   <span className="ui-title">
-                    {clan.memberCount ?? (1 + (clan.membersGrouped?.mods?.length || 0) + (clan.membersGrouped?.contributors?.length || 0) + (clan.membersGrouped?.members?.length || 0))} / {tierInfo.maxMembers} {isEn ? 'members' : 'thành viên'}
+                    {clan.memberCount ?? (1 + (clan.membersGrouped?.mods?.length || 0) + (clan.membersGrouped?.contributors?.length || 0) + (clan.membersGrouped?.members?.length || 0))} {isEn ? 'members' : 'thành viên'}
                   </span>
                 </div>
                 <span className="text-[11px] ui-dim font-medium">
-                  {tierInfo.name} ({isEn ? `Max ${tierInfo.maxMembers}` : `Tối đa ${tierInfo.maxMembers}`})
+                  {tierInfo.name}
                 </span>
               </div>
             </div>
@@ -1300,7 +1300,7 @@ export default function ClanSettingsPage({
                   <Users className="w-4 h-4 text-purple-400" />
                   <span>{isEn ? 'Clan Members & Role Management' : 'Quản lý Thành viên & Phân quyền'}</span>
                   <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 font-mono">
-                    {clan.memberCount} / {tierInfo.maxMembers}
+                    {clan.memberCount}
                   </span>
                 </h2>
                 <p className="text-xs ui-dim mt-1">

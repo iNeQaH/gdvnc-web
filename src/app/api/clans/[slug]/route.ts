@@ -2,7 +2,7 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { requireAuth, getSessionUser } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { CLAN_DELETE_WEEKS, DEFAULT_CLAN_MAX_MEMBERS, getClanTier, syncAndGetClanStatus } from '@/lib/clan';
+import { CLAN_DELETE_WEEKS, getClanTier, syncAndGetClanStatus } from '@/lib/clan';
 import { isFullAdminRole, isSuperAdminUser } from '@/lib/roles';
 import { clipText, isHttpsUrl } from '@/lib/validate';
 import { publicApiError } from '@/lib/apiError';
@@ -461,7 +461,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         totalActivityPoints: clan.totalActivityPoints,
         tier: tierInfo.tier,
         tierName: tierInfo.name,
-        maxMembers: DEFAULT_CLAN_MAX_MEMBERS,
         memberCount: rawClan.members.length,
         isSuspended: clan.isSuspended,
         isFrozen: clan.isSuspended,

@@ -1,7 +1,7 @@
 import { requireAuth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { DEFAULT_CLAN_MAX_MEMBERS, syncAndGetClanStatus } from '@/lib/clan';
+import { syncAndGetClanStatus } from '@/lib/clan';
 import { clipText } from '@/lib/validate';
 import { publicApiError } from '@/lib/apiError';
 import { isBrowserSameOriginFetch } from '@/lib/origin';
@@ -37,13 +37,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (synced?.isSuspended) {
       return NextResponse.json(
         { error: 'Clan đang bị đóng băng do có 0 điểm hoạt động trong 3 tuần liên tiếp, không thể nhận thêm thành viên.' },
-        { status: 400 }
-      );
-    }
-
-    if (synced && synced.memberCount >= DEFAULT_CLAN_MAX_MEMBERS) {
-      return NextResponse.json(
-        { error: `Clan đã đạt giới hạn tối đa ${DEFAULT_CLAN_MAX_MEMBERS} thành viên.` },
         { status: 400 }
       );
     }

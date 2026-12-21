@@ -4,7 +4,6 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import {
   CLAN_DELETE_WEEKS,
-  DEFAULT_CLAN_MAX_MEMBERS,
   computeClanCurrentWeekActivity,
   getClanTier,
   syncAndGetClanStatus,
@@ -73,7 +72,6 @@ export async function GET(req: Request) {
         totalActivityPoints,
         tier: tierInfo.tier,
         tierName: tierInfo.name,
-        maxMembers: DEFAULT_CLAN_MAX_MEMBERS,
         memberCount: c.members.length,
         _count: { members: c.members.length },
         isSuspended: isFrozen,

@@ -87,12 +87,12 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
 
             <div className="p-3.5 rounded-2xl border space-y-1.5 bg-slate-50 dark:bg-black/20 border-slate-200 dark:border-white/10">
               <span className="text-[11px] font-bold text-sky-500 uppercase tracking-wider block">
-                {isEn ? '100 Members Default' : 'Mặc định 100 thành viên'}
+                {isEn ? 'Unlimited Members' : 'Không giới hạn'}
               </span>
               <p className="text-xs ui-dim leading-relaxed">
                 {isEn
-                  ? 'Every newly created Clan starts with a 100-member capacity regardless of Tier.'
-                  : 'Mỗi Clan khi tạo mặc định có sức chứa tối đa 100 thành viên, không bị giới hạn theo Tier.'}
+                  ? 'Every Clan has unlimited member capacity regardless of Tier.'
+                  : 'Mỗi Clan không bị giới hạn số lượng thành viên, bất kể Tier nào.'}
               </p>
             </div>
 
@@ -125,7 +125,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
                 </span>
                 <span className="text-xs font-bold text-amber-500 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
-                  <span>{isEn ? '100 members' : '100 thành viên'}</span>
+                  <span>{isEn ? 'Unlimited' : 'Không giới hạn'}</span>
                 </span>
               </div>
               <ul className="text-xs ui-dim space-y-1 pl-1">
@@ -135,7 +135,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span>{isEn ? 'Clan profile page, victor showcase, member roster & 100-member capacity.' : 'Trang hồ sơ Clan riêng, bảng vinh danh Top thành tích và sức chứa 100 thành viên.'}</span>
+                  <span>{isEn ? 'Clan profile page, victor showcase, and member roster.' : 'Trang hồ sơ Clan riêng, bảng vinh danh Top thành tích và danh sách thành viên.'}</span>
                 </li>
               </ul>
             </div>
@@ -148,7 +148,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
                 </span>
                 <span className="text-xs font-bold text-sky-400 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
-                  <span>{isEn ? '100 members' : '100 thành viên'}</span>
+                  <span>{isEn ? 'Unlimited' : 'Không giới hạn'}</span>
                 </span>
               </div>
               <ul className="text-xs ui-dim space-y-1 pl-1">
@@ -171,7 +171,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
                 </span>
                 <span className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
-                  <span>{isEn ? '100 members' : '100 thành viên'}</span>
+                  <span>{isEn ? 'Unlimited' : 'Không giới hạn'}</span>
                 </span>
               </div>
               <ul className="text-xs ui-dim space-y-1 pl-1">
@@ -194,7 +194,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
                 </span>
                 <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
-                  <span>{isEn ? '100 members' : '100 thành viên'}</span>
+                  <span>{isEn ? 'Unlimited' : 'Không giới hạn'}</span>
                 </span>
               </div>
               <ul className="text-xs ui-dim space-y-1 pl-1">

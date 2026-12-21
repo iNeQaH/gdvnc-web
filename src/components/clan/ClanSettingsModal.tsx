@@ -505,15 +505,15 @@ export default function ClanSettingsModal({
                   <span>{isEn ? 'Clan Members' : 'Số lượng thành viên'}</span>
                 </span>
                 <span className="text-xs font-bold ui-title">
-                  {clan.memberCount ?? clan.members?.length ?? 1} / {tierInfo.maxMembers} {isEn ? 'members' : 'thành viên'}
+                  {clan.memberCount ?? clan.members?.length ?? 1} {isEn ? 'members' : 'thành viên'}
                 </span>
               </label>
               <div className="w-full px-3 py-2 rounded-xl text-xs flex items-center justify-between bg-black/20 border" style={{ borderColor: 'var(--border-subtle)' }}>
                 <span className="ui-title font-medium">
-                  {clan.memberCount ?? clan.members?.length ?? 1} / {tierInfo.maxMembers} {isEn ? 'members' : 'thành viên'}
+                  {clan.memberCount ?? clan.members?.length ?? 1} {isEn ? 'members' : 'thành viên'}
                 </span>
                 <span className="text-[11px] ui-dim">
-                  {tierInfo.name} ({isEn ? `Max ${tierInfo.maxMembers}` : `Tối đa ${tierInfo.maxMembers}`})
+                  {tierInfo.name}
                 </span>
               </div>
             </div>

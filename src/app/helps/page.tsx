@@ -82,11 +82,11 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 > **❓ Clan là gì? Làm sao để tham gia hoặc tạo Clan?**
 > Clan là đội nhóm nơi các người chơi cùng gắn bó và thi đua cày điểm. Bạn vào mục **Clan**, chọn Clan mình thích và bấm **Gửi đơn gia nhập**.
 > - **Tạo Clan miễn phí:** Bất kỳ thành viên nào đã xác minh tài khoản Geometry Dash (*GD Verified*) và chưa thuộc Clan nào đều có thể tạo Clan riêng hoàn toàn miễn phí.
-> - **Sức chứa mặc định:** Mỗi Clan khi tạo mặc định có giới hạn **100 thành viên**, không bị giới hạn theo Tier.
+> - **Số lượng thành viên:** Không giới hạn số lượng thành viên trong mỗi Clan.
 
 > **❓ Cấp bậc Tier của Clan tính như thế nào?**
 > Clan nâng cấp Tier dựa trên **tổng Điểm hoạt động tích lũy** của Clan:
-> - **Tier 1 (0 – 499 điểm):** Sức chứa 100 thành viên, tùy chỉnh màu Tag đơn sắc.
+> - **Tier 1 (0 – 499 điểm):** Mặc định khi tạo, tùy chỉnh màu Tag đơn sắc.
 > - **Tier 2 (500 – 1,999 điểm):** Mở khóa màu Tag Gradient 2 màu & Theme Gradient trang Clan.
 > - **Tier 3 (2,000 – 4,999 điểm):** Mở khóa hiệu ứng viền phát sáng Glow Conic & giao diện Theme Clan đặc biệt.
 > - **Tier 4 (Từ 5,000 điểm trở lên):** Mở khóa khung thẻ Animated Mythic Glow & Huy hiệu Tier 4.

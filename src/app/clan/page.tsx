@@ -562,7 +562,7 @@ export default function ClanListPage() {
                     <div className="flex items-center gap-1.5" title="Thành viên">
                       <Users className="w-3.5 h-3.5 text-sky-400" />
                       <span>
-                        {memberCount} / {tierInfo.maxMembers}
+                        {memberCount}
                       </span>
                     </div>
 
@@ -683,7 +683,7 @@ export default function ClanListPage() {
                 <div className="flex items-center gap-5 shrink-0 text-xs font-semibold">
                   <div className="flex items-center gap-1.5 ui-dim">
                     <Users className="w-3.5 h-3.5 text-sky-400" />
-                    <span>{memberCount} / {tierInfo.maxMembers}</span>
+                    <span>{memberCount}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5 text-amber-400 font-mono font-bold" title={isEn ? "This week's clan activity points" : "Điểm hoạt động Clan tuần này"}>

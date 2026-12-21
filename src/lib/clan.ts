@@ -4,7 +4,6 @@ import {
   CLAN_DELETE_WEEKS,
   CLAN_FREEZE_WEEKS,
   CLAN_TIER_CONFIG,
-  DEFAULT_CLAN_MAX_MEMBERS,
   getClanTier,
 } from '@/lib/clanTypes';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
@@ -13,7 +12,6 @@ export {
   CLAN_DELETE_WEEKS,
   CLAN_FREEZE_WEEKS,
   CLAN_TIER_CONFIG,
-  DEFAULT_CLAN_MAX_MEMBERS,
   getClanTier,
 };
 
@@ -171,7 +169,6 @@ export async function syncAndGetClanStatus(clanId: string) {
     totalActivityPoints,
     tier: tierInfo.tier,
     tierName: tierInfo.name,
-    maxMembers: DEFAULT_CLAN_MAX_MEMBERS,
     hasGradient: tierInfo.hasGradient,
     isSufficient: !isSuspended,
     isSuspended,

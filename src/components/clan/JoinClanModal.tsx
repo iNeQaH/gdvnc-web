@@ -19,7 +19,6 @@ interface JoinClanModalProps {
     color?: string | null;
     colorGradient?: string | null;
     memberCount?: number;
-    maxMembers?: number;
     leader?: any;
   };
   onSuccess: () => void;
@@ -149,7 +148,7 @@ export default function JoinClanModal({
                 <div className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-sky-400" />
                   <span>
-                    {clan.memberCount ?? 0} / {clan.maxMembers ?? 100} {isEn ? 'members' : 'thành viên'}
+                    {clan.memberCount ?? 0} {isEn ? 'members' : 'thành viên'}
                   </span>
                 </div>
               </div>

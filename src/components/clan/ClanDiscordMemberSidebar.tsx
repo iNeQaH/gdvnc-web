@@ -22,7 +22,7 @@ import { getUserListRowStyle } from '@/lib/userListRowStyle';
 
 interface ClanDiscordMemberSidebarProps {
   clan: any;
-  tierInfo: { maxMembers: number; tier: number; name: string };
+  tierInfo: { tier: number; name: string };
   isLeader: boolean;
   isClanMod?: boolean;
   isOwnerWeb: boolean;
@@ -90,7 +90,7 @@ export default function ClanDiscordMemberSidebar({
               {isEn ? 'Clan Members' : 'Thành viên'}
             </h3>
             <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 shrink-0 text-sky-600 dark:text-sky-400">
-              {clan.memberCount}/{tierInfo.maxMembers}
+              {clan.memberCount}
             </span>
           </div>
 
@@ -291,7 +291,7 @@ export default function ClanDiscordMemberSidebar({
           <div className="flex flex-col min-w-0">
             <span className="font-bold truncate">{tierInfo.name}</span>
             <span className="font-mono font-bold text-sky-400 text-[10px]">
-              {clan.memberCount} / {tierInfo.maxMembers}
+              {clan.memberCount} {isEn ? 'members' : 'thành viên'}
             </span>
           </div>
 

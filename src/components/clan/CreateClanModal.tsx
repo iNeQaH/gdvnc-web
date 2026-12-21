@@ -100,7 +100,7 @@ export default function CreateClanModal({
             </div>
             <div>
               <h2 className="text-base font-bold ui-title">Tạo Clan mới</h2>
-              <p className="text-xs ui-dim">Miễn phí • Mặc định 100 thành viên</p>
+              <p className="text-xs ui-dim">Miễn phí • Không giới hạn thành viên</p>
             </div>
           </div>
           <button
@@ -180,7 +180,7 @@ export default function CreateClanModal({
               <span>Quy tắc duy trì bằng Điểm hoạt động:</span>
             </div>
             <p className="text-[11px] leading-relaxed">
-              • Sức chứa mặc định <strong>100 thành viên</strong> ngay khi tạo (Tier 1).<br />
+              • Không giới hạn số lượng thành viên ngay khi tạo (Tier 1).<br />
               • Tích lũy Điểm hoạt động để thăng hạng Tier 2 (500), Tier 3 (2,000), Tier 4 (5,000).<br />
               • Nếu <strong>0 điểm hoạt động trong 3 tuần liên tiếp</strong>, Clan sẽ bị <strong>đóng băng</strong> (không thể gia nhập). Sau <strong>6 tuần</strong> liên tiếp 0 điểm, Clan sẽ bị huỷ và xoá khỏi danh sách.
             </p>

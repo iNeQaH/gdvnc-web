@@ -1508,10 +1508,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                   <div className="px-4 py-2 rounded-xl text-xs font-bold bg-red-500/10 text-red-400 border border-red-500/20">
                     {isEn ? 'Clan Suspended' : 'Clan đang tạm dừng'}
                   </div>
-                ) : clan.memberCount >= tierInfo.maxMembers ? (
-                  <div className="px-4 py-2 rounded-xl text-xs font-bold ui-subtle border ui-border ui-dim">
-                    {isEn ? `Clan is Full (${clan.memberCount}/${tierInfo.maxMembers})` : `Clan đã đủ thành viên (${clan.memberCount}/${tierInfo.maxMembers})`}
-                  </div>
                 ) : (
                   <button
                     type="button"
@@ -1602,7 +1598,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                 <div className="flex items-center md:justify-end gap-1.5 font-mono text-base font-black ui-title">
                   <Users className="w-4 h-4 text-sky-500 dark:text-sky-400" />
                   <span>
-                    {clan.memberCount} <span className="text-xs ui-dim font-normal">/ {tierInfo.maxMembers}</span>
+                    {clan.memberCount}
                   </span>
                 </div>
               </div>
@@ -1875,7 +1871,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
               color: clan.color,
               colorGradient: clan.colorGradient,
               memberCount: clan.memberCount,
-              maxMembers: tierInfo.maxMembers,
               leader: clan.leader,
             }}
             onSuccess={() => loadClanData()}
