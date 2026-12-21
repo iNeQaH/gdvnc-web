@@ -1,24 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Shield, Sparkles, Coins, AlertCircle, Loader2 } from 'lucide-react';
-import { useLanguage } from '@/components/LanguageContext';
+import { X, Shield, Sparkles, Flame, AlertCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/GlobalToast';
 
 interface CreateClanModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (clan: any) => void;
-  userSp: number;
+  isGdVerified?: boolean;
 }
 
 export default function CreateClanModal({
   isOpen,
   onClose,
   onCreated,
-  userSp,
+  isGdVerified = false,
 }: CreateClanModalProps) {
-  const { t } = useLanguage();
   const { showToast } = useToast();
 
   const [name, setName] = useState('');
@@ -37,16 +35,16 @@ export default function CreateClanModal({
     e.preventDefault();
     setError('');
 
-    if (!name.trim()) {
-      setError('Vui lòng nhập tên Clan.');
+    if (!isGdVerified) {
+      setError('Chỉ tài khoản đã xác minh Geometry Dash (GD Verified) mới có thể tạo Clan.');
       return;
     }
-    if (!tag.trim() || tag.trim().length > 4) {
-      setError('Tag Clan phải từ 1 đến 4 ký tự.');
+    if (!name.trim() || name.trim().length < 2) {
+      setError('Tên Clan phải từ 2 đến 40 ký tự.');
       return;
     }
-    if (userSp < 3) {
-      setError('Bạn cần tối thiểu 3 SP Coin để tạo Clan.');
+    if (!tag.trim() || tag.trim().length < 2 || tag.trim().length > 4) {
+      setError('Tag Clan phải từ 2 đến 4 ký tự chữ hoặc số.');
       return;
     }
 
@@ -58,7 +56,6 @@ export default function CreateClanModal({
         body: JSON.stringify({
           name: name.trim(),
           tag: tag.trim(),
-          initialContribution: 3,
         }),
       });
 
@@ -68,7 +65,7 @@ export default function CreateClanModal({
         return;
       }
 
-      showToast('Đã tạo Clan thành công! (-3 xu SP)', 'success');
+      showToast('Đã tạo Clan thành công!', 'success');
       if (data.user) {
         try {
           const current = JSON.parse(localStorage.getItem('gdvnc_user') || '{}');
@@ -103,7 +100,7 @@ export default function CreateClanModal({
             </div>
             <div>
               <h2 className="text-base font-bold ui-title">Tạo Clan mới</h2>
-              <p className="text-xs ui-dim">Yêu cầu tối thiểu 3 SP coin để duy trì</p>
+              <p className="text-xs ui-dim">Miễn phí • Mặc định 100 thành viên</p>
             </div>
           </div>
           <button
@@ -124,16 +121,12 @@ export default function CreateClanModal({
             </div>
           )}
 
-          {/* SP Coin Info Bar */}
-          <div
-            className="p-3 rounded-xl border flex items-center justify-between text-xs font-semibold"
-            style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-          >
-            <span className="flex items-center gap-1.5 ui-dim">
-              <Coins className="w-4 h-4 text-amber-400" /> SP coin khả dụng của bạn:
-            </span>
-            <span className="font-mono font-bold text-amber-400 text-sm">{userSp} SP</span>
-          </div>
+          {!isGdVerified && (
+            <div className="p-3 rounded-xl text-xs font-medium flex items-center gap-2 border border-amber-500/30 bg-amber-500/10 text-amber-500">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>Bạn cần xác minh tài khoản Geometry Dash (GD Verified) trước khi tạo Clan.</span>
+            </div>
+          )}
 
           {/* Name & Tag */}
           <div className="space-y-3">
@@ -157,10 +150,10 @@ export default function CreateClanModal({
                 maxLength={4}
                 value={tag}
                 onChange={handleTagChange}
-                placeholder="Nhập tag"
+                placeholder="Nhập tag (2-4 ký tự)"
                 className="w-full px-3 py-2 rounded-xl text-xs font-mono font-bold uppercase ui-input"
               />
-              <span className="text-[10px] ui-dim">Tối đa 4 ký tự</span>
+              <span className="text-[10px] ui-dim">Từ 2 đến 4 ký tự chữ hoặc số</span>
             </div>
           </div>
 
@@ -179,15 +172,17 @@ export default function CreateClanModal({
           )}
 
           <div
-            className="p-3 rounded-xl border text-xs ui-dim space-y-1"
+            className="p-3 rounded-xl border text-xs ui-dim space-y-1.5"
             style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
           >
-            <div className="flex items-center justify-between font-semibold ui-title">
-              <span>Phí duy trì mặc định:</span>
-              <span className="text-amber-400 font-mono font-bold">3 SP</span>
+            <div className="flex items-center gap-1.5 font-semibold ui-title">
+              <Flame className="w-3.5 h-3.5 text-amber-500" />
+              <span>Quy tắc duy trì bằng Điểm hoạt động:</span>
             </div>
-            <p className="text-[11px]">
-              Ảnh bìa, mô tả và màu sắc Clan có thể cập nhật trong phần Cài đặt sau khi tạo.
+            <p className="text-[11px] leading-relaxed">
+              • Sức chứa mặc định <strong>100 thành viên</strong> ngay khi tạo (Tier 1).<br />
+              • Tích lũy Điểm hoạt động để thăng hạng Tier 2 (500), Tier 3 (2,000), Tier 4 (5,000).<br />
+              • Nếu <strong>0 điểm hoạt động trong 3 tuần liên tiếp</strong>, Clan sẽ bị <strong>đóng băng</strong> (không thể gia nhập). Sau <strong>6 tuần</strong> liên tiếp 0 điểm, Clan sẽ bị huỷ và xoá khỏi danh sách.
             </p>
           </div>
 
@@ -204,12 +199,12 @@ export default function CreateClanModal({
             </button>
             <button
               type="submit"
-              disabled={loading || userSp < 3}
+              disabled={loading || !isGdVerified}
               className="px-5 py-2 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-md"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              {loading ? 'Đang tạo...' : 'Tạo Clan (-3 xu SP)'}
+              {loading ? 'Đang tạo...' : 'Tạo Clan'}
             </button>
           </div>
         </form>

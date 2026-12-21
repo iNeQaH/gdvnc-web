@@ -20,7 +20,7 @@ async function columnSet(db: PrismaClient) {
         OR (table_name = 'RedeemCodeUse' AND column_name IN ('id', 'rewardType', 'days', 'spAmount'))
         OR (table_name = 'UserSpGrant' AND column_name = 'id')
         OR (table_name = 'User' AND column_name IN ('nameColor', 'nameGradient', 'nameGlow', 'nameFont', 'hasGlitchTheme', 'easterEggCompleted', 'easterEggPoints', 'easterEggCode', 'easterEggSpins', 'easterEggLastSlot', 'easterEggDailyCount', 'easterEggDailyDate'))
-        OR (table_name = 'Clan' AND column_name IN ('id', 'socialLinks', 'clanTheme', 'defaultClanMode'))
+        OR (table_name = 'Clan' AND column_name IN ('id', 'socialLinks', 'clanTheme', 'defaultClanMode', 'totalActivityPoints', 'inactiveWeeks', 'lastEvaluatedWeek'))
         OR (table_name = 'ClanStatSnapshot' AND column_name = 'id')
         OR (table_name = 'AuditLog' AND column_name = 'id')
         OR (table_name = 'ClanMember' AND column_name = 'id')
@@ -660,6 +660,15 @@ async function addMissingColumns(db: PrismaClient, have: Set<string>) {
   if (!have.has('Clan.defaultClanMode')) {
     await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "defaultClanMode" TEXT NOT NULL DEFAULT 'CLASSIC'`).catch(() => {});
   }
+  if (!have.has('Clan.totalActivityPoints')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "totalActivityPoints" INTEGER NOT NULL DEFAULT 0`).catch(() => {});
+  }
+  if (!have.has('Clan.inactiveWeeks')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "inactiveWeeks" INTEGER NOT NULL DEFAULT 0`).catch(() => {});
+  }
+  if (!have.has('Clan.lastEvaluatedWeek')) {
+    await db.$executeRawUnsafe(`ALTER TABLE "Clan" ADD COLUMN IF NOT EXISTS "lastEvaluatedWeek" TEXT`).catch(() => {});
+  }
   if (!have.has('ClanStatSnapshot.id')) {
     await db.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "ClanStatSnapshot" (
@@ -1057,6 +1066,9 @@ export const REQUIRED_SCHEMA_KEYS = [
   'UserStatSnapshot.id',
   'Clan.clanTheme',
   'Clan.defaultClanMode',
+  'Clan.totalActivityPoints',
+  'Clan.inactiveWeeks',
+  'Clan.lastEvaluatedWeek',
   'ClanStatSnapshot.id',
 ];
 

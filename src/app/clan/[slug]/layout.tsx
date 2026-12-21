@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import prisma from '@/lib/prisma';
 import { getSiteBaseUrl, toAbsoluteUrl } from '@/lib/profileEmbed';
-import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
+import { getClanTier } from '@/lib/clanTypes';
+import { computeClanCurrentWeekActivity } from '@/lib/clan';
 
 export function getClanEmbedThemeColor(clan?: {
   themeColor?: string | null;
@@ -53,6 +54,7 @@ export async function generateMetadata({
       themeColor: true,
       themeGradient: true,
       colorGradient: true,
+      totalActivityPoints: true,
       leader: {
         select: { username: true },
       },
@@ -60,16 +62,13 @@ export async function generateMetadata({
         select: { members: true },
       },
       members: {
-        select: { userId: true },
-      },
-      contributions: {
+        where: { user: { isBanned: false } },
         select: {
           userId: true,
-          spPledged: true,
           user: {
             select: {
-              supporterUntil: true,
-              spGrants: { select: { amount: true, expiresAt: true } },
+              activityPoints: true,
+              activityDate: true,
             },
           },
         },
@@ -84,15 +83,9 @@ export async function generateMetadata({
     };
   }
 
-  // Calculate clan SP & Tier
-  const memberIds = new Set((clan.members || []).map((m) => m.userId));
-  let totalSp = 0;
-  for (const contrib of clan.contributions || []) {
-    if (!memberIds.has(contrib.userId)) continue;
-    const userMax = calculateUserSp(contrib.user);
-    totalSp += Math.min(contrib.spPledged, userMax);
-  }
-  const tierInfo = getClanTier(totalSp);
+  // Calculate clan Tier from cumulative Activity Points
+  const weekActivity = computeClanCurrentWeekActivity(clan.members || []);
+  const tierInfo = getClanTier((clan.totalActivityPoints || 0) + weekActivity);
 
   // Title: "{clan.tag} {clan.name} - {clan.tier}"
   const rawTag = clan.tag?.trim() || '';

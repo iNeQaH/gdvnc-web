@@ -1,7 +1,7 @@
 import { requireAuth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { syncAndGetClanSp } from '@/lib/clan';
+import { syncAndGetClanStatus } from '@/lib/clan';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { isSuperAdminUser } from '@/lib/roles';
 import { clipText } from '@/lib/validate';
@@ -170,9 +170,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       await tx.clanMember.deleteMany({
         where: { clanId: clan.id, userId: targetUser.id },
       });
-      await tx.clanSpContribution.deleteMany({
-        where: { clanId: clan.id, userId: targetUser.id },
-      });
       await tx.clanJoinRequest.deleteMany({
         where: { clanId: clan.id, userId: targetUser.id },
       });
@@ -190,8 +187,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
         "createdAt" = CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
     `;
 
-    // Đồng bộ lại SP của Clan và xoá cache BXH sau khi chặn thành viên
-    await syncAndGetClanSp(clan.id);
+    // Đồng bộ lại trạng thái Clan và xoá cache BXH sau khi chặn thành viên
+    await syncAndGetClanStatus(clan.id);
     clearLeaderboardCache();
 
     // Gửi thông báo đến mailbox người bị chặn

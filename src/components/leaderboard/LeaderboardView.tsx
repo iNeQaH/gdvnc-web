@@ -1030,6 +1030,7 @@ export default function HomePage({
                     };
 
                     const customRow = getUserListRowStyle(player, isDark);
+                    const isDarkCustomRow = customRow.hasCustomBg && (isDark || customRow.rowClassName === 'gdvn-lb-theme-glitch');
 
                     return (
                       <tr
@@ -1043,7 +1044,7 @@ export default function HomePage({
                         style={customRow.style}
                       >
                         <td className="px-5 py-3.5 text-center" style={{ borderLeft: customRow.hasCustomBg ? `4px solid ${customRow.color}` : undefined }}>
-                          <span className="font-extrabold text-xs" style={{ color: rank <= 3 ? 'var(--accent)' : (customRow.style && isDark) ? '#e2e8f0' : 'var(--text-dim)' }}>
+                          <span className="font-extrabold text-xs" style={{ color: rank <= 3 ? 'var(--accent)' : isDarkCustomRow ? '#e2e8f0' : 'var(--text-dim)' }}>
                             #{rank}
                           </span>
                         </td>
@@ -1166,8 +1167,8 @@ export default function HomePage({
                                 <span className="text-[11px] ui-dim italic">{t('leaderboard.no_quality')}</span>
                               )}
                             </td>
-                            <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: customRow.hasCustomBg ? '#38bdf8' : 'var(--accent)' }}>
-                              {formatCp(player.creatorPoints)} <span className={`text-[10px] font-normal ${customRow.hasCustomBg ? 'text-slate-300' : 'ui-dim'}`}>CP</span>
+                            <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: isDarkCustomRow ? '#38bdf8' : 'var(--accent)' }}>
+                              {formatCp(player.creatorPoints)} <span className={`text-[10px] font-normal ${isDarkCustomRow ? 'text-slate-300' : 'ui-dim'}`}>CP</span>
                             </td>
                           </>
                         ) : mode === 'ACTIVITY' ? (
@@ -1218,7 +1219,7 @@ export default function HomePage({
                                 {player.gdUsername || '—'}
                               </span>
                             </td>
-                            <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: customRow.hasCustomBg ? '#38bdf8' : 'var(--accent)' }}>
+                            <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: isDarkCustomRow ? '#38bdf8' : 'var(--accent)' }}>
                               {Number(
                                 mode === 'STARS' ? (player.statValue ?? player.gdStars ?? 0) :
                                 mode === 'MOONS' ? (player.statValue ?? player.gdMoons ?? 0) :
@@ -1240,13 +1241,13 @@ export default function HomePage({
                                       #{hardest.placement}
                                     </span>
                                   )}
-                                  <span className={`font-medium ${customRow.hasCustomBg ? 'text-slate-100 font-bold' : 'ui-title'}`}>{hardest.name}</span>
+                                  <span className={isDarkCustomRow ? 'text-slate-100 font-bold' : 'text-slate-900 dark:text-slate-100 font-semibold'}>{hardest.name}</span>
                                 </Link>
                               ) : (
                                 <span className="text-[11px] ui-dim italic">-</span>
                               )}
                             </td>
-                            <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: customRow.hasCustomBg ? '#38bdf8' : 'var(--accent)' }}>
+                            <td className="px-5 py-3.5 text-right font-black text-sm" style={{ color: isDarkCustomRow ? '#38bdf8' : 'var(--accent)' }}>
                               {(mode === 'PLATFORMER' ? (player.platformerPt || 0) : mode === 'CHALLENGE' ? (player.challengePt || 0) : (player.classicPt || 0)).toFixed(2)}
                             </td>
                           </>

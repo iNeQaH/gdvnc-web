@@ -67,7 +67,6 @@ export async function POST(req: Request) {
             platformerPt: true,
             creatorPoints: true,
             country: true,
-            spPoints: true,
             supporterUntil: true,
             nameColor: true,
             nameGradient: true,
@@ -101,22 +100,18 @@ export async function POST(req: Request) {
                     color: true,
                     colorGradient: true,
                     isSuspended: true,
-                    contributions: {
+                    totalActivityPoints: true,
+                    members: {
+                      where: { user: { isBanned: false } },
                       select: {
                         userId: true,
-                        spPledged: true,
                         user: {
                           select: {
-                            supporterUntil: true,
-                            spGrants: {
-                              select: { amount: true, expiresAt: true },
-                            },
+                            activityPoints: true,
+                            activityDate: true,
                           },
                         },
                       },
-                    },
-                    members: {
-                      select: { userId: true },
                     },
                   },
                 },
@@ -347,7 +342,6 @@ export async function POST(req: Request) {
       classicPt: user.classicPt,
       platformerPt: user.platformerPt,
       creatorPoints: user.creatorPoints,
-      spPoints: user.spPoints,
       supporterUntil: user.supporterUntil,
       nameColor: user.nameColor,
       nameGradient: user.nameGradient,

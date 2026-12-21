@@ -4,7 +4,8 @@ import { LevelMode } from '@prisma/client';
 import { playerDisplayName } from '@/lib/leaderboard';
 import { publicApiError } from '@/lib/apiError';
 import { isSuperAdminUser } from '@/lib/roles';
-import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
+import { getClanTier } from '@/lib/clanTypes';
+import { computeClanCurrentWeekActivity } from '@/lib/clan';
 import {
   getLeaderboardMemoryCache,
   setLeaderboardMemoryCache,
@@ -126,19 +127,8 @@ export async function GET(req: Request) {
                       classicPt: true,
                       platformerPt: true,
                       creatorPoints: true,
-                    },
-                  },
-                },
-              },
-              contributions: {
-                include: {
-                  user: {
-                    select: {
-                      id: true,
-                      supporterUntil: true,
-                      spGrants: {
-                        select: { amount: true, expiresAt: true },
-                      },
+                      activityPoints: true,
+                      activityDate: true,
                     },
                   },
                 },
@@ -168,14 +158,8 @@ export async function GET(req: Request) {
 
         // 2. Tính toán Clan Stats cho từng hạng mục
         const clanStats = clans.map((c) => {
-          const memberIds = new Set(c.members.map((m) => m.userId));
-          let totalSp = 0;
-          for (const contrib of c.contributions) {
-            if (!memberIds.has(contrib.userId)) continue;
-            const userMax = calculateUserSp(contrib.user);
-            totalSp += Math.min(contrib.spPledged, userMax);
-          }
-          const tierInfo = getClanTier(totalSp);
+          const weekActivity = computeClanCurrentWeekActivity(c.members);
+          const tierInfo = getClanTier((c.totalActivityPoints || 0) + weekActivity);
           const totalClassicPt = c.members.reduce((sum, m) => sum + (m.user?.classicPt || 0), 0);
           const totalPlatformerPt = c.members.reduce((sum, m) => sum + (m.user?.platformerPt || 0), 0);
           const totalCreatorPoints = c.members.reduce((sum, m) => sum + (m.user?.creatorPoints || 0), 0);
@@ -196,7 +180,7 @@ export async function GET(req: Request) {
             classicPt: totalClassicPt,
             platformerPt: totalPlatformerPt,
             creatorPoints: totalCreatorPoints,
-            totalSp,
+            totalActivityPoints: (c.totalActivityPoints || 0) + weekActivity,
             memberCount,
           };
         });
@@ -204,7 +188,7 @@ export async function GET(req: Request) {
         const topClanClassic = [...clanStats].sort((a, b) => b.classicPt - a.classicPt)[0] || null;
         const topClanPlatformer = [...clanStats].sort((a, b) => b.platformerPt - a.platformerPt)[0] || null;
         const topClanCreator = [...clanStats].sort((a, b) => b.creatorPoints - a.creatorPoints)[0] || null;
-        const topClanSp = [...clanStats].sort((a, b) => b.totalSp - a.totalSp)[0] || null;
+        const topClanActivity = [...clanStats].sort((a, b) => b.totalActivityPoints - a.totalActivityPoints)[0] || null;
         const topClanMembers = [...clanStats].sort((a, b) => b.memberCount - a.memberCount)[0] || null;
 
         return {
@@ -250,7 +234,7 @@ export async function GET(req: Request) {
               classic: topClanClassic ? { clan: topClanClassic.clan, value: topClanClassic.classicPt } : null,
               platformer: topClanPlatformer ? { clan: topClanPlatformer.clan, value: topClanPlatformer.platformerPt } : null,
               creator: topClanCreator ? { clan: topClanCreator.clan, value: topClanCreator.creatorPoints } : null,
-              sp: topClanSp ? { clan: topClanSp.clan, value: topClanSp.totalSp } : null,
+              sp: topClanActivity ? { clan: topClanActivity.clan, value: topClanActivity.totalActivityPoints } : null,
               members: topClanMembers ? { clan: topClanMembers.clan, value: topClanMembers.memberCount } : null,
             },
           },

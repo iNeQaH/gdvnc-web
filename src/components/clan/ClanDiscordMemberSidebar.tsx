@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Coins,
   Flame,
   Sparkles,
 } from 'lucide-react';
@@ -52,7 +51,6 @@ export default function ClanDiscordMemberSidebar({
 }: ClanDiscordMemberSidebarProps) {
   const leader = clan.membersGrouped?.leader;
   const mods: any[] = clan.membersGrouped?.mods || [];
-  const contributors: any[] = clan.membersGrouped?.contributors || [];
   const members: any[] = clan.membersGrouped?.members || [];
   const { resolvedMode } = useTheme();
   const isDark = resolvedMode === 'dark';
@@ -155,15 +153,6 @@ export default function ClanDiscordMemberSidebar({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1 flex-wrap">
                       <UserDisplayName user={leader.user} showClanTag={false} clanRole="LEADER" />
-                      {(leader.spPledged || 0) > 0 && (
-                        <span
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-black font-mono bg-amber-500/15 text-amber-500 border border-amber-500/30 shadow-[0_0_8px_rgba(245,158,11,0.25)] shrink-0"
-                          title={`Đã đóng góp ${leader.spPledged} SP`}
-                        >
-                          <Coins className="w-2.5 h-2.5 text-amber-400" />
-                          +{leader.spPledged} SP
-                        </span>
-                      )}
                     </div>
                     {(() => {
                         const isToday = leader.user?.activityDate === currentWeekVn;
@@ -215,15 +204,6 @@ export default function ClanDiscordMemberSidebar({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 flex-wrap">
                         <UserDisplayName user={m.user} showClanTag={false} clanRole="MODERATOR" />
-                        {(m.spPledged || 0) > 0 && (
-                          <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-black font-mono bg-amber-500/15 text-amber-500 border border-amber-500/30 shadow-[0_0_8px_rgba(245,158,11,0.25)] shrink-0"
-                            title={`Đã đóng góp ${m.spPledged} SP`}
-                          >
-                            <Coins className="w-2.5 h-2.5 text-amber-400" />
-                            +{m.spPledged} SP
-                          </span>
-                        )}
                       </div>
                       {(() => {
                         const isToday = m.user?.activityDate === currentWeekVn;
@@ -247,78 +227,7 @@ export default function ClanDiscordMemberSidebar({
             </div>
           )}
 
-          {/* 3. Category: CONTRIBUTORS */}
-          {contributors.length > 0 && (
-            <div className="space-y-1 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-500 dark:text-amber-400 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <Coins className="w-3 h-3 text-amber-400" />
-                  <span>{isEn ? 'Contributors' : 'Đóng góp'} — {contributors.length}</span>
-                </span>
-              </div>
-
-              {contributors.map((m: any) => {
-                const customRow = getUserListRowStyle(m.user, isDark);
-                return (
-                  <div
-                    key={m.id}
-                    className={`group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition-colors ${
-                      customRow.hasCustomBg ? 'hover:brightness-110 shadow-xs' : 'hover:bg-amber-500/5'
-                    }`}
-                    style={
-                      customRow.hasCustomBg
-                        ? { ...customRow.style, borderLeft: `3px solid ${customRow.color}` }
-                        : { backgroundColor: 'var(--bg-subtle)', borderColor: 'rgba(245, 158, 11, 0.25)' }
-                    }
-                  >
-                    <Link
-                      href={`/profile/${m.user.username}`}
-                      className="flex items-center gap-2.5 min-w-0 flex-1 hover:underline"
-                    >
-                      <div className="relative shrink-0">
-                        <div className="w-7 h-7 rounded-full overflow-hidden border border-amber-500/40 bg-amber-500/10 shrink-0">
-                          {m.user.avatarUrl ? (
-                            <img src={m.user.avatarUrl} alt="" className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center font-bold text-xs text-amber-500">
-                              {m.user.username[0]?.toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1 flex-wrap">
-                          <UserDisplayName user={m.user} showClanTag={false} />
-                          <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-black font-mono bg-amber-500/15 text-amber-500 border border-amber-500/30 shadow-[0_0_8px_rgba(245,158,11,0.25)] shrink-0"
-                            title={`Đã đóng góp ${m.spPledged} SP duy trì Clan`}
-                          >
-                            <Coins className="w-2.5 h-2.5 text-amber-400" />
-                            +{m.spPledged} SP
-                          </span>
-                        </div>
-                        {(() => {
-                          const isToday = m.user?.activityDate === currentWeekVn;
-                          const act = isToday ? (m.user?.activityPoints || 0) : 0;
-                          return (
-                            <span className="font-mono text-[10px] ui-dim font-bold block mt-0.5">
-                              {act > 0 && <span className="text-amber-500 mr-1.5"><Flame className="w-2.5 h-2.5 inline mr-0.5" />+{act} Act •</span>}
-                              {(m.user.classicPt || 0).toLocaleString()} Pt
-                            </span>
-                          );
-                        })()}
-                      </div>
-                    </Link>
-
-
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* 4. Category: REGULAR MEMBERS */}
+          {/* 3. Category: REGULAR MEMBERS */}
           <div className="space-y-1 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ui-dim flex items-center justify-between">
               <span>{isEn ? 'Members' : 'Thành viên'} — {members.length}</span>

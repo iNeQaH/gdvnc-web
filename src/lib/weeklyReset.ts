@@ -39,6 +39,131 @@ export function getWeekNumberFromWeekString(weekStr: string): number {
 /**
  * Định dạng nội dung bài đăng HomePost và thông báo SiteAnnouncement theo quy chuẩn
  */
+/**
+ * Trả về timestamp (ms UTC) bắt đầu của tuần ISO "YYYY-Www" (tương ứng 07:00 Thứ Hai giờ VN).
+ */
+function getWeekStartUtcMs(weekStr: string): number | null {
+  const match = weekStr.match(/^(\d{4})-W(\d{2})$/);
+  if (!match) return null;
+  const year = parseInt(match[1], 10);
+  const week = parseInt(match[2], 10);
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const jan4Day = jan4.getUTCDay() || 7;
+  const week1Monday = new Date(jan4.getTime() - (jan4Day - 1) * 86400000);
+  return week1Monday.getTime() + (week - 1) * 7 * 86400000;
+}
+
+/**
+ * Đánh giá duy trì Clan cuối mỗi tuần:
+ * - Cộng dồn điểm hoạt động tuần vào totalActivityPoints nếu > 0 và reset inactiveWeeks = 0, mở băng nếu đang đóng băng.
+ * - Nếu điểm hoạt động = 0 (và Clan được tạo trước khi tuần targetWeek bắt đầu): tăng inactiveWeeks + 1.
+ *   + Đạt 3 tuần liên tiếp: đóng băng Clan (isSuspended = true), thông báo tới toàn bộ thành viên.
+ *   + Đạt 6 tuần liên tiếp: huỷ và xoá Clan khỏi danh sách (toàn bộ thành viên mất Clan), gửi thông báo.
+ */
+export async function evaluateClanWeeklyMaintenance(targetWeek: string) {
+  const weekStartMs = getWeekStartUtcMs(targetWeek);
+  const clans = await prisma.clan.findMany({
+    select: {
+      id: true,
+      name: true,
+      tag: true,
+      createdAt: true,
+      isSuspended: true,
+      inactiveWeeks: true,
+      lastEvaluatedWeek: true,
+      members: {
+        where: { user: { isBanned: false } },
+        select: {
+          userId: true,
+          user: {
+            select: {
+              activityPoints: true,
+              activityDate: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  for (const clan of clans) {
+    if (clan.lastEvaluatedWeek === targetWeek) continue;
+
+    const memberPts: number[] = [];
+    for (const m of clan.members) {
+      if (m.user && m.user.activityDate === targetWeek) {
+        memberPts.push(m.user.activityPoints || 0);
+      }
+    }
+    memberPts.sort((a, b) => b - a);
+    const weekPoints = memberPts.slice(0, 5).reduce((a, b) => a + b, 0);
+
+    if (weekPoints > 0) {
+      await prisma.clan.update({
+        where: { id: clan.id },
+        data: {
+          totalActivityPoints: { increment: weekPoints },
+          inactiveWeeks: 0,
+          isSuspended: false,
+          gracePeriodUntil: null,
+          lastEvaluatedWeek: targetWeek,
+        },
+      });
+      continue;
+    }
+
+    if (weekStartMs !== null && new Date(clan.createdAt).getTime() >= weekStartMs) {
+      await prisma.clan.update({
+        where: { id: clan.id },
+        data: { lastEvaluatedWeek: targetWeek },
+      });
+      continue;
+    }
+
+    const nextInactiveWeeks = (clan.inactiveWeeks || 0) + 1;
+    const memberIds = clan.members.map((m) => m.userId);
+
+    if (nextInactiveWeeks >= 6) {
+      if (memberIds.length > 0) {
+        await prisma.notification.createMany({
+          data: memberIds.map((uid) => ({
+            userId: uid,
+            title: 'Clan đã bị huỷ do không hoạt động',
+            message: `Clan [${clan.tag}] ${clan.name} đã bị tự động huỷ và xoá khỏi danh sách do có 0 điểm hoạt động trong 6 tuần liên tiếp.`,
+          })),
+        }).catch(() => {});
+      }
+      await prisma.clan.delete({ where: { id: clan.id } });
+    } else if (nextInactiveWeeks >= 3) {
+      await prisma.clan.update({
+        where: { id: clan.id },
+        data: {
+          inactiveWeeks: nextInactiveWeeks,
+          isSuspended: true,
+          lastEvaluatedWeek: targetWeek,
+        },
+      });
+      if (memberIds.length > 0) {
+        await prisma.notification.createMany({
+          data: memberIds.map((uid) => ({
+            userId: uid,
+            title: 'Clan đã bị đóng băng',
+            message: `Clan [${clan.tag}] ${clan.name} đã bị đóng băng do có 0 điểm hoạt động trong ${nextInactiveWeeks} tuần liên tiếp. Thành viên mới không thể tham gia và Clan sẽ bị xoá nếu tiếp tục 0 điểm tới tuần thứ 6. Cày điểm hoạt động để tự động mở băng!`,
+          })),
+        }).catch(() => {});
+      }
+    } else {
+      await prisma.clan.update({
+        where: { id: clan.id },
+        data: {
+          inactiveWeeks: nextInactiveWeeks,
+          lastEvaluatedWeek: targetWeek,
+        },
+      });
+    }
+  }
+}
+
 export function formatWeeklyRecapPost(
   weekNumber: number,
   topPlayers: RecapPlayer[],
@@ -334,6 +459,9 @@ export async function runWeeklyRecapForWeek(targetWeek: string, explicitData?: {
       demonsGained,
     };
   });
+
+  // Đánh giá duy trì Clan hàng tuần (cộng điểm tích lũy, đóng băng 3 tuần, huỷ 6 tuần)
+  await evaluateClanWeeklyMaintenance(targetWeek);
 
   // 5. Chuẩn bị định dạng bài viết & thông báo
   const { postTitle, postBody, notifTitle, notifExcerpt, notifBody, isEmpty } = formatWeeklyRecapPost(

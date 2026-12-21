@@ -13,10 +13,6 @@ const userSelect = {
   role: true,
   avatarUrl: true,
   supporterUntil: true,
-  spPoints: true,
-  spGrants: {
-    select: { id: true, amount: true, expiresAt: true, reason: true },
-  },
   classicPt: true,
   platformerPt: true,
   creatorPoints: true,

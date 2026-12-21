@@ -188,9 +188,7 @@ export default function LevelsTab({
   const [redeemCodes, setRedeemCodes] = useState<any[]>([]);
   const [loadingCodes, setLoadingCodes] = useState(false);
   const [newCodeText, setNewCodeText] = useState('');
-  const [newCodeRewardType, setNewCodeRewardType] = useState<'SUPPORTER_DAYS' | 'SP_COIN'>('SUPPORTER_DAYS');
   const [newCodeDays, setNewCodeDays] = useState(30);
-  const [newCodeSpAmount, setNewCodeSpAmount] = useState(1);
   const [newCodeMonths, setNewCodeMonths] = useState(1);
   const [newCodeUsersPreset, setNewCodeUsersPreset] = useState<'all' | '1' | '5' | '10' | '50' | '100' | 'custom'>('all');
   const [newCodeCustomMaxUses, setNewCodeCustomMaxUses] = useState(1);
@@ -221,12 +219,8 @@ export default function LevelsTab({
       showToast('Vui lòng nhập mã code!', 'error');
       return;
     }
-    if (newCodeRewardType === 'SUPPORTER_DAYS' && newCodeDays < 1) {
+    if (newCodeDays < 1) {
       showToast('Số ngày Supporter phải từ 1 trở lên!', 'error');
-      return;
-    }
-    if (newCodeRewardType === 'SP_COIN' && newCodeSpAmount < 1) {
-      showToast('Số lượng SP Coin phải từ 1 trở lên!', 'error');
       return;
     }
 
@@ -255,10 +249,10 @@ export default function LevelsTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code,
-          rewardType: newCodeRewardType,
-          days: newCodeRewardType === 'SUPPORTER_DAYS' ? newCodeDays : 30,
-          spAmount: newCodeRewardType === 'SP_COIN' ? newCodeSpAmount : 0,
-          months: newCodeRewardType === 'SUPPORTER_DAYS' ? Math.max(1, Math.round(newCodeDays / 30)) : 0,
+          rewardType: 'SUPPORTER_DAYS',
+          days: newCodeDays,
+          spAmount: 0,
+          months: Math.max(1, Math.round(newCodeDays / 30)),
           maxUses,
           expiresInDays,
         }),
@@ -272,9 +266,7 @@ export default function LevelsTab({
           : `+${data.code.days || (data.code.months ? data.code.months * 30 : 30)} ngày Supporter`;
         showToast(`Đã kích hoạt mã "${data.code.code}" (${rewardDesc})!`, 'success');
         setNewCodeText('');
-        setNewCodeRewardType('SUPPORTER_DAYS');
         setNewCodeDays(30);
-        setNewCodeSpAmount(1);
         setNewCodeUsersPreset('all');
         setNewCodeCustomMaxUses(1);
         setNewCodeExpiryPreset('30');
@@ -1357,46 +1349,18 @@ export default function LevelsTab({
                 </div>
               </div>
               <div className="min-w-0">
-                <label className="block text-[11px] font-bold ui-dim mb-1.5 h-4 leading-4">Loại phần thưởng</label>
-                <select
-                  value={newCodeRewardType}
-                  onChange={(e) => setNewCodeRewardType(e.target.value as any)}
-                  className="w-full h-[38px] px-2.5 rounded-xl text-xs font-bold border focus:ring-1 focus:ring-pink-500 outline-none cursor-pointer"
+                <label className="block text-[11px] font-bold ui-dim mb-1.5 h-4 leading-4">Số ngày Supporter</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="36500"
+                  value={newCodeDays}
+                  onChange={(e) => setNewCodeDays(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                  className="w-full h-[38px] px-3 rounded-xl text-xs font-bold border focus:ring-1 focus:ring-pink-500 outline-none"
                   style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-                >
-                  <option value="SUPPORTER_DAYS">Số ngày Supporter</option>
-                  <option value="SP_COIN">SP Coin (Theo hạn Supporter)</option>
-                </select>
+                  required
+                />
               </div>
-              {newCodeRewardType === 'SUPPORTER_DAYS' ? (
-                <div className="min-w-0">
-                  <label className="block text-[11px] font-bold ui-dim mb-1.5 h-4 leading-4">Số ngày Supporter</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="36500"
-                    value={newCodeDays}
-                    onChange={(e) => setNewCodeDays(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    className="w-full h-[38px] px-3 rounded-xl text-xs font-bold border focus:ring-1 focus:ring-pink-500 outline-none"
-                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-                    required
-                  />
-                </div>
-              ) : (
-                <div className="min-w-0">
-                  <label className="block text-[11px] font-bold ui-dim mb-1.5 h-4 leading-4">Số lượng SP Coin</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10000"
-                    value={newCodeSpAmount}
-                    onChange={(e) => setNewCodeSpAmount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    className="w-full h-[38px] px-3 rounded-xl text-xs font-bold border focus:ring-1 focus:ring-pink-500 outline-none"
-                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-                    required
-                  />
-                </div>
-              )}
               <div className="min-w-0">
                 <label className="block text-[11px] font-bold ui-dim mb-1.5 h-4 leading-4">Số người dùng</label>
                 <div className="space-y-1.5">
@@ -1472,7 +1436,7 @@ export default function LevelsTab({
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="text-[11px] ui-dim leading-relaxed">
-                💡 <b>Số người dùng</b>: Chọn <i>"Toàn bộ người dùng"</i> để bất kỳ ai cũng có thể kích hoạt, hoặc giới hạn số lượng người nhận (mỗi tài khoản chỉ dùng được mã 1 lần). SP Coin tồn tại đồng thời theo thời hạn Supporter của người dùng.
+                💡 <b>Số người dùng</b>: Chọn <i>"Toàn bộ người dùng"</i> để bất kỳ ai cũng có thể kích hoạt, hoặc giới hạn số lượng người nhận (mỗi tài khoản chỉ dùng được mã 1 lần).
               </div>
               <button
                 type="submit"
@@ -1535,11 +1499,7 @@ export default function LevelsTab({
                         </button>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            {c.rewardType === 'SP_COIN' ? (
-                              <span className="text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20">
-                                +{c.spAmount} SP Coin
-                              </span>
-                            ) : c.rewardType === 'GLITCH_THEME' ? (
+                            {c.rewardType === 'GLITCH_THEME' ? (
                               <span className="text-xs font-bold text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-lg border border-violet-500/20">
                                 ĐẶC BIỆT
                               </span>

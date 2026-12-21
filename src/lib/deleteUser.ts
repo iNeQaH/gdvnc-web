@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { isSuperAdminUser } from '@/lib/roles';
 import { clipText } from '@/lib/validate';
-import { syncAndGetClanSp } from '@/lib/clan';
+import { syncAndGetClanStatus } from '@/lib/clan';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { logAudit } from '@/lib/audit';
 
@@ -131,7 +131,7 @@ export async function deleteUserAccount(
 
   if (clanIdToSync) {
     try {
-      await syncAndGetClanSp(clanIdToSync);
+      await syncAndGetClanStatus(clanIdToSync);
     } catch {}
   }
 

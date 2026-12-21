@@ -152,12 +152,7 @@ export default function SupportPage() {
               <label className="block text-xs font-bold uppercase ui-dim flex justify-between items-center">
                 <span>{t('support.duration_months')}</span>
                 <span className="text-pink-600 dark:text-pink-400 text-sm font-black uppercase flex items-center gap-1.5 flex-wrap justify-end">
-                  <span>{t('support.n_months', { n: months })} + {priceInfo.totalSp} SP COIN</span>
-                  {priceInfo.bonusSp > 0 && (
-                    <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                      (+{priceInfo.bonusSp} SP tặng kèm)
-                    </span>
-                  )}
+                  <span>{t('support.n_months', { n: months })}</span>
                 </span>
               </label>
               <input 
@@ -170,8 +165,8 @@ export default function SupportPage() {
                 style={{ accentColor: '#ec4899' }}
               />
               <div className="flex justify-between text-[10px] ui-dim font-medium">
-                <span>{t('support.1_month')} (+1 SP)</span>
-                <span>{t('support.36_months')} (+{calculateSupportPrice(36).totalSp} SP)</span>
+                <span>{t('support.1_month')}</span>
+                <span>{t('support.36_months')}</span>
               </div>
             </div>
 
@@ -184,12 +179,6 @@ export default function SupportPage() {
                 <div className="flex justify-between items-center text-pink-500">
                   <span className="font-semibold">{t('support.discount_label', { percent: priceInfo.discountPercent })}</span>
                   <span>-{(priceInfo.originalPrice - priceInfo.totalPrice).toLocaleString('vi-VN')}đ</span>
-                </div>
-              )}
-              {priceInfo.bonusSp > 0 && (
-                <div className="flex justify-between items-center text-amber-500 font-semibold text-xs">
-                  <span>Tặng kèm SP Coin (Mỗi 3 tháng +2 SP):</span>
-                  <span className="font-bold">+{priceInfo.bonusSp} SP Coin</span>
                 </div>
               )}
               <div className="flex justify-between items-center text-pink-600 font-black text-lg pt-2 border-t border-pink-500/20">
@@ -245,10 +234,7 @@ export default function SupportPage() {
             • Mọi khoản đóng góp qua trang này là khoản ủng hộ tự nguyện (donation) nhằm mục đích duy trì hạ tầng máy chủ, băng thông và lưu trữ dữ liệu phi thương mại cho cộng đồng Geometry Dash Việt Nam (GDVN).
           </p>
           <p>
-            • Danh hiệu Supporter và điểm SP Coin là hình thức tri ân của cộng đồng. Điểm SP Coin là tài nguyên danh dự để phát triển Clan trên hệ thống web, không có giá trị quy đổi thành tiền mặt hay bất kỳ vật phẩm tài chính nào.
-          </p>
-          <p>
-            • Điểm SP Coin sau khi nhận hoàn toàn nằm trong quyền kiểm soát của bạn. Hệ thống cam kết không tự ý trích hoặc trừ SP Coin vào Clan nếu bạn không chủ động xác nhận đóng góp.
+            • Danh hiệu Supporter là hình thức tri ân của cộng đồng, không có giá trị quy đổi thành tiền mặt hay bất kỳ vật phẩm tài chính nào.
           </p>
         </div>
       </div>

@@ -221,12 +221,7 @@ export async function POST(req: Request) {
     const baseDate = currentSupporter && currentSupporter > now ? currentSupporter : now;
     const nextDate = new Date(baseDate.getTime() + monthsToGrant * 30 * 24 * 60 * 60 * 1000);
 
-    const bonusSpCoins = Math.floor(monthsToGrant / 3) * 2;
-    const bonusMsg = bonusSpCoins > 0
-      ? ` Đồng thời bạn được tặng thêm +${bonusSpCoins} điểm SP Coin duy trì Clan (thời hạn đến ngày ${nextDate.toLocaleDateString('vi-VN')}).`
-      : '';
-
-    // Atomic write inside transaction: SepayTransaction (unique) + User + Grants + Notification + AuditLog
+    // Atomic write inside transaction: SepayTransaction (unique) + User + Notification + AuditLog
     try {
       await prisma.$transaction(async (tx) => {
         // 1. Record transaction with UNIQUE constraint (prevents duplicate execution)
@@ -250,34 +245,16 @@ export async function POST(req: Request) {
           },
         });
 
-        // 3. Synchronize SP Grants expiry to match supporter expiry
-        await tx.userSpGrant.updateMany({
-          where: { userId: targetUser.id },
-          data: { expiresAt: nextDate },
-        });
-
-        // 4. Create bonus SP grant if eligible
-        if (bonusSpCoins > 0) {
-          await tx.userSpGrant.create({
-            data: {
-              userId: targetUser.id,
-              amount: bonusSpCoins,
-              expiresAt: nextDate,
-              reason: `SUPPORT_${monthsToGrant}M_BONUS`,
-            },
-          });
-        }
-
-        // 5. In-app notification
+        // 3. In-app notification
         await tx.notification.create({
           data: {
             userId: targetUser.id,
             title: 'Quyên góp thành công',
-            message: `Hệ thống đã nhận được ${transferAmount.toLocaleString('vi-VN')}đ. Tài khoản của bạn được cấp ${monthsToGrant} tháng danh hiệu Supporter.${bonusMsg} Cảm ơn bạn đã đồng hành và ủng hộ GDVN!`,
+            message: `Hệ thống đã nhận được ${transferAmount.toLocaleString('vi-VN')}đ. Tài khoản của bạn được cấp ${monthsToGrant} tháng danh hiệu Supporter. Cảm ơn bạn đã đồng hành và ủng hộ GDVN!`,
           },
         });
 
-        // 6. Audit log within transaction
+        // 4. Audit log within transaction
         await tx.auditLog.create({
           data: {
             userId: targetUser.id,
@@ -286,7 +263,6 @@ export async function POST(req: Request) {
               sepayTxId,
               transferAmount,
               monthsGranted: monthsToGrant,
-              bonusSpCoins,
               transactionContent,
             },
             ipAddress: req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || null,
@@ -303,13 +279,12 @@ export async function POST(req: Request) {
 
     bustPublicCache(CACHE_TAGS.leaderboard);
 
-    console.log(`[SePay Webhook] Granted ${monthsToGrant} months (+${bonusSpCoins} SP) to ${targetUser.username} (matched '${matchedCandidate}'). Next expiry: ${nextDate.toISOString()}`);
+    console.log(`[SePay Webhook] Granted ${monthsToGrant} months to ${targetUser.username} (matched '${matchedCandidate}'). Next expiry: ${nextDate.toISOString()}`);
 
     return NextResponse.json({
       success: true,
       user: targetUser.username,
       monthsAdded: monthsToGrant,
-      bonusSpAdded: bonusSpCoins,
       supporterUntil: nextDate.toISOString(),
     });
 

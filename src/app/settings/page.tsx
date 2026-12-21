@@ -52,7 +52,6 @@ import { AnimatedTabs } from '@/components/AnimatedTabs';
 import BadgeIcon from '@/components/BadgeIcon';
 import GdVerifyModal from '@/components/GdVerifyModal';
 import { UserDisplayName, SETTINGS_FONT_PRESETS } from '@/components/UserDisplayName';
-import { calculateUserSp } from '@/lib/clanTypes';
 
 export default function SettingsPage() {
   const { t, language } = useLanguage();
@@ -356,7 +355,6 @@ export default function SettingsPage() {
     (currentUser?.supporterUntil && new Date(currentUser.supporterUntil) > new Date()) ||
     (data?.supporterUntil && new Date(data.supporterUntil) > new Date())
   );
-  const userSp = calculateUserSp(data || currentUser);
   const isSuperAdmin = Boolean(
     currentUser?.role === 'ADMIN' ||
     (currentUser?.username && currentUser.username.toLowerCase() === 'ineqah')
@@ -849,8 +847,6 @@ export default function SettingsPage() {
             ...prev,
             ...resJson.user,
             supporterUntil: resJson.user.supporterUntil,
-            spGrants: resJson.user.spGrants,
-            spPoints: resJson.user.spPoints,
           }));
           setCurrentUser((prev: any) => ({
             ...prev,
@@ -976,14 +972,8 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* Supporter status badge & SP Coin badge */}
+            {/* Supporter status badge */}
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
-              {userSp > 0 && (
-                <div className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30 flex items-center gap-1.5 shadow-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>{userSp} SP Coin</span>
-                </div>
-              )}
               {isSupporter ? (
                 <div className="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30 flex items-center gap-1.5 shadow-xs">
                   <Heart className="w-3.5 h-3.5 fill-pink-500 text-pink-500" />

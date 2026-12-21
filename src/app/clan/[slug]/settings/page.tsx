@@ -267,7 +267,7 @@ export default function ClanSettingsPage({
     );
   }
 
-  const tierInfo = getClanTier(clan.totalSp || 0);
+  const tierInfo = getClanTier(clan.totalActivityPoints ?? clan.activityPoints ?? 0);
   const isTier2Plus = tierInfo.tier >= 2;
   const isTier3 = tierInfo.tier >= 3;
   const isTier4 = tierInfo.tier >= 4;
@@ -494,7 +494,7 @@ export default function ClanSettingsPage({
     showConfirm(
       isEn
         ? `Are you ABSOLUTELY sure you want to permanently disband clan [${clan.tag}] ${clan.name}? All data and SP will be deleted!`
-        : `Bạn có THẬT SỰ chắc chắn muốn giải tán vĩnh viễn Clan [${clan.tag}] ${clan.name}? Mọi dữ liệu và đóng góp SP sẽ bị xóa hoàn toàn!`,
+        : `Bạn có THẬT SỰ chắc chắn muốn giải tán vĩnh viễn Clan [${clan.tag}] ${clan.name}? Mọi dữ liệu Clan sẽ bị xóa hoàn toàn!`,
       async () => {
         setDisbanding(true);
         try {
@@ -628,7 +628,7 @@ export default function ClanSettingsPage({
                     : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                 }`}
               >
-                {tierInfo.name} ({clan.totalSp} SP)
+                {tierInfo.name} ({(clan.totalActivityPoints ?? clan.activityPoints ?? 0).toLocaleString()} Điểm)
               </span>
             </div>
             <p className="text-xs ui-dim mt-0.5">
@@ -1043,7 +1043,7 @@ export default function ClanSettingsPage({
                   </span>
                   <div>
                     <h3 className="font-bold text-sm text-white drop-shadow-sm">{clan.name}</h3>
-                    <p className="text-[11px] text-white/80 font-mono">{tierInfo.name} • {clan.totalSp} SP</p>
+                    <p className="text-[11px] text-white/80 font-mono">{tierInfo.name} • {(clan.totalActivityPoints ?? clan.activityPoints ?? 0).toLocaleString()} Điểm</p>
                   </div>
                 </div>
 
@@ -1192,12 +1192,12 @@ export default function ClanSettingsPage({
                 <div className="p-4 rounded-xl border border-dashed text-xs ui-dim space-y-1 bg-black/5 dark:bg-black/10" style={{ borderColor: 'var(--border-ui)' }}>
                   <div className="flex items-center gap-2 font-bold text-amber-500">
                     <Lock className="w-4 h-4" />
-                    <span>{isEn ? 'Locked: Clan Tier 3 (20 SP) Required' : 'Đang khóa: Yêu cầu Clan đạt Cấp 3 (Tier 3 - 20 SP)'}</span>
+                    <span>{isEn ? 'Locked: Clan Tier 3 (2,000 Activity Points) Required' : 'Đang khóa: Yêu cầu Clan đạt Cấp 3 (Tier 3 - 2,000 Điểm hoạt động)'}</span>
                   </div>
                   <p className="text-[11px] leading-relaxed">
                     {isEn
-                      ? `Your clan currently has ${clan.totalSp}/20 SP. Pledge ${Math.max(0, 20 - clan.totalSp)} more SP coins to reach Tier 3 and unlock clan glow effects!`
-                      : `Clan của bạn hiện có ${clan.totalSp}/20 SP. Cần đóng góp thêm ${Math.max(0, 20 - clan.totalSp)} SP coin để lên Cấp 3 và kích hoạt hiệu ứng hào quang phát sáng Glow!`}
+                      ? `Your clan currently has ${(clan.totalActivityPoints ?? 0).toLocaleString()}/2,000 Activity Points. Earn ${Math.max(0, 2000 - (clan.totalActivityPoints ?? 0)).toLocaleString()} more points to reach Tier 3 and unlock clan glow effects!`
+                      : `Clan của bạn hiện có ${(clan.totalActivityPoints ?? 0).toLocaleString()}/2,000 điểm hoạt động. Cần tích lũy thêm ${Math.max(0, 2000 - (clan.totalActivityPoints ?? 0)).toLocaleString()} điểm để lên Cấp 3 và kích hoạt hiệu ứng hào quang phát sáng Glow!`}
                   </p>
                 </div>
               )}
@@ -1350,7 +1350,7 @@ export default function ClanSettingsPage({
                   const isKicking = kickLoadingId === m.id;
 
                   // Find SP pledge
-                  const pledge = clan.contributions?.find((c: any) => c.userId === m.userId)?.spPledged || 0;
+                  const pledge = 0;
 
                   return (
                     <div
@@ -1427,7 +1427,7 @@ export default function ClanSettingsPage({
                             </span>
                             {pledge > 0 && (
                               <span className="text-amber-600 dark:text-amber-400 font-mono font-bold">
-                                • {pledge} SP Coin
+                                {/* SP Coin removed */}
                               </span>
                             )}
                           </div>

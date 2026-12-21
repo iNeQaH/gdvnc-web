@@ -2,7 +2,13 @@ import { getVnWeekString } from '@/lib/activityPoints';
 import { requireAuth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateUserSp, getClanTier, syncAndGetClanSp } from '@/lib/clan';
+import {
+  CLAN_DELETE_WEEKS,
+  DEFAULT_CLAN_MAX_MEMBERS,
+  computeClanCurrentWeekActivity,
+  getClanTier,
+  syncAndGetClanStatus,
+} from '@/lib/clan';
 import { isFullAdminRole, isStaffRole, isSuperAdminUser } from '@/lib/roles';
 import { clipText } from '@/lib/validate';
 import { publicApiError } from '@/lib/apiError';
@@ -37,47 +43,18 @@ export async function GET(req: Request) {
             },
           },
         },
-        contributions: {
-          where: { user: { isBanned: false } },
-          include: {
-            user: {
-              select: {
-                id: true,
-                supporterUntil: true,
-                spGrants: {
-                  select: { amount: true, expiresAt: true },
-                },
-              },
-            },
-          },
-        },
       },
     });
 
-    const now = new Date();
+    const currentWeekVn = getVnWeekString();
 
-    // Tính toán SP, Tier, và trạng thái cho từng Clan
+    // Tính toán Điểm hoạt động, Tier, và trạng thái đóng băng cho từng Clan
     const clanList = clans.map((c) => {
-      const memberIds = new Set(c.members.map((m) => m.userId));
-      let totalSp = 0;
-      for (const contrib of c.contributions) {
-        if (!memberIds.has(contrib.userId)) continue;
-        const userMax = calculateUserSp(contrib.user);
-        totalSp += Math.min(contrib.spPledged, userMax);
-      }
-
-      const currentWeekVn = getVnWeekString();
-      const memberActList: number[] = [];
-      for (const m of c.members) {
-        if (m.user && m.user.activityDate === currentWeekVn) {
-          memberActList.push(m.user.activityPoints || 0);
-        }
-      }
-      memberActList.sort((a, b) => b - a);
-      const activityPoints = memberActList.slice(0, 5).reduce((sum, v) => sum + v, 0);
-
-      const tierInfo = getClanTier(totalSp);
-      const isSuspended = c.isSuspended || (totalSp < 3 && c.gracePeriodUntil && new Date(c.gracePeriodUntil) < now);
+      const activityPoints = computeClanCurrentWeekActivity(c.members, currentWeekVn);
+      const totalActivityPoints = (c.totalActivityPoints || 0) + activityPoints;
+      const tierInfo = getClanTier(totalActivityPoints);
+      const isFrozen = Boolean(c.isSuspended);
+      const inactiveWeeks = c.inactiveWeeks || 0;
 
       return {
         id: c.id,
@@ -92,16 +69,18 @@ export async function GET(req: Request) {
         themeColor: c.themeColor,
         themeGradient: tierInfo.tier >= 2 ? c.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (c.clanTheme ?? null) : null,
-        totalSp,
-        effectiveSp: totalSp,
         activityPoints,
+        totalActivityPoints,
         tier: tierInfo.tier,
         tierName: tierInfo.name,
-        maxMembers: tierInfo.maxMembers,
+        maxMembers: DEFAULT_CLAN_MAX_MEMBERS,
         memberCount: c.members.length,
         _count: { members: c.members.length },
-        isSuspended,
-        gracePeriodUntil: c.gracePeriodUntil,
+        isSuspended: isFrozen,
+        isFrozen,
+        inactiveWeeks,
+        weeksUntilDeletion: Math.max(0, CLAN_DELETE_WEEKS - inactiveWeeks),
+        gracePeriodUntil: null,
         leader: {
           id: c.leader.id,
           username: c.leader.username,
@@ -125,11 +104,12 @@ export async function GET(req: Request) {
       if (sort === 'members') cmp = b.memberCount - a.memberCount;
       else if (sort === 'created' || sort === 'newest') cmp = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       else if (sort === 'oldest') cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      else if (sort === 'sp') cmp = (b.totalSp - a.totalSp) || (b.memberCount - a.memberCount);
+      else if (sort === 'totalActivity' || sort === 'tier') cmp = (b.totalActivityPoints - a.totalActivityPoints) || (b.memberCount - a.memberCount);
       else {
-        // Mặc định: theo điểm hoạt động, theo số thành viên, theo thời gian tạo
+        // Mặc định: theo điểm hoạt động tuần, tổng điểm hoạt động, số thành viên, thời gian tạo
         cmp =
           (b.activityPoints - a.activityPoints) ||
+          (b.totalActivityPoints - a.totalActivityPoints) ||
           (b.memberCount - a.memberCount) ||
           (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       }
@@ -165,33 +145,25 @@ export async function POST(req: Request) {
         id: true,
         username: true,
         role: true,
+        gdVerified: true,
+        isBanned: true,
+        isHardBanned: true,
         supporterUntil: true,
         gdStars: true,
         gdMoons: true,
         gdDemons: true,
-        spGrants: {
-          orderBy: { expiresAt: 'asc' },
-          select: { id: true, amount: true, expiresAt: true },
-        },
       },
     });
     if (!user) return NextResponse.json({ error: 'Không tìm thấy người dùng.' }, { status: 404 });
 
-    const isSupporter = Boolean(user.supporterUntil && new Date(user.supporterUntil) > new Date());
-    const isStaff = isStaffRole(user.role);
-    const userSp = calculateUserSp(user);
-
-    if (!isSupporter && userSp < 3 && !isStaff) {
-      return NextResponse.json(
-        { error: 'Bạn cần ít nhất 3 SP Coin (hoặc gói Supporter tương ứng) để thành lập Clan.' },
-        { status: 403 }
-      );
+    if (user.isBanned || user.isHardBanned) {
+      return NextResponse.json({ error: 'Tài khoản của bạn hiện không thể tạo Clan.' }, { status: 403 });
     }
 
-    if (userSp < 3 && !isStaff) {
+    if (!user.gdVerified) {
       return NextResponse.json(
-        { error: `Bạn cần ít nhất 3 SP Coin để tạo Clan. Hiện bạn có ${userSp} SP Coin.` },
-        { status: 400 }
+        { error: 'Chỉ tài khoản đã xác minh Geometry Dash (GD Verified) mới có thể tạo Clan.' },
+        { status: 403 }
       );
     }
 
@@ -248,9 +220,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Tên hoặc Tag Clan này đã được sử dụng.' }, { status: 400 });
     }
 
-    // Khởi tạo Clan, tự động gán người tạo làm LEADER và đóng góp 3 SP khởi tạo vào Clan
-    // Không xóa UserSpGrant và không trừ thời hạn supporterUntil của người dùng
-    const initialPledge = Math.max(0, Math.min(userSp, 3));
+    // Khởi tạo Clan miễn phí, tự động gán người tạo làm LEADER
     const newClan = await prisma.$transaction(async (tx) => {
       const c = await tx.clan.create({
         data: {
@@ -273,25 +243,10 @@ export async function POST(req: Request) {
         },
       });
 
-      if (initialPledge > 0) {
-        await tx.clanSpContribution.upsert({
-          where: { userId: user.id },
-          create: {
-            clanId: c.id,
-            userId: user.id,
-            spPledged: initialPledge,
-          },
-          update: {
-            clanId: c.id,
-            spPledged: initialPledge,
-          },
-        });
-      }
-
       return c;
     });
 
-    await syncAndGetClanSp(newClan.id);
+    await syncAndGetClanStatus(newClan.id);
     clearLeaderboardCache();
 
     return NextResponse.json({

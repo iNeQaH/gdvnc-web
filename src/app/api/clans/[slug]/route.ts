@@ -2,7 +2,7 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { requireAuth, getSessionUser } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateUserSp, getClanTier, syncAndGetClanSp } from '@/lib/clan';
+import { CLAN_DELETE_WEEKS, DEFAULT_CLAN_MAX_MEMBERS, getClanTier, syncAndGetClanStatus } from '@/lib/clan';
 import { isFullAdminRole, isSuperAdminUser } from '@/lib/roles';
 import { clipText, isHttpsUrl } from '@/lib/validate';
 import { publicApiError } from '@/lib/apiError';
@@ -91,17 +91,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           },
           orderBy: { joinedAt: 'asc' },
         },
-        contributions: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                supporterUntil: true,
-                spGrants: { select: { amount: true, expiresAt: true } },
-              },
-            },
-          },
-        },
       },
     });
 
@@ -109,8 +98,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       return NextResponse.json({ error: 'Không tìm thấy Clan.' }, { status: 404 });
     }
 
-    // Đồng bộ điểm SP và kiểm tra trạng thái ân hạn / tạm ngưng
-    const clan = await syncAndGetClanSp(rawClan.id);
+    // Đồng bộ trạng thái hoạt động, đóng băng/mở băng và Tier của Clan
+    const clan = await syncAndGetClanStatus(rawClan.id);
     if (!clan) {
       return NextResponse.json({ error: 'Lỗi tải Clan.' }, { status: 500 });
     }
@@ -373,23 +362,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       return (b.gdLevelId || 0) - (a.gdLevelId || 0);
     }).slice(0, 50);
 
-    // 3. Phân chia danh sách thành viên theo quyền hạn & đóng góp SP
-    // SP đóng góp của từng thành viên tự động clamp theo số SP tối đa hiện có (nếu hết supporter thì bằng 0)
-    const contribMap = new Map<string, number>();
-    for (const c of rawClan.contributions) {
-      const userMax = calculateUserSp(c.user);
-      const validPledge = Math.min(c.spPledged, userMax);
-      if (validPledge > 0) contribMap.set(c.userId, validPledge);
-    }
-
-    const mapMember = (m: any) => ({
-      ...m,
-      spPledged: contribMap.get(m.userId) || 0,
-    });
-
+    // 3. Phân chia danh sách thành viên theo quyền hạn
     const leaderRaw = rawClan.members.find((m) => m.role === 'LEADER');
     const leaderMember = leaderRaw
-      ? mapMember(leaderRaw)
+      ? leaderRaw
       : rawClan.leader
       ? {
           id: `leader-${rawClan.leader.id}`,
@@ -398,24 +374,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           role: 'LEADER',
           joinedAt: rawClan.createdAt,
           user: rawClan.leader,
-          spPledged: contribMap.get(rawClan.leader.id) || 0,
         }
       : null;
-    const modMembers = rawClan.members.filter((m) => m.role === 'MODERATOR').map(mapMember);
-    const nonModMembers = rawClan.members.filter((m) => m.role === 'MEMBER').map(mapMember);
-    const contributorMembers = nonModMembers.filter((m) => (m.spPledged || 0) > 0);
-    const regularMembers = nonModMembers.filter((m) => (m.spPledged || 0) <= 0);
+    const modMembers = rawClan.members.filter((m) => m.role === 'MODERATOR');
+    const regularMembers = rawClan.members.filter((m) => m.role === 'MEMBER');
 
     // 4. Kiểm tra trạng thái của người đang xem
     let myMembership = null;
     let myPendingRequest = null;
     let pendingRequests: any[] = [];
-    let myPledge = 0;
     if (sessionUser) {
       myMembership = rawClan.members.find((m) => m.userId === sessionUser.userId) || null;
-      const myContrib = rawClan.contributions.find((c) => c.userId === sessionUser.userId);
-      const myMax = myContrib ? calculateUserSp(myContrib.user) : 0;
-      myPledge = myContrib ? Math.min(myContrib.spPledged, myMax) : 0;
       if (!myMembership) {
         myPendingRequest = await prisma.clanJoinRequest.findUnique({
           where: {
@@ -450,7 +419,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       }
     }
 
-    const tierInfo = getClanTier(clan.totalSp);
+    const tierInfo = getClanTier(clan.totalActivityPoints);
 
     // Clan analytics: 8-mode rankings, snapshots, chart history & clan comparison data
     const { compareClans, serverTotals, top1Values } = await computeAllClanRankings();
@@ -487,26 +456,30 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         themeGradient: tierInfo.tier >= 2 ? rawClan.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (rawClan.clanTheme ?? null) : null,
         defaultClanMode: rawClan.defaultClanMode || 'CLASSIC',
-        totalSp: clan.totalSp,
+        activityPoints: clan.activityPoints,
+        bankedActivityPoints: clan.bankedActivityPoints,
+        totalActivityPoints: clan.totalActivityPoints,
         tier: tierInfo.tier,
         tierName: tierInfo.name,
-        maxMembers: tierInfo.maxMembers,
+        maxMembers: DEFAULT_CLAN_MAX_MEMBERS,
         memberCount: rawClan.members.length,
         isSuspended: clan.isSuspended,
-        gracePeriodUntil: clan.gracePeriodUntil,
+        isFrozen: clan.isSuspended,
+        inactiveWeeks: clan.inactiveWeeks,
+        weeksUntilDeletion: clan.weeksUntilDeletion ?? Math.max(0, CLAN_DELETE_WEEKS - (clan.inactiveWeeks || 0)),
+        gracePeriodUntil: null,
         leader: rawClan.leader,
         top5Beaten,
         creatorWorks: enrichedCreatorWorks,
         membersGrouped: {
           leader: leaderMember,
           mods: modMembers,
-          contributors: contributorMembers,
+          contributors: [],
           members: regularMembers,
         },
         myMembership,
         myPendingRequest,
         pendingRequests,
-        myPledge,
         createdAt: rawClan.createdAt,
         analytics: {
           currentStats,
@@ -539,18 +512,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
       where: { slug: slug.toLowerCase() },
       include: {
         members: { where: { userId: auth.userId } },
-        contributions: {
-          include: {
-            user: {
-              select: {
-                supporterUntil: true,
-                spGrants: {
-                  select: { amount: true, expiresAt: true },
-                },
-              },
-            },
-          },
-        },
       },
     });
     if (!clan) return NextResponse.json({ error: 'Không tìm thấy Clan.' }, { status: 404 });
@@ -570,9 +531,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
 
     const body = await req.json();
 
-    // Tính SP để kiểm tra quyền dùng gradient (chỉ Tier 2 trở lên)
-    const synced = await syncAndGetClanSp(clan.id);
-    const tierInfo = getClanTier(synced?.totalSp || 0);
+    // Tính điểm hoạt động để kiểm tra quyền dùng gradient (Tier 2+) và glow/theme (Tier 3+)
+    const synced = await syncAndGetClanStatus(clan.id);
+    const tierInfo = getClanTier(synced?.totalActivityPoints || 0);
 
     const updateData: any = {};
     if (body.description !== undefined) updateData.description = clipText(body.description, 1000)?.trim() || null;

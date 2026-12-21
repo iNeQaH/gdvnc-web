@@ -14,7 +14,7 @@ export const SITE_LINKS = {
   ],
   community: [
     { href: '/announcements', label: 'Thông Báo' },
-    { href: '/clan', label: 'Bang Hội Clan' },
+    { href: '/clan', label: 'Clan' },
     { href: '/guidelines', label: 'Quy Định Bảng Xếp Hạng' },
   ],
   support: [
@@ -23,7 +23,7 @@ export const SITE_LINKS = {
   navigation: [
     { href: '/leaderboard', label: 'Bảng Xếp Hạng' },
     { href: '/levels', label: 'Danh Sách Level' },
-    { href: '/clan', label: 'Bang Hội Clan' },
+    { href: '/clan', label: 'Clan' },
     { href: '/announcements', label: 'Thông Báo' },
     { href: '/guidelines', label: 'Quy Định' },
     { href: '/submit', label: 'Nộp Kỷ Lục' },

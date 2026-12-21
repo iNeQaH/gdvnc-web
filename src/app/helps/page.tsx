@@ -31,33 +31,36 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 ## 📌 1. TÀI KHOẢN, HỒ SƠ & XÁC MINH GD
 
 > **❓ Web GDVN này là gì?**
-> Cổng thông tin cộng đồng, bảng xếp hạng kỷ lục (*Demonlist, Platformer, Challenge*), hệ thống vinh danh Creator và mạng xã hội Bang hội (*Clan*) chính thức của cộng đồng Geometry Dash Việt Nam.
+> Cổng thông tin cộng đồng, bảng xếp hạng kỷ lục (*Demonlist, Platformer, Challenge*), hệ thống vinh danh Creator và hệ thống Clan chính thức của cộng đồng Geometry Dash Việt Nam.
 
 > **❓ Tên hiển thị (Display Name) khác gì Tên Geometry Dash (GD Username)?**
 > - **Tên hiển thị:** Biệt danh trên web (có thể tùy chỉnh màu sắc, font chữ, đổi tùy thích).
 > - **GD Username:** Nickname tài khoản GD trong game của bạn, dùng để đồng bộ chỉ số (*Stars, Moons, Demons*) và gán kỷ lục màn chơi.
 
 > **❓ Tại sao hồ sơ của tôi báo "Chưa xác minh" (Unverified)?**
-> Không bắt buộc để lướt web. Nhưng nếu muốn các kỷ lục cũ được gán vào tài khoản và có tên chính thức trên BXH, bạn hãy gửi bằng chứng (*link YouTube / Profile GD*) tại kênh hỗ trợ hoặc Discord để Admin cấp tích xanh xác minh.
+> Không bắt buộc để lướt web. Nhưng nếu muốn các kỷ lục cũ được gán vào tài khoản, tạo Clan và có tên chính thức trên BXH, bạn hãy gửi bằng chứng (*link YouTube / Profile GD*) tại mục Gửi Yêu Cầu Hỗ Trợ hoặc Discord để Admin cấp tích xanh xác minh.
 
 > **❓ Tại sao Stars, Moons, Demons trên profile của tôi bằng 0 hoặc không cập nhật?**
 > Hệ thống áp dụng cơ chế tự đồng bộ: Chỉ số chỉ cập nhật khi **chính bạn tự đăng nhập và xem trang cá nhân của mình**. Ngoài ra, tài khoản GD cần có thứ hạng toàn cầu (*Global Rank trong game*) và thời gian giãn cách giữa các lần đồng bộ là 5 phút.
 
 > **❓ Làm sao để đổi avatar, ảnh bìa, màu tên, font chữ và viền phát sáng (Glow)?**
-> Vào **Cài đặt (Settings)** -> tab **Trang cá nhân**. Các tính năng cao cấp như đổi màu tên Gradient, font chữ độc quyền, hiệu ứng phát sáng Neon Glow và viền RGB là đặc quyền dành cho thành viên **Supporter**.
+> Vào **Cài đặt (Settings)** -> tab **Thông tin cá nhân**. Các tính năng cao cấp như đổi màu tên Gradient, font chữ độc quyền, hiệu ứng phát sáng Neon Glow và viền RGB là đặc quyền dành cho thành viên **Supporter**.
 
 ---
 
-## 🏆 2. BẢNG XẾP HẠNG & DANH SÁCH MÀN CHƠI
+## 🏆 2. BẢNG XẾP HẠNG & HỆ THỐNG TÍNH ĐIỂM MỚI
 
-> **❓ Điểm Pt là gì? Khác gì Star trong game?**
-> Điểm Pt phản ánh trình độ kỹ năng thực tế khi bạn beat các màn chơi khó trên Demonlist (tính theo công thức điểm gốc AREDL, Top 1 = 5000 Pt). Điểm tổng Profile được sắp xếp theo độ khó/điểm từ cao đến thấp và nhân **tỷ trọng theo thứ hạng Top z trong Profile**: Top 1 (**100%**), Top 2 (**90%**), Top 3 (**80%**), Top 4 (**65%**), Top 5 (**55%**), Top 6–10 (**30%**), Top 11–50 (**18%**), Top 51–100 (**6%**), Top 101–200 (**3%**), Top 201–500 (**1%**), Top 501+ (**0.5%**), giúp ưu tiên chất lượng kỷ lục mà vẫn ghi nhận số lượng màn đã hoàn thành.
+> **❓ Điểm Pt là gì? Công thức tính điểm mới hoạt động ra sao?**
+> Điểm Pt phản ánh trình độ kỹ năng thực tế khi bạn hoàn thành các màn chơi trên hệ thống:
+> - **Điểm gốc màn chơi (Base Pt):** Tính theo công thức chính thức **AREDL** (Top 1 = **5000 Pt**), dải điểm tự động co giãn theo tổng số Extreme Demon xếp hạng hiện tại.
+> - **Level Unrated / Dưới Extreme Demon:** Mọi level Classic/Platformer chưa được rate hoặc nằm ngoài bảng và có độ khó dưới Extreme Demon (kể cả VN List) nhận **0 Pt**. Các màn **Challenge List** tính riêng vào **Challenge Pt**.
+> - **Tỷ trọng bậc thang Top z trong Profile:** Các kỷ lục trong từng chế độ (*Classic, Platformer, Challenge*) được sắp xếp từ điểm cao xuống thấp và nhân tỷ trọng theo thứ tự **Top z**: Top 1 (**100%**), Top 2 (**90%**), Top 3 (**80%**), Top 4 (**65%**), Top 5 (**55%**), Top 6–10 (**30%**), Top 11–50 (**18%**), Top 51–100 (**6%**), Top 101–200 (**3%**), Top 201–500 (**1%**), Top 501+ (**0.5%**).
 
 > **❓ Tôi vừa beat một Demon, tại sao trên BXH chưa có tên?**
 > Bạn cần quay video quá trình chơi và nộp tại trang **Nộp Kỷ Lục (Submit)**. Sau khi Ban Quản trị kiểm duyệt hợp lệ, điểm số và thứ hạng của bạn sẽ tự động xuất hiện.
 
 > **❓ Các danh sách màn chơi trên web khác nhau thế nào?**
-> - **Classic Demonlist:** Top 1000 màn chơi truyền thống khó nhất (#1 đến #1000).
+> - **Classic Demonlist:** Danh sách các màn chơi Extreme Demon truyền thống khó nhất (đồng bộ tự động Pointercrate + AREDL).
 > - **Platformerlist:** Danh sách các màn chơi chế độ đi cảnh (Platformer).
 > - **Challenge List:** Các màn thử thách kỹ năng ngắn, độ khó cực hạn (Wave, Ship...).
 > - **VN List:** Tổng hợp các màn chơi do cộng đồng Creator Việt Nam sáng tác.
@@ -67,7 +70,7 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 ## 📝 3. NỘP KỶ LỤC & HƯỚNG DẪN DUYỆT (SUBMIT)
 
 > **❓ Nộp kỷ lục cần điền những gì?**
-> Bạn chọn màn chơi, nhập phần trăm hoàn thành (*hoặc thời gian mili-giây với Platformer*), điền Hz/FPS, thiết bị chơi và dán link video YouTube chứng minh.
+> Bạn chọn màn chơi (*hoặc nhập ID bản LDM đã được liên kết*), nhập phần trăm hoàn thành (*hoặc thời gian mili-giây với Platformer*), điền Hz/FPS, thiết bị chơi và dán link video YouTube chứng minh.
 
 > **❓ Video bằng chứng cần đáp ứng yêu cầu gì để không bị từ chối?**
 > Video phải rõ nét, liền mạch (*không cắt ghép*), quay từ màn hình chọn level đến khi hoàn thành, có tiếng bấm chuột/phím (*clicks/taps*) rõ ràng đối với các level khó. Xem chi tiết tại trang **Quy định (Guidelines)**.
@@ -76,30 +79,40 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 
 ## 🛡️ 4. HỆ THỐNG CLAN & ĐIỂM HOẠT ĐỘNG
 
-> **❓ Clan là gì? Làm sao để tham gia?**
-> Clan là bang hội nơi các người chơi cùng gắn bó và thi đua cày điểm. Bạn vào mục **Clan**, chọn Clan mình thích và bấm **Gửi đơn gia nhập**.
+> **❓ Clan là gì? Làm sao để tham gia hoặc tạo Clan?**
+> Clan là đội nhóm nơi các người chơi cùng gắn bó và thi đua cày điểm. Bạn vào mục **Clan**, chọn Clan mình thích và bấm **Gửi đơn gia nhập**.
+> - **Tạo Clan miễn phí:** Bất kỳ thành viên nào đã xác minh tài khoản Geometry Dash (*GD Verified*) và chưa thuộc Clan nào đều có thể tạo Clan riêng hoàn toàn miễn phí.
+> - **Sức chứa mặc định:** Mỗi Clan khi tạo mặc định có giới hạn **100 thành viên**, không bị giới hạn theo Tier.
 
-> **❓ Điều kiện tự lập Clan riêng là gì?**
-> Bạn cần sở hữu tối thiểu **3 SP Coin** (*tương đương ít nhất 3 tháng Supporter*) hoặc thuộc nhóm Ban Quản trị.
+> **❓ Cấp bậc Tier của Clan tính như thế nào?**
+> Clan nâng cấp Tier dựa trên **tổng Điểm hoạt động tích lũy** của Clan:
+> - **Tier 1 (0 – 499 điểm):** Sức chứa 100 thành viên, tùy chỉnh màu Tag đơn sắc.
+> - **Tier 2 (500 – 1,999 điểm):** Mở khóa màu Tag Gradient 2 màu & Theme Gradient trang Clan.
+> - **Tier 3 (2,000 – 4,999 điểm):** Mở khóa hiệu ứng viền phát sáng Glow Conic & giao diện Theme Clan đặc biệt.
+> - **Tier 4 (Từ 5,000 điểm trở lên):** Mở khóa khung thẻ Animated Mythic Glow & Huy hiệu Tier 4.
 
-> **❓ "Điểm hoạt động Clan" (Daily Activity Points) tính như thế nào?**
-> Điểm làm mới mỗi ngày (múi giờ Việt Nam):
-> - Mỗi **Star** cày thêm trong ngày: **+1 điểm**.
-> - Mỗi **Moon** cày thêm trong ngày: **+1 điểm**.
-> - Mỗi **Demon** cày thêm trong ngày: **+10 điểm**.
-> *Lưu ý: Chỉ tính điểm cày mới trong ngày, không tính dồn số sao quá khứ. Tự động cập nhật khi bạn xem trang profile cá nhân.*
+> **❓ "Điểm hoạt động" (Weekly Activity Points) tính như thế nào?**
+> Chu kỳ tính theo **tuần** (reset lúc 07:00 sáng Thứ Hai giờ Việt Nam):
+> - Mỗi **Star** cày thêm trong tuần: **+1 điểm**.
+> - Mỗi **Moon** cày thêm trong tuần: **+1 điểm**.
+> - Mỗi **Demon** cày thêm trong tuần: **+10 điểm**.
+> - **Điểm hoạt động tuần của Clan** bằng tổng điểm của **Top 5 thành viên** cao nhất tuần đó và được cộng dồn vào điểm tích lũy Tier của Clan.
+> *Lưu ý: Chỉ tính điểm cày mới so với đầu tuần và tự động cập nhật khi bạn xem trang profile cá nhân.*
+
+> **❓ Quy tắc duy trì Clan (Đóng băng & Huỷ Clan):**
+> - Nếu Clan có **0 điểm hoạt động trong 3 tuần liên tiếp**, Clan sẽ bị **đóng băng** (không thể gửi đơn hoặc duyệt thêm thành viên mới). Nếu thành viên hiện tại cày có điểm hoạt động trở lại trước tuần thứ 6, Clan sẽ **tự động mở băng**.
+> - Nếu Clan tiếp tục có **0 điểm hoạt động đủ 6 tuần liên tiếp**, hệ thống sẽ **huỷ và xoá Clan khỏi danh sách**; toàn bộ thành viên trong Clan đó sẽ mất Clan.
 
 ---
 
-## 💎 5. GÓI SUPPORTER, SP COIN & ỦNG HỘ SERVER
+## 💎 5. GÓI SUPPORTER & ỦNG HỘ SERVER
 
 > **❓ Gói Supporter là gì? Làm sao để ủng hộ?**
 > Gói ủng hộ duy trì chi phí máy chủ và vận hành website. Bạn vào trang **Ủng Hộ (Support)**, chọn gói và quét mã QR chuyển khoản (hệ thống tự động kích hoạt sau 30 giây qua cổng SePay).
 
 > **❓ Đặc quyền dành riêng cho Supporter:**
 > - Nhận huy hiệu **Trái tim Supporter** trên toàn hệ thống.
-> - Tặng SP Coin để thành lập hoặc nâng cấp sức chứa Clan.
-> - Mở khóa toàn bộ theme cao cấp (\`mint\`, \`peach\`, \`lavender\`...).
+> - Mở khóa toàn bộ theme cao cấp (\`mint\`, \`peach\`, \`lavender\`, \`sakura\`...).
 > - Tự do tùy biến phong cách tên: Màu Gradient, Neon Glow, Font chữ riêng.
 > - Xuất hiện trong bảng vinh danh **Best Support / Hall of Fame** trên trang chủ.
 `;

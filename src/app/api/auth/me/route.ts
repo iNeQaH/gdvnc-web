@@ -42,7 +42,6 @@ export async function GET() {
       classicPt: true,
       platformerPt: true,
       creatorPoints: true,
-      spPoints: true,
       supporterUntil: true,
       profileTheme: true,
       profileConfig: true,
@@ -70,22 +69,18 @@ export async function GET() {
               color: true,
               colorGradient: true,
               isSuspended: true,
-              contributions: {
+              totalActivityPoints: true,
+              members: {
+                where: { user: { isBanned: false } },
                 select: {
                   userId: true,
-                  spPledged: true,
                   user: {
                     select: {
-                      supporterUntil: true,
-                      spGrants: {
-                        select: { amount: true, expiresAt: true },
-                      },
+                      activityPoints: true,
+                      activityDate: true,
                     },
                   },
                 },
-              },
-              members: {
-                select: { userId: true },
               },
             },
           },

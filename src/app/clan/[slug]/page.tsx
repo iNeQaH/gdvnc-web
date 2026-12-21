@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import {
   Users,
   Shield,
-  Coins,
   Crown,
   ShieldCheck,
   Settings,
@@ -44,7 +43,7 @@ import { useToast } from '@/components/GlobalToast';
 import { UserDisplayName } from '@/components/UserDisplayName';
 import JoinClanModal from '@/components/clan/JoinClanModal';
 import ClanDiscordMemberSidebar from '@/components/clan/ClanDiscordMemberSidebar';
-import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
+import { getClanTier } from '@/lib/clanTypes';
 import { useTheme, ThemeType } from '@/components/ThemeProvider';
 import { ChristmasDecorations } from '@/components/ChristmasDecorations';
 import ProfileStatsChartBox from '@/components/profile/ProfileStatsChartBox';
@@ -972,18 +971,12 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
   const [clan, setClan] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [userSp, setUserSp] = useState<number>(0);
-
   // Modals
-  const [isDonateOpen, setIsDonateOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [isRosterOpen, setIsRosterOpen] = useState(false);
 
   // Actions state
   const [isActivityInfoOpen, setIsActivityInfoOpen] = useState(false);
-  const [pledgeAmount, setPledgeAmount] = useState<number>(1);
-  const [withdrawAmount, setWithdrawAmount] = useState<number>(1);
-  const [spModalTab, setSpModalTab] = useState<'upgrade' | 'withdraw'>('upgrade');
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadClanData = async () => {
@@ -1033,7 +1026,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
           .then((data) => {
             if (data.success && data.user) {
               setCurrentUser(data.user);
-              setUserSp(calculateUserSp(data.user));
             }
           })
           .catch(() => {});
@@ -1054,25 +1046,16 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
   const isOwnerWeb =
     currentUser?.role === 'ADMIN' && currentUser?.username?.toLowerCase() === 'ineqah';
   const canManageClan = isLeader || isClanMod || isOwnerWeb;
-  const tierInfo = getClanTier(clan.totalSp);
+  const totalActivityPoints = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
+  const tierInfo = getClanTier(totalActivityPoints);
 
   const videoEmbedUrl = getYouTubeEmbedUrl(clan.videoUrl);
 
-  // Open Donate / Manage SP Modal
-  const handleOpenDonateModal = () => {
-    const currentPledged = clan?.myPledge || 0;
-    setPledgeAmount(currentPledged);
-    setWithdrawAmount(currentPledged > 0 ? currentPledged : 1);
-    setSpModalTab('upgrade');
-    setIsDonateOpen(true);
-  };
-
   // Leave Clan
   const handleLeave = () => {
-    const myPledged = clan?.myPledge || 0;
     const confirmMsg = isEn
-      ? `Are you sure you want to leave this Clan? All your pledged SP coins (${myPledged} SP) will be automatically refunded to your account.`
-      : `Bạn có chắc chắn muốn rời khỏi Clan này không? Toàn bộ ${myPledged} SP Coin bạn đã đóng góp sẽ được tự động rút và hoàn lại về tài khoản của bạn.`;
+      ? 'Are you sure you want to leave this Clan?'
+      : 'Bạn có chắc chắn muốn rời khỏi Clan này không?';
 
     showConfirm(
       confirmMsg,
@@ -1084,7 +1067,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
           });
           const data = await res.json();
           if (res.ok && data.success) {
-            showToast(data.message || (isEn ? 'Left the Clan and refunded all SP.' : 'Đã rời khỏi Clan và tự động hoàn trả SP.'), 'success');
+            showToast(data.message || (isEn ? 'Left the Clan.' : 'Đã rời khỏi Clan.'), 'success');
             loadClanData();
           } else {
             showToast(data.error || (isEn ? 'Could not leave Clan.' : 'Không thể rời Clan.'), 'error');
@@ -1128,65 +1111,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
     );
   };
 
-  // Donate / Pledge SP Coin
-  const handleDonate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pledgeAmount <= (clan?.myPledge || 0)) {
-      showToast(isEn ? 'Please choose a higher SP amount to upgrade.' : 'Vui lòng chọn mức SP lớn hơn mức hiện tại để nâng cấp.', 'error');
-      return;
-    }
-    setActionLoading(true);
-    try {
-      const res = await fetch(`/api/clans/${clan.slug}/donate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: pledgeAmount }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast(data.message || (isEn ? 'Successfully upgraded Clan SP!' : 'Đã nâng cấp SP Clan thành công!'), 'success');
-        setIsDonateOpen(false);
-        loadClanData();
-      } else {
-        showToast(data.error || (isEn ? 'Could not update SP.' : 'Không thể cập nhật SP.'), 'error');
-      }
-    } catch {
-      showToast(isEn ? 'Server connection error.' : 'Lỗi kết nối máy chủ.', 'error');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // Withdraw SP Coin
-  const handleWithdraw = async (amountToWithdraw?: number) => {
-    const currentPledged = clan?.myPledge || 0;
-    const toWithdraw = amountToWithdraw !== undefined ? amountToWithdraw : withdrawAmount;
-    if (toWithdraw <= 0 || toWithdraw > currentPledged) {
-      showToast(isEn ? `You can only withdraw up to ${currentPledged} SP.` : `Bạn chỉ có thể rút tối đa ${currentPledged} SP Coin.`, 'error');
-      return;
-    }
-    setActionLoading(true);
-    try {
-      const res = await fetch(`/api/clans/${clan.slug}/donate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'withdraw', amount: toWithdraw }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast(data.message || (isEn ? 'Withdrew SP successfully!' : 'Đã rút SP Coin thành công!'), 'success');
-        setIsDonateOpen(false);
-        loadClanData();
-      } else {
-        showToast(data.error || (isEn ? 'Could not withdraw SP.' : 'Không thể rút SP Coin.'), 'error');
-      }
-    } catch {
-      showToast(isEn ? 'Server connection error.' : 'Lỗi kết nối máy chủ.', 'error');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   // Member management: promote / demote
   const handleRoleChange = async (memberId: string, newRole: 'MODERATOR' | 'MEMBER') => {
     try {
@@ -1211,8 +1135,8 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
   const handleKick = (memberId: string, username: string) => {
     showConfirm(
       isEn
-        ? `Kick [${username}]? This member will be removed from the Clan and their pledged SP coins will be revoked.`
-        : `Trục xuất [${username}]? Thành viên này sẽ bị xóa khỏi Clan và số SP đóng góp của họ sẽ bị thu hồi.`,
+        ? `Kick [${username}]? This member will be removed from the Clan.`
+        : `Trục xuất [${username}]? Thành viên này sẽ bị xóa khỏi Clan.`,
       async () => {
         try {
           const res = await fetch(`/api/clans/${clan.slug}/members/${memberId}`, {
@@ -1266,29 +1190,26 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
   const isTier3 = tierInfo.tier >= 3;
   const isTier4 = tierInfo.tier >= 4;
 
-  let targetSp = 3;
-  let targetTierName = 'Tier 1';
-  if (clan.totalSp >= 50) {
-    targetSp = clan.totalSp;
+  let targetActivity = 500;
+  let targetTierName = 'Tier 2';
+  if (totalActivityPoints >= 5000) {
+    targetActivity = totalActivityPoints;
     targetTierName = 'Tier 4';
-  } else if (clan.totalSp >= 20) {
-    targetSp = 50;
+  } else if (totalActivityPoints >= 2000) {
+    targetActivity = 5000;
     targetTierName = 'Tier 4';
-  } else if (clan.totalSp >= 10) {
-    targetSp = 20;
+  } else if (totalActivityPoints >= 500) {
+    targetActivity = 2000;
     targetTierName = 'Tier 3';
-  } else if (clan.totalSp >= 3) {
-    targetSp = 10;
-    targetTierName = 'Tier 2';
   } else {
-    targetSp = 3;
-    targetTierName = 'Tier 1';
+    targetActivity = 500;
+    targetTierName = 'Tier 2';
   }
 
   const progressPercentage =
-    clan.totalSp >= 50
+    totalActivityPoints >= 5000
       ? 100
-      : Math.min(100, Math.max(0, Math.round((clan.totalSp / targetSp) * 100)));
+      : Math.min(100, Math.max(0, Math.round((totalActivityPoints / targetActivity) * 100)));
 
   // Theme tùy chỉnh toàn trang Clan
   const clanThemeStyle: React.CSSProperties & Record<string, string> = {};
@@ -1422,42 +1343,32 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
       )}
 
       <div className={`relative z-[1] max-w-6xl mx-auto space-y-6 transition-all duration-300 ease-in-out ${isRosterOpen ? 'xl:-translate-x-14 2xl:-translate-x-16' : ''}`}>
-        {/* GRACE PERIOD & SUSPENSION WARNING BANNER */}
+        {/* FROZEN & INACTIVITY WARNING BANNER */}
         {clan.isSuspended ? (
-          <div className="p-4 sm:p-5 rounded-2xl border-2 border-red-500/50 bg-red-500/10 text-red-400 flex items-start gap-3 shadow-lg">
-            <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+          <div className="p-4 sm:p-5 rounded-2xl border-2 border-sky-500/50 bg-sky-500/10 text-sky-400 flex items-start gap-3 shadow-lg">
+            <AlertTriangle className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs">
-              <h4 className="font-black text-sm text-red-400 uppercase tracking-wider">
-                {isEn ? 'Clan Temporarily Suspended' : 'Clan Đang Bị Tạm Ngưng Hoạt Động'}
+              <h4 className="font-black text-sm text-sky-400 uppercase tracking-wider">
+                {isEn ? `Clan Frozen (${clan.inactiveWeeks || 3}/6 Weeks Inactive)` : `Clan Đang Bị Đóng Băng (${clan.inactiveWeeks || 3}/6 Tuần 0 Điểm)`}
               </h4>
               <p className="ui-dim leading-relaxed">
                 {isEn
-                  ? 'Clan does not meet the minimum 3 SP requirement to remain active. Members need to donate at least 3 SP to reactivate Clan features and visibility.'
-                  : 'Clan hiện không đủ 3 SP tối thiểu để duy trì hoạt động. Các thành viên cần đóng góp tối thiểu 3 SP để mở khóa lại các tính năng và hiển thị của Clan.'}
+                  ? 'This Clan had 0 Activity Points for 3 consecutive weeks and is currently frozen (new players cannot join). Earn Activity Points before week 6 to automatically unfreeze it; otherwise the Clan will be permanently deleted at week 6.'
+                  : 'Clan đã có 0 điểm hoạt động trong 3 tuần liên tiếp nên bị đóng băng (không thể nhận thêm thành viên). Thành viên hiện tại chỉ cần cày có điểm hoạt động trở lại trước tuần thứ 6 để tự động mở băng; nếu đủ 6 tuần liên tiếp 0 điểm, Clan sẽ bị huỷ và xoá khỏi danh sách.'}
               </p>
             </div>
           </div>
-        ) : clan.gracePeriodUntil && new Date(clan.gracePeriodUntil) > new Date() ? (
+        ) : (clan.inactiveWeeks || 0) > 0 ? (
           <div className="p-4 sm:p-5 rounded-2xl border-2 border-amber-500/50 bg-amber-500/10 text-amber-400 flex items-start gap-3 shadow-lg">
             <Clock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-            <div className="space-y-1.5 text-xs flex-1">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <h4 className="font-black text-sm text-amber-400 uppercase tracking-wider flex items-center gap-2">
-                  <span>{isEn ? '7-Day Grace Period Active' : 'Đang Trong Thời Gian Ân Hạn 7 Ngày'}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
-                    {Math.max(1, Math.ceil((new Date(clan.gracePeriodUntil).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))}{' '}
-                    {isEn ? 'days left' : 'ngày còn lại'}
-                  </span>
-                </h4>
-              </div>
+            <div className="space-y-1 text-xs flex-1">
+              <h4 className="font-black text-sm text-amber-400 uppercase tracking-wider">
+                {isEn ? `Inactivity Notice (${clan.inactiveWeeks}/3 Weeks Until Freeze)` : `Cảnh Báo Không Hoạt Động (${clan.inactiveWeeks}/3 Tuần)`}
+              </h4>
               <p className="ui-dim leading-relaxed">
-                {clan.memberCount > tierInfo.maxMembers
-                  ? isEn
-                    ? `Clan has been demoted to ${tierInfo.name} (max ${tierInfo.maxMembers} members) but currently has ${clan.memberCount} members. You have until ${new Date(clan.gracePeriodUntil).toLocaleDateString('vi-VN')} to donate SP and regain a higher tier. Otherwise, ${clan.memberCount - tierInfo.maxMembers} excess members will be automatically evicted!`
-                    : `Clan đã bị hạ cấp xuống ${tierInfo.name} (sức chứa tối đa ${tierInfo.maxMembers} thành viên) nhưng đang có ${clan.memberCount} thành viên. Clan có thời gian ân hạn đến ngày ${new Date(clan.gracePeriodUntil).toLocaleDateString('vi-VN')} để bù SP nâng Tier. Hết thời gian này, ${clan.memberCount - tierInfo.maxMembers} thành viên vượt giới hạn sẽ tự động bị mời ra khỏi Clan!`
-                  : isEn
-                    ? `Clan currently has ${clan.totalSp}/3 SP (below Tier 1 minimum). Please donate SP before ${new Date(clan.gracePeriodUntil).toLocaleDateString('vi-VN')} to avoid Clan suspension!`
-                    : `Clan hiện chỉ có ${clan.totalSp}/3 SP (dưới mức 3 SP tối thiểu của Tier 1). Vui lòng đóng góp SP trước ngày ${new Date(clan.gracePeriodUntil).toLocaleDateString('vi-VN')} để tránh bị tạm ngưng hoạt động!`}
+                {isEn
+                  ? `Clan has had 0 Activity Points for ${clan.inactiveWeeks} consecutive week(s). At 3 consecutive weeks with 0 points, the Clan will be frozen, and at 6 weeks it will be deleted.`
+                  : `Clan đã có 0 điểm hoạt động trong ${clan.inactiveWeeks} tuần liên tiếp. Nếu đạt 3 tuần liên tiếp 0 điểm sẽ bị đóng băng, và 6 tuần liên tiếp sẽ bị huỷ Clan.`}
               </p>
             </div>
           </div>
@@ -1550,17 +1461,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
 
             {/* Action Buttons */}
             <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-              {myMembership && (
-                <button
-                  type="button"
-                  onClick={handleOpenDonateModal}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer hover:border-amber-400/50 shadow-xs"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
-                >
-                  <Coins className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                  <span>{isEn ? 'Upgrade Clan' : 'Nâng cấp Clan'}</span>
-                </button>
-              )}
 
               {myMembership && !isLeader && (
                 <button
@@ -1643,18 +1543,18 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
               borderColor: 'var(--border-subtle)',
             }}
           >
-            {/* SP Progress (7 cols) */}
+            {/* Activity Points Tier Progress (7 cols) */}
             <div className="md:col-span-7 space-y-2 min-w-0">
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Coins className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-                  <span className="font-bold text-xs ui-title">{isEn ? 'SP Coin Progress' : 'Tiến trình SP Coin'}</span>
+                  <Flame className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+                  <span className="font-bold text-xs ui-title">{isEn ? 'Activity Tier Progress' : 'Tiến trình Điểm Hoạt Động'}</span>
                   <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                    {clan.totalSp >= 50 ? (isEn ? 'Max Level (Tier 4)' : 'Cấp tối đa (Tier 4)') : (isEn ? `Target ${targetTierName}` : `Mục tiêu ${targetTierName}`)}
+                    {totalActivityPoints >= 5000 ? (isEn ? 'Max Level (Tier 4)' : 'Cấp tối đa (Tier 4)') : (isEn ? `Target ${targetTierName}` : `Mục tiêu ${targetTierName}`)}
                   </span>
                 </div>
                 <div className="font-mono text-xs font-black text-amber-700 dark:text-amber-300">
-                  {clan.totalSp} / {targetSp} SP
+                  {totalActivityPoints.toLocaleString()} / {targetActivity.toLocaleString()} {isEn ? 'Pts' : 'Điểm'}
                 </div>
               </div>
 
@@ -1676,9 +1576,9 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
 
               <div className="flex items-center justify-between text-[11px] ui-dim">
                 <span className="font-medium">
-                  {clan.totalSp >= 50
+                  {totalActivityPoints >= 5000
                     ? (isEn ? 'Clan has reached the maximum tier!' : 'Clan đang ở cấp bậc cao nhất!')
-                    : (isEn ? `Need ${Math.max(0, targetSp - clan.totalSp)} more SP to reach ${targetTierName}` : `Cần thêm ${Math.max(0, targetSp - clan.totalSp)} SP để lên ${targetTierName}`)}
+                    : (isEn ? `Need ${Math.max(0, targetActivity - totalActivityPoints).toLocaleString()} more points to reach ${targetTierName}` : `Cần thêm ${Math.max(0, targetActivity - totalActivityPoints).toLocaleString()} điểm hoạt động để lên ${targetTierName}`)}
                 </span>
                 <span className="font-mono font-black text-amber-700 dark:text-amber-300">{progressPercentage}%</span>
               </div>
@@ -1960,340 +1860,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
           </div>
         </div>
 
-        {/* MODAL: DONATE / WITHDRAW SP */}
-        {isDonateOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div
-              className="w-full max-w-md rounded-2xl border shadow-2xl p-6 space-y-4"
-              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)' }}
-            >
-              <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
-                <h3 className="text-base font-bold ui-title flex items-center gap-2 text-amber-500 dark:text-amber-400">
-                  <Coins className="w-5 h-5" /> {isEn ? 'Upgrade Clan' : 'Nâng cấp Clan'}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setIsDonateOpen(false)}
-                  className="p-1.5 rounded-lg ui-dim hover:text-red-500 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Stats Overview */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div
-                  className="p-3 rounded-xl border space-y-1"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                >
-                  <span className="ui-dim text-[11px] font-semibold">{isEn ? 'Your total SP Coins:' : 'Tổng SP của bạn:'}</span>
-                  <div className="font-mono text-sm text-pink-500 dark:text-pink-400 font-black">{userSp} SP</div>
-                </div>
-
-                <div
-                  className="p-3 rounded-xl border space-y-1"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                >
-                  <span className="ui-dim text-[11px] font-semibold">{isEn ? 'Contributed to Clan:' : 'Đã đóng góp vào Clan:'}</span>
-                  <div className="font-mono text-sm text-amber-500 dark:text-amber-400 font-black">{clan?.myPledge || 0} SP</div>
-                </div>
-              </div>
-
-              {/* Segmented Mode Selector */}
-              <div className="p-1 rounded-xl border flex items-center gap-1 text-xs font-bold" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                <button
-                  type="button"
-                  onClick={() => setSpModalTab('upgrade')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                    spModalTab === 'upgrade'
-                      ? 'bg-amber-500 text-black shadow-xs'
-                      : 'ui-dim hover:opacity-80'
-                  }`}
-                >
-                  {isEn ? 'Upgrade' : 'Nâng cấp'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSpModalTab('withdraw')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                    spModalTab === 'withdraw'
-                      ? 'bg-red-500 text-white shadow-xs'
-                      : 'ui-dim hover:opacity-80'
-                  }`}
-                >
-                  {isEn ? 'Withdraw SP' : 'Rút SP'} {(clan?.myPledge || 0) > 0 && `(${clan.myPledge})`}
-                </button>
-              </div>
-
-              {/* TAB 1: UPGRADE / PLEDGE */}
-              {spModalTab === 'upgrade' && (
-                <form onSubmit={handleDonate} className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold ui-title">
-                        {isEn ? 'Target SP pledged to Clan:' : 'Mức SP đóng góp cho Clan:'}
-                      </label>
-                      <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-500 dark:text-amber-400">
-                        {pledgeAmount} SP
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={pledgeAmount <= (clan?.myPledge || 0)}
-                        onClick={() => setPledgeAmount((prev) => Math.max(clan?.myPledge || 0, prev - 1))}
-                        className="w-9 h-9 rounded-xl border flex items-center justify-center font-bold text-sm cursor-pointer hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                        style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-
-                      <input
-                        type="range"
-                        min={clan?.myPledge || 0}
-                        max={Math.max(clan?.myPledge || 0, userSp)}
-                        value={pledgeAmount}
-                        disabled={userSp <= (clan?.myPledge || 0)}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value, 10) || (clan?.myPledge || 0);
-                          setPledgeAmount(Math.max(clan?.myPledge || 0, val));
-                        }}
-                        className="flex-1 accent-amber-500 cursor-pointer disabled:opacity-40"
-                      />
-
-                      <button
-                        type="button"
-                        disabled={pledgeAmount >= userSp}
-                        onClick={() => setPledgeAmount((prev) => Math.min(userSp, prev + 1))}
-                        className="w-9 h-9 rounded-xl border flex items-center justify-center font-bold text-sm cursor-pointer hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                        style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {[
-                        { val: clan?.myPledge || 0, label: `Hiện tại (${clan?.myPledge || 0} SP)` },
-                        { val: (clan?.myPledge || 0) + 1, label: '+1 SP' },
-                        { val: (clan?.myPledge || 0) + 3, label: '+3 SP' },
-                        { val: userSp, label: `Tối đa (${userSp} SP)` },
-                      ]
-                        .filter((item, idx, self) => item.val <= userSp && item.val >= (clan?.myPledge || 0) && self.findIndex((i) => i.val === item.val) === idx)
-                        .map((chip) => (
-                          <button
-                            key={chip.label}
-                            type="button"
-                            onClick={() => setPledgeAmount(chip.val)}
-                            className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
-                              pledgeAmount === chip.val ? 'ring-2 ring-amber-500 bg-amber-500/15 text-amber-500' : 'hover:opacity-80'
-                            }`}
-                            style={{ borderColor: 'var(--border-ui)', backgroundColor: pledgeAmount === chip.val ? undefined : 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                          >
-                            {chip.label}
-                          </button>
-                        ))}
-                    </div>
-
-                    {/* Hiệu lực sau khi lưu: (tổng số SP dự kiến) + (Số SP đóng góp) [Tier] */}
-                    {(() => {
-                      const delta = pledgeAmount - (clan?.myPledge || 0);
-                      const currentClanSp = clan?.totalSp ?? clan?.effectiveSp ?? 0;
-                      const projectedClanSp = Math.max(0, currentClanSp + delta);
-                      const projectedTier = getClanTier(projectedClanSp);
-                      return (
-                        <div className="p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
-                          <span className="ui-dim">{isEn ? 'Effective after save:' : 'Hiệu lực sau khi lưu:'}</span>
-                          <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-1 font-mono font-black text-xs">
-                              <span className="text-sm ui-title">{projectedClanSp}</span>
-                              <span className={delta > 0 ? "text-emerald-500 font-bold" : "ui-dim"}>
-                                ({delta >= 0 ? `+${delta}` : delta})
-                              </span>
-                            </div>
-                            <ClanTierBadge
-                              tier={projectedTier.tier}
-                              name={projectedTier.name}
-                              cleanThemeColor={cleanThemeColor}
-                              isDark={isDark}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <button
-                      type="button"
-                      onClick={() => setIsDonateOpen(false)}
-                      className="px-4 py-2 rounded-xl text-xs font-bold ui-dim border cursor-pointer"
-                      style={{ borderColor: 'var(--border-ui)' }}
-                    >
-                      {isEn ? 'Cancel' : 'Hủy'}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={actionLoading || pledgeAmount <= (clan?.myPledge || 0)}
-                      className="px-5 py-2 rounded-xl text-xs font-bold text-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: '#f59e0b' }}
-                    >
-                      {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4" />}
-                      {actionLoading
-                        ? (isEn ? 'Saving...' : 'Đang lưu...')
-                        : (isEn ? 'Confirm Upgrade' : 'Xác nhận nâng cấp')}
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {/* TAB 2: WITHDRAW */}
-              {spModalTab === 'withdraw' && (
-                <div className="space-y-4">
-                  {(clan?.myPledge || 0) <= 0 ? (
-                    <div className="p-4 rounded-xl border text-center space-y-2 text-xs ui-dim" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                      <AlertTriangle className="w-6 h-6 text-amber-500 mx-auto" />
-                      <p>
-                        {isEn
-                          ? 'You have not pledged any SP coins to this Clan yet.'
-                          : 'Bạn chưa đóng góp SP Coin nào vào Clan này để rút.'}
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold ui-title">
-                            {isEn ? 'SP coins to withdraw:' : 'Số SP Coin muốn rút:'}
-                          </label>
-                          <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md border bg-red-500/10 border-red-500/20 text-red-500">
-                            {withdrawAmount} SP
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={withdrawAmount <= 1}
-                            onClick={() => setWithdrawAmount((prev) => Math.max(1, prev - 1))}
-                            className="w-9 h-9 rounded-xl border flex items-center justify-center font-bold text-sm cursor-pointer hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                            style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-
-                          <input
-                            type="range"
-                            min={1}
-                            max={clan?.myPledge || 1}
-                            value={withdrawAmount}
-                            onChange={(e) => setWithdrawAmount(parseInt(e.target.value, 10) || 1)}
-                            className="flex-1 accent-red-500 cursor-pointer"
-                          />
-
-                          <button
-                            type="button"
-                            disabled={withdrawAmount >= (clan?.myPledge || 0)}
-                            onClick={() => setWithdrawAmount((prev) => Math.min(clan?.myPledge || 1, prev + 1))}
-                            className="w-9 h-9 rounded-xl border flex items-center justify-center font-bold text-sm cursor-pointer hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                            style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setWithdrawAmount(1)}
-                            className="px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer hover:opacity-80"
-                            style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                          >
-                            1 SP
-                          </button>
-                          {(clan?.myPledge || 0) >= 4 && (
-                            <button
-                              type="button"
-                              onClick={() => setWithdrawAmount(Math.floor((clan?.myPledge || 0) / 2))}
-                              className="px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer hover:opacity-80"
-                              style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
-                            >
-                              50% ({Math.floor((clan?.myPledge || 0) / 2)} SP)
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setWithdrawAmount(clan?.myPledge || 1)}
-                            className="px-2 py-1 rounded-lg text-[11px] font-bold border border-red-500/40 text-red-500 transition-all cursor-pointer hover:bg-red-500/10"
-                          >
-                            {isEn ? `All (${clan?.myPledge} SP)` : `Rút toàn bộ (${clan?.myPledge} SP)`}
-                          </button>
-                        </div>
-
-                        {/* Hiệu lực sau khi lưu: (tổng số SP dự kiến) + (Số SP đóng góp) [Tier] */}
-                        {(() => {
-                          const delta = -withdrawAmount;
-                          const currentClanSp = clan?.totalSp ?? clan?.effectiveSp ?? 0;
-                          const projectedClanSp = Math.max(0, currentClanSp + delta);
-                          const projectedTier = getClanTier(projectedClanSp);
-                          return (
-                            <div className="p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
-                              <span className="ui-dim">{isEn ? 'Effective after save:' : 'Hiệu lực sau khi lưu:'}</span>
-                              <div className="flex items-center gap-2">
-                                <div className="flex items-center gap-1 font-mono font-black text-xs">
-                                  <span className="text-sm ui-title">{projectedClanSp}</span>
-                                  <span className="text-red-500 font-bold">
-                                    ({delta})
-                                  </span>
-                                </div>
-                                <ClanTierBadge
-                                  tier={projectedTier.tier}
-                                  name={projectedTier.name}
-                                  cleanThemeColor={cleanThemeColor}
-                                  isDark={isDark}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })()}
-
-                        <p className="text-[11px] text-amber-500 dark:text-amber-400 font-medium leading-relaxed pt-1">
-                          {isEn
-                            ? 'Warning: Withdrawing SP will decrease Clan SP and may lower its Tier or member capacity.'
-                            : 'Cảnh báo: Rút SP sẽ làm giảm tổng SP của Clan và có thể làm hạ cấp Tier hoặc giảm sức chứa thành viên.'}
-                        </p>
-                      </div>
-
-                      <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <button
-                          type="button"
-                          onClick={() => setIsDonateOpen(false)}
-                          className="px-4 py-2 rounded-xl text-xs font-bold ui-dim border cursor-pointer"
-                          style={{ borderColor: 'var(--border-ui)' }}
-                        >
-                          {isEn ? 'Cancel' : 'Hủy'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionLoading}
-                          onClick={() => handleWithdraw(withdrawAmount)}
-                          className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-xs"
-                        >
-                          {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
-                          {actionLoading
-                            ? (isEn ? 'Processing...' : 'Đang xử lý...')
-                            : (isEn ? `Withdraw ${withdrawAmount} SP` : `Xác nhận rút ${withdrawAmount} SP`)}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* MODAL: JOIN APPLICATION */}
         {isJoinModalOpen && (
           <JoinClanModal
@@ -2308,7 +1874,6 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
               description: clan.description,
               color: clan.color,
               colorGradient: clan.colorGradient,
-              totalSp: clan.totalSp,
               memberCount: clan.memberCount,
               maxMembers: tierInfo.maxMembers,
               leader: clan.leader,

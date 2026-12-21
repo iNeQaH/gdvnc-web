@@ -3,7 +3,7 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { publicApiError } from '@/lib/apiError';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateUserSp, sanitizeUserClan } from '@/lib/clan';
+import { sanitizeUserClan } from '@/lib/clan';
 import { RecordStatus, LevelMode, Prisma } from '@prisma/client';
 import { awardedPtForProgress, getWeightedPtBreakdown, isRatedLevel, UNRANKED_MIN_PT } from '@/lib/ScoringEngine';
 import {
@@ -710,8 +710,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
 
     const chartHistory = await getUserChartHistory(user.id, user.records, snapCurrent);
 
-    const userSp = calculateUserSp({ supporterUntil: user.supporterUntil, spGrants: user.spGrants });
-
     const isActiveSupporter = Boolean(user.supporterUntil && new Date(user.supporterUntil) > new Date());
     let activeSupporterMonths = 0;
     if (isActiveSupporter) {
@@ -751,7 +749,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         activityPrevDemons: user.activityPrevDemons || 0,
         displayedBadgeIds: user.displayedBadgeIds || [],
         hideAllBadges: user.hideAllBadges || false,
-        userSp,
         likesCount: Array.isArray(user.likedUserIds) ? user.likedUserIds.length : 0,
         hasLiked: Boolean(viewer?.userId && Array.isArray(user.likedUserIds) && user.likedUserIds.includes(viewer.userId)),
         profileTheme: ['futurism', 'floral-cat', 'miku-teto', 'cute-cat', 'owo'].includes(user.profileTheme || '') ? 'sky' : user.profileTheme,

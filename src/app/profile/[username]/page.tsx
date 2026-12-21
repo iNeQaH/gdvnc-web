@@ -19,7 +19,6 @@ import { type DictKey } from '@/lib/dictionaries';
 import { isFullAdminRole, isStaffRole, isSuperAdminUser } from '@/lib/roles';
 import GdUnverifiedNotice from '@/components/GdUnverifiedNotice';
 import { logoutClient, refreshSessionUser } from '@/lib/sessionClient';
-import { calculateUserSp } from '@/lib/clanTypes';
 import DeviceBadge from '@/components/DeviceBadge';
 import GdIconSetDisplay from '@/components/GdIconSetDisplay';
 import ProfileStatsChartBox from '@/components/profile/ProfileStatsChartBox';
@@ -239,11 +238,8 @@ export default function ProfilePage() {
   // Admin Management States
   const [showManageModal, setShowManageModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<string>('USER');
-  const [manageTargetType, setManageTargetType] = useState<'supporter' | 'sp_coin'>('supporter');
   const [supporterOp, setSupporterOp] = useState<'add' | 'sub'>('add');
   const [supporterAmount, setSupporterAmount] = useState<number>(0);
-  const [spCoinOp, setSpCoinOp] = useState<'add' | 'sub'>('add');
-  const [spCoinAmount, setSpCoinAmount] = useState<number>(0);
   const [savingAdminChanges, setSavingAdminChanges] = useState(false);
   const [badgesList, setBadgesList] = useState<any[]>([]);
   const [selectedBadgeIds, setSelectedBadgeIds] = useState<string[]>([]);
@@ -676,11 +672,8 @@ export default function ProfilePage() {
   const handleOpenManageModal = async () => {
     if (!currentUser || !isStaff || !data) return;
     setSelectedRole(data.role);
-    setManageTargetType('supporter');
     setSupporterOp('add');
     setSupporterAmount(0);
-    setSpCoinOp('add');
-    setSpCoinAmount(0);
     setSelectedBadgeIds((data.badges || []).map((b: any) => b.id));
     setCpInput(String(data.creatorPoints ?? 0));
     setIsEditingCp(false);
@@ -702,18 +695,14 @@ export default function ProfilePage() {
     try {
       const isRoleChanged = selectedRole !== data.role;
       const hasSupporterChange = supporterAmount > 0;
-      const hasSpCoinChange = spCoinAmount > 0;
 
-      if (isFullAdmin && (isRoleChanged || hasSupporterChange || hasSpCoinChange)) {
+      if (isFullAdmin && (isRoleChanged || hasSupporterChange)) {
         const payload: any = {
           currentAdminUsername: currentUser.username,
         };
         if (isRoleChanged) payload.newRole = selectedRole;
         if (hasSupporterChange) {
           payload.grantSupporterMonths = supporterOp === 'add' ? supporterAmount : -supporterAmount;
-        }
-        if (hasSpCoinChange) {
-          payload.grantSpCoin = spCoinOp === 'add' ? spCoinAmount : -spCoinAmount;
         }
 
         const res = await fetch(`/api/admin/users/${data.id}/role`, {
@@ -1151,8 +1140,9 @@ export default function ProfilePage() {
 
   const isTargetSuperAdmin = Boolean(data?.isSuperAdmin || isSuperAdminUser(data));
   const isSupporter = Boolean(data?.supporterUntil && new Date(data.supporterUntil) > new Date());
-  const userSp = typeof data?.userSp === 'number' ? data.userSp : calculateUserSp(data);
-  const supporterMonths = isSupporter ? userSp : 0;
+  const supporterMonths = isSupporter && data?.supporterUntil
+    ? Math.max(1, Math.ceil((new Date(data.supporterUntil).getTime() - Date.now()) / (30 * 24 * 60 * 60 * 1000)))
+    : 0;
 
   const roleBadges: Array<{
     id: string;
@@ -2538,9 +2528,9 @@ export default function ProfilePage() {
               <label className="text-xs font-bold uppercase tracking-wider ui-dim flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Heart className="w-3.5 h-3.5 text-pink-500" />
-                  2. Cấp / Điều Chỉnh Supporter & SP Coin
+                  2. Cấp / Điều Chỉnh Supporter
                 </span>
-                {(supporterAmount > 0 || spCoinAmount > 0) && (
+                {supporterAmount > 0 && (
                   <span className="text-[10px] font-bold text-amber-500 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" /> Đang điều chỉnh
                   </span>
@@ -2548,7 +2538,7 @@ export default function ProfilePage() {
               </label>
 
               {/* Status info */}
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="text-[11px]">
                 <div
                   className="p-2.5 rounded-xl border flex flex-col justify-between gap-0.5"
                   style={{
@@ -2574,78 +2564,33 @@ export default function ProfilePage() {
                       : (isEn ? 'Not active' : 'Chưa kích hoạt')}
                   </span>
                 </div>
-
-                <div
-                  className="p-2.5 rounded-xl border flex flex-col justify-between gap-0.5"
-                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}
-                >
-                  <span className="font-semibold text-[10px] uppercase opacity-75 ui-dim">SP Coin khả dụng:</span>
-                  <span className="font-bold text-xs text-amber-500 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {calculateUserSp(data)} SP
-                  </span>
-                </div>
               </div>
 
-              {/* Switch 1: Chuyển giữa Tháng Support vs SP Coin */}
+              {/* Switch: Chọn thao tác Cộng (+) vs Trừ (-) */}
               <div className="p-1 rounded-xl border flex gap-1 text-xs font-bold" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
                 <button
                   type="button"
-                  onClick={() => setManageTargetType('supporter')}
+                  onClick={() => setSupporterOp('add')}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    manageTargetType === 'supporter'
-                      ? 'bg-pink-500 text-white shadow-sm'
-                      : 'ui-dim hover:text-[var(--text-title)]'
-                  }`}
-                >
-                  <Heart className="w-3.5 h-3.5" />
-                  {isEn ? 'Supporter Months' : 'Tháng Support'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setManageTargetType('sp_coin')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    manageTargetType === 'sp_coin'
-                      ? 'bg-amber-500 text-black shadow-sm font-black'
-                      : 'ui-dim hover:text-[var(--text-title)]'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  SP Coin
-                </button>
-              </div>
-
-              {/* Switch 2: Chọn thao tác Cộng (+) vs Trừ (-) */}
-              <div className="p-1 rounded-xl border flex gap-1 text-xs font-bold" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (manageTargetType === 'supporter') setSupporterOp('add');
-                    else setSpCoinOp('add');
-                  }}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    (manageTargetType === 'supporter' ? supporterOp === 'add' : spCoinOp === 'add')
+                    supporterOp === 'add'
                       ? 'bg-emerald-600 text-white shadow-sm'
                       : 'ui-dim hover:text-[var(--text-title)]'
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {isEn ? 'Add (+)' : 'Cộng (+)'} {manageTargetType === 'supporter' ? (isEn ? 'months' : 'tháng') : 'coin'}
+                  {isEn ? 'Add (+)' : 'Cộng (+)'} {isEn ? 'months' : 'tháng'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (manageTargetType === 'supporter') setSupporterOp('sub');
-                    else setSpCoinOp('sub');
-                  }}
+                  onClick={() => setSupporterOp('sub')}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    (manageTargetType === 'supporter' ? supporterOp === 'sub' : spCoinOp === 'sub')
+                    supporterOp === 'sub'
                       ? 'bg-rose-600 text-white shadow-sm'
                       : 'ui-dim hover:text-[var(--text-title)]'
                   }`}
                 >
                   <Minus className="w-3.5 h-3.5" />
-                  {isEn ? 'Subtract (-)' : 'Trừ (-)'} {manageTargetType === 'supporter' ? (isEn ? 'months' : 'tháng') : 'coin'}
+                  {isEn ? 'Subtract (-)' : 'Trừ (-)'} {isEn ? 'months' : 'tháng'}
                 </button>
               </div>
 
@@ -2654,14 +2599,8 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={manageTargetType === 'supporter' ? supporterAmount <= 0 : spCoinAmount <= 0}
-                    onClick={() => {
-                      if (manageTargetType === 'supporter') {
-                        setSupporterAmount((prev) => Math.max(0, prev - 1));
-                      } else {
-                        setSpCoinAmount((prev) => Math.max(0, prev - 1));
-                      }
-                    }}
+                    disabled={supporterAmount <= 0}
+                    onClick={() => setSupporterAmount((prev) => Math.max(0, prev - 1))}
                     className="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-base cursor-pointer hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                     style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
                     title="Giảm 1"
@@ -2673,39 +2612,24 @@ export default function ProfilePage() {
                     <input
                       type="number"
                       min={0}
-                      max={manageTargetType === 'supporter' ? 120 : 10000}
-                      value={
-                        manageTargetType === 'supporter'
-                          ? (supporterAmount === 0 ? '' : supporterAmount)
-                          : (spCoinAmount === 0 ? '' : spCoinAmount)
-                      }
+                      max={120}
+                      value={supporterAmount === 0 ? '' : supporterAmount}
                       onChange={(e) => {
                         const val = parseInt(e.target.value, 10);
-                        const sanitized = isNaN(val) || val < 0 ? 0 : val;
-                        if (manageTargetType === 'supporter') {
-                          setSupporterAmount(sanitized);
-                        } else {
-                          setSpCoinAmount(sanitized);
-                        }
+                        setSupporterAmount(isNaN(val) || val < 0 ? 0 : val);
                       }}
                       placeholder="0"
                       className="w-full text-center py-2 px-3 rounded-xl border text-sm font-black focus:outline-none focus:ring-2 focus:ring-pink-500/50"
                       style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold ui-dim pointer-events-none">
-                      {manageTargetType === 'supporter' ? (isEn ? 'months' : 'tháng') : 'SP'}
+                      {isEn ? 'months' : 'tháng'}
                     </span>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (manageTargetType === 'supporter') {
-                        setSupporterAmount((prev) => prev + 1);
-                      } else {
-                        setSpCoinAmount((prev) => prev + 1);
-                      }
-                    }}
+                    onClick={() => setSupporterAmount((prev) => prev + 1)}
                     className="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-base cursor-pointer hover:bg-white/10 transition-all"
                     style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
                     title="Tăng 1"
@@ -2717,38 +2641,24 @@ export default function ProfilePage() {
                 {/* Status Preview */}
                 <div className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border flex items-center justify-between" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
                   <span className="ui-dim">Trạng thái áp dụng:</span>
-                  {manageTargetType === 'supporter' ? (
-                    supporterAmount === 0 ? (
-                      <span className="ui-title">Không thay đổi</span>
-                    ) : supporterOp === 'add' ? (
-                      <span className="text-emerald-500 font-bold">
-                        Cộng +{supporterAmount} tháng (~{new Date((data.supporterUntil && new Date(data.supporterUntil) > new Date() ? new Date(data.supporterUntil).getTime() : Date.now()) + supporterAmount * 30 * 24 * 60 * 60 * 1000).toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN')})
-                      </span>
-                    ) : (
-                      <span className="text-rose-500 font-bold">
-                        {!(data.supporterUntil && new Date(data.supporterUntil) > new Date()) ? (
-                          '(Chưa kích hoạt - Không có tháng để trừ)'
-                        ) : (
-                          <>Trừ -{supporterAmount} tháng {(() => {
-                            const current = new Date(data.supporterUntil).getTime();
-                            const target = current - supporterAmount * 30 * 24 * 60 * 60 * 1000;
-                            return target <= Date.now() ? '(Hết hạn)' : `(~${new Date(target).toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN')})`;
-                          })()}</>
-                        )}
-                      </span>
-                    )
+                  {supporterAmount === 0 ? (
+                    <span className="ui-title">Không thay đổi</span>
+                  ) : supporterOp === 'add' ? (
+                    <span className="text-emerald-500 font-bold">
+                      Cộng +{supporterAmount} tháng (~{new Date((data.supporterUntil && new Date(data.supporterUntil) > new Date() ? new Date(data.supporterUntil).getTime() : Date.now()) + supporterAmount * 30 * 24 * 60 * 60 * 1000).toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN')})
+                    </span>
                   ) : (
-                    spCoinAmount === 0 ? (
-                      <span className="ui-title">Không thay đổi</span>
-                    ) : spCoinOp === 'add' ? (
-                      <span className="text-amber-500 font-bold">
-                        Cộng +{spCoinAmount} SP Coin (Duy trì theo hạn Supporter)
-                      </span>
-                    ) : (
-                      <span className="text-rose-500 font-bold">
-                        Trừ -{spCoinAmount} SP Coin
-                      </span>
-                    )
+                    <span className="text-rose-500 font-bold">
+                      {!(data.supporterUntil && new Date(data.supporterUntil) > new Date()) ? (
+                        '(Chưa kích hoạt - Không có tháng để trừ)'
+                      ) : (
+                        <>Trừ -{supporterAmount} tháng {(() => {
+                          const current = new Date(data.supporterUntil).getTime();
+                          const target = current - supporterAmount * 30 * 24 * 60 * 60 * 1000;
+                          return target <= Date.now() ? '(Hết hạn)' : `(~${new Date(target).toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN')})`;
+                        })()}</>
+                      )}
+                    </span>
                   )}
                 </div>
               </div>

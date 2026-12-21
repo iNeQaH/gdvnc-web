@@ -40,22 +40,18 @@ export const publicUser = {
           color: true,
           colorGradient: true,
           isSuspended: true,
-          contributions: {
+          totalActivityPoints: true,
+          members: {
+            where: { user: { isBanned: false } },
             select: {
               userId: true,
-              spPledged: true,
               user: {
                 select: {
-                  supporterUntil: true,
-                  spGrants: {
-                    select: { amount: true, expiresAt: true },
-                  },
+                  activityPoints: true,
+                  activityDate: true,
                 },
               },
             },
-          },
-          members: {
-            select: { userId: true },
           },
         },
       },

@@ -6,7 +6,6 @@ import {
   Users,
   Search,
   Plus,
-  Coins,
   Flame,
   Crown,
   LayoutGrid,
@@ -25,7 +24,7 @@ import { useLanguage } from '@/components/LanguageContext';
 import { useTheme } from '@/components/ThemeProvider';
 import CreateClanModal from '@/components/clan/CreateClanModal';
 import ClanInfoModal from '@/components/clan/ClanInfoModal';
-import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
+import { getClanTier } from '@/lib/clanTypes';
 
 function hexToRgba(hex: string, alpha: number): string {
   const m = String(hex || '').trim().match(/^#?([0-9a-fA-F]{3,8})$/);
@@ -163,10 +162,10 @@ function renderClanTierBadge(tierInfo: any, primaryColor: string, gradient?: str
   );
 }
 
-const SORT_OPTIONS: { value: 'activity' | 'members' | 'sp' | 'created'; label: string; icon: any }[] = [
-  { value: 'activity', label: 'Điểm hoạt động cao nhất', icon: Flame },
+const SORT_OPTIONS: { value: 'activity' | 'members' | 'tier' | 'created'; label: string; icon: any }[] = [
+  { value: 'activity', label: 'Điểm hoạt động tuần cao nhất', icon: Flame },
+  { value: 'tier', label: 'Tier / Tổng điểm cao nhất', icon: Sparkles },
   { value: 'members', label: 'Đông thành viên nhất', icon: Users },
-  { value: 'sp', label: 'SP Coin cao nhất', icon: Coins },
   { value: 'created', label: 'Theo ngày tạo', icon: Clock },
 ];
 
@@ -179,11 +178,10 @@ export default function ClanListPage() {
   const [clans, setClans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [userSp, setUserSp] = useState<number>(0);
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<'activity' | 'members' | 'sp' | 'created'>('activity');
+  const [sort, setSort] = useState<'activity' | 'members' | 'tier' | 'created'>('activity');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isSortOpen, setIsSortOpen] = useState(false);
@@ -203,7 +201,6 @@ export default function ClanListPage() {
           .then((data) => {
             if (data.success && data.user) {
               setCurrentUser(data.user);
-              setUserSp(calculateUserSp(data.user));
             }
           })
           .catch(() => {});
@@ -257,9 +254,9 @@ export default function ClanListPage() {
 
   const userClan = currentUser?.clanMember?.clan || currentUser?.clan;
   const sortOptions = [
-    { value: 'activity' as const, label: isEn ? 'Highest Activity' : 'Điểm hoạt động cao nhất', icon: Flame },
+    { value: 'activity' as const, label: isEn ? 'Highest Weekly Activity' : 'Điểm hoạt động tuần cao nhất', icon: Flame },
+    { value: 'tier' as const, label: isEn ? 'Highest Tier / Total Activity' : 'Tier / Tổng điểm cao nhất', icon: Sparkles },
     { value: 'members' as const, label: isEn ? 'Most Members' : 'Đông thành viên nhất', icon: Users },
-    { value: 'sp' as const, label: isEn ? 'Highest SP Coin' : 'SP Coin cao nhất', icon: Coins },
     { value: 'created' as const, label: isEn ? 'By Creation Date' : 'Theo ngày tạo', icon: Clock },
   ];
   const currentSortOption = sortOptions.find((o) => o.value === sort) || sortOptions[0];
@@ -423,9 +420,9 @@ export default function ClanListPage() {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {clans.map((clan) => {
-            const sp = clan.totalSp ?? clan.effectiveSp ?? 0;
+            const totalAct = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
             const memberCount = clan.memberCount ?? clan._count?.members ?? clan.members?.length ?? 0;
-            const tierInfo = getClanTier(sp);
+            const tierInfo = getClanTier(totalAct);
             const isTier2Plus = tierInfo.tier >= 2;
             const isTier3 = tierInfo.tier >= 3;
             const isTier4 = tierInfo.tier >= 4;
@@ -511,11 +508,11 @@ export default function ClanListPage() {
                     {renderClanTierBadge(tierInfo, primaryThemeColor, clan.themeGradient || clan.colorGradient, isDark)}
                   </div>
 
-                  {/* Status Overlay if Suspended */}
+                  {/* Status Overlay if Frozen */}
                   {clan.isSuspended && (
-                    <div className="absolute inset-0 bg-red-950/80 backdrop-blur-xs flex items-center justify-center gap-1.5 text-red-300 text-xs font-bold">
-                      <AlertTriangle className="w-4 h-4" />
-                      <span>Tạm dừng hoạt động</span>
+                    <div className="absolute inset-0 bg-sky-950/80 backdrop-blur-xs flex items-center justify-center gap-1.5 text-sky-200 text-xs font-bold">
+                      <AlertTriangle className="w-4 h-4 text-amber-400" />
+                      <span>Đã đóng băng ({clan.inactiveWeeks || 3}/6 tuần)</span>
                     </div>
                   )}
                 </div>
@@ -598,9 +595,9 @@ export default function ClanListPage() {
         /* List Mode */
         <div className="ui-card rounded-2xl border divide-y overflow-hidden" style={{ borderColor: 'var(--border-ui)' }}>
           {clans.map((clan) => {
-            const sp = clan.totalSp ?? clan.effectiveSp ?? 0;
+            const totalAct = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
             const memberCount = clan.memberCount ?? clan._count?.members ?? clan.members?.length ?? 0;
-            const tierInfo = getClanTier(sp);
+            const tierInfo = getClanTier(totalAct);
             const isTier2Plus = tierInfo.tier >= 2;
             const isTier3 = tierInfo.tier >= 3;
             const isTier4 = tierInfo.tier >= 4;
@@ -714,7 +711,7 @@ export default function ClanListPage() {
       <CreateClanModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        userSp={userSp}
+        isGdVerified={Boolean(currentUser?.gdVerified)}
         onCreated={() => {
           fetchClans();
         }}

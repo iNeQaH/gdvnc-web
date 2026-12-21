@@ -1,7 +1,7 @@
 import { requireAuth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { calculateUserSp, syncAndGetClanSp } from '@/lib/clan';
+import { DEFAULT_CLAN_MAX_MEMBERS, syncAndGetClanStatus } from '@/lib/clan';
 import { clearLeaderboardCache } from '@/lib/leaderboard';
 import { isSuperAdminUser } from '@/lib/roles';
 import { publicApiError } from '@/lib/apiError';
@@ -50,13 +50,6 @@ export async function POST(
         user: {
           select: {
             id: true,
-            supporterUntil: true,
-            gdStars: true,
-            gdMoons: true,
-            gdDemons: true,
-            spGrants: {
-              select: { amount: true, expiresAt: true },
-            },
           },
         },
       },
@@ -74,10 +67,16 @@ export async function POST(
     }
 
     if (action === 'approve') {
-      const synced = await syncAndGetClanSp(clan.id);
-      if (synced && synced.memberCount >= synced.maxMembers) {
+      const synced = await syncAndGetClanStatus(clan.id);
+      if (synced?.isSuspended) {
         return NextResponse.json(
-          { error: `Clan đã đạt giới hạn tối đa ${synced.maxMembers} thành viên.` },
+          { error: 'Clan đang bị đóng băng do có 0 điểm hoạt động trong 3 tuần liên tiếp, không thể duyệt thêm thành viên.' },
+          { status: 400 }
+        );
+      }
+      if (synced && synced.memberCount >= DEFAULT_CLAN_MAX_MEMBERS) {
+        return NextResponse.json(
+          { error: `Clan đã đạt giới hạn tối đa ${DEFAULT_CLAN_MAX_MEMBERS} thành viên.` },
           { status: 400 }
         );
       }
@@ -94,8 +93,6 @@ export async function POST(
         );
       }
 
-      const userSp = calculateUserSp(joinRequest.user);
-
       await prisma.$transaction(async (tx) => {
         await tx.clanMember.create({
           data: {
@@ -108,7 +105,7 @@ export async function POST(
         await tx.clanJoinRequest.delete({ where: { id: requestId } });
       });
 
-      await syncAndGetClanSp(clan.id);
+      await syncAndGetClanStatus(clan.id);
       clearLeaderboardCache();
 
       return NextResponse.json({ success: true, message: 'Đã chấp thuận thành viên vào Clan.' });

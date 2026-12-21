@@ -699,8 +699,11 @@ model Clan {
   defaultClanMode String      @default("CLASSIC")
   socialLinks     Json?
 
-  isSuspended      Boolean     @default(false)
-  gracePeriodUntil DateTime?
+  isSuspended         Boolean     @default(false)
+  gracePeriodUntil    DateTime?
+  totalActivityPoints Int         @default(0)
+  inactiveWeeks       Int         @default(0)
+  lastEvaluatedWeek   String?
 
   leaderId        String
   leader          User        @relation("ClanLeader", fields: [leaderId], references: [id], onDelete: Cascade)

@@ -4,7 +4,7 @@ import { publicApiError } from '@/lib/apiError';
 import { cachedJson, CACHE_TAGS, PUBLIC_CACHE_HEADERS } from '@/lib/publicCache';
 import { playerDisplayName } from '@/lib/leaderboard';
 import { LevelMode, RecordStatus } from '@prisma/client';
-import { calculateUserSp, getClanTier } from '@/lib/clanTypes';
+import { getClanTier } from '@/lib/clanTypes';
 import { getVnWeekString } from '@/lib/activityPoints';
 import { checkAndTriggerWeeklyReset } from '@/lib/weeklyReset';
 
@@ -289,24 +289,6 @@ export async function GET() {
                       platformerPt: true,
                       activityPoints: true,
                       activityDate: true,
-                      supporterUntil: true,
-                      spGrants: {
-                        select: { amount: true, expiresAt: true },
-                      },
-                    },
-                  },
-                },
-              },
-              contributions: {
-                select: {
-                  userId: true,
-                  spPledged: true,
-                  user: {
-                    select: {
-                      supporterUntil: true,
-                      spGrants: {
-                        select: { amount: true, expiresAt: true },
-                      },
                     },
                   },
                 },
@@ -329,13 +311,6 @@ export async function GET() {
 
         // Process clans
         const rankedClans = clans.map((c) => {
-          let totalSp = 0;
-          for (const cont of c.contributions) {
-            const userMaxSp = calculateUserSp(cont.user);
-            totalSp += Math.max(0, Math.min(cont.spPledged, userMaxSp));
-          }
-          const tierInfo = getClanTier(totalSp);
-
           const memberPoints: number[] = [];
           for (const m of c.members) {
             if (m.user.activityDate === currentWeekVn) {
@@ -344,6 +319,7 @@ export async function GET() {
           }
           memberPoints.sort((a, b) => b - a);
           const totalActivityPoints = memberPoints.slice(0, 5).reduce((sum, v) => sum + v, 0);
+          const tierInfo = getClanTier((c.totalActivityPoints || 0) + totalActivityPoints);
 
           return {
             id: c.id,
@@ -352,16 +328,12 @@ export async function GET() {
             slug: c.slug,
             color: c.color,
             colorGradient: tierInfo.tier >= 2 ? c.colorGradient : null,
-            totalSp,
             totalActivityPoints,
           };
         });
 
         const clansByActivity = [...rankedClans].sort((a, b) => b.totalActivityPoints - a.totalActivityPoints);
         const topActivityClan = clansByActivity[0] || null;
-
-        const clansBySp = [...rankedClans].sort((a, b) => b.totalSp - a.totalSp);
-        const topSpClan = clansBySp[0] || null;
 
         const mappedRecentSupporters = recentSupporters.map((s: any) => ({
           ...s,
@@ -412,7 +384,6 @@ export async function GET() {
             topMoonPlayer: topMoonPlayerRow ? { ...topMoonPlayerRow, displayName: playerDisplayName(topMoonPlayerRow) } : null,
             topDemonPlayer: topDemonPlayerRow ? { ...topDemonPlayerRow, displayName: playerDisplayName(topDemonPlayerRow) } : null,
             topActivityClan,
-            topSpClan,
             topWeeklyPlayer: resolvedWeeklyPlayer
               ? {
                   ...resolvedWeeklyPlayer,

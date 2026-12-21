@@ -37,7 +37,6 @@ import { useLanguage } from './LanguageContext';
 import BrandMark from '@/components/BrandMark';
 import { NotificationModal } from './NotificationModal';
 import { UserDisplayName } from './UserDisplayName';
-import { EasterEggOverlay } from './EasterEggOverlay';
 import { isStaffRole, isSuperAdminUser } from '@/lib/roles';
 import { refreshSessionUser, logoutClient } from '@/lib/sessionClient';
 import { useToast } from '@/components/GlobalToast';
@@ -56,12 +55,6 @@ export const Sidebar = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [announceUnread, setAnnounceUnread] = useState(0);
   const [isInboxOpen, setIsInboxOpen] = useState(false);
-
-  // Easter Egg state on homepage top-left logo button (5 -> 15 -> 25 clicks)
-  const eggClicksRef = React.useRef(0);
-  const eggTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [eggAlertMessage, setEggAlertMessage] = useState<string | null>(null);
-  const [isEggOverlayOpen, setIsEggOverlayOpen] = useState(false);
 
   const isLbActive = pathname.startsWith('/leaderboard');
   const isLvlActive = pathname.startsWith('/levels');
@@ -93,101 +86,6 @@ export const Sidebar = () => {
       }
     }
   }, [pathname, isLbActive, isLvlActive]);
-
-  useEffect(() => {
-    eggClicksRef.current = 0;
-    setEggAlertMessage(null);
-    setIsEggOverlayOpen(false);
-  }, [pathname]);
-
-  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (pathname !== '/') return;
-    if (!currentUser) return;
-
-    e.preventDefault();
-    if (eggAlertMessage !== null) return;
-
-    if (eggTimerRef.current) {
-      clearTimeout(eggTimerRef.current);
-    }
-
-    const next = eggClicksRef.current + 1;
-    eggClicksRef.current = next;
-
-    const hasEggCode = Boolean(
-      currentUser?.easterEggCode ||
-      currentUser?.easterEggCompleted ||
-      (currentUser?.easterEggPoints ?? 0) >= 20
-    );
-
-    // Sau khi server gửi mã rồi (kể cả chưa đổi): khi nhấn 5 lần thì báo mã đổi thưởng và loop ở đó
-    if (hasEggCode) {
-      if (next >= 5) {
-        eggClicksRef.current = 0; // Loop ở đó! Không bao giờ lên 15 hay 25
-        const currentCode = currentUser?.easterEggCode;
-        if (currentCode) {
-          setEggAlertMessage(currentCode);
-        } else {
-          fetch('/api/easter-egg')
-            .then((res) => res.json())
-            .then((data) => {
-              const code = data?.code;
-              if (code) {
-                try {
-                  const raw = localStorage.getItem('gdvnc_user');
-                  if (raw) {
-                    const parsed = JSON.parse(raw);
-                    localStorage.setItem('gdvnc_user', JSON.stringify({ ...parsed, easterEggCode: code, easterEggCompleted: true }));
-                    setCurrentUser({ ...parsed, easterEggCode: code, easterEggCompleted: true });
-                  }
-                } catch {}
-                setEggAlertMessage(code);
-              } else {
-                setEggAlertMessage('Đã mở khoá');
-              }
-            })
-            .catch(() => {
-              setEggAlertMessage('Đã mở khoá');
-            });
-        }
-        return;
-      }
-
-      eggTimerRef.current = setTimeout(() => {
-        eggClicksRef.current = 0;
-      }, 4000);
-      return;
-    }
-
-    if (next === 5) {
-      setEggAlertMessage('Làm j v?');
-      return;
-    }
-    if (next === 15) {
-      setEggAlertMessage('...');
-      return;
-    }
-    if (next >= 25) {
-      eggClicksRef.current = 0;
-      setIsOpen(false);
-      setIsEggOverlayOpen(true);
-      return;
-    }
-
-    eggTimerRef.current = setTimeout(() => {
-      eggClicksRef.current = 0;
-    }, 4000);
-  };
-
-  const handleCloseEggAlert = () => {
-    setEggAlertMessage(null);
-    if (eggTimerRef.current) {
-      clearTimeout(eggTimerRef.current);
-    }
-    eggTimerRef.current = setTimeout(() => {
-      eggClicksRef.current = 0;
-    }, 6000);
-  };
 
   const navRef = React.useRef<HTMLElement>(null);
 
@@ -395,7 +293,6 @@ export const Sidebar = () => {
       >
         <Link
           href="/"
-          onClick={handleLogoClick}
           className={`flex items-center gap-2 px-2 py-1 rounded-xl select-none transition-all cursor-pointer ${isTactileBtn ? 'tsumiki-btn' : 'active:scale-95'}`}
         >
           <BrandMark size={28} className="rounded-lg" />
@@ -440,7 +337,6 @@ export const Sidebar = () => {
           <div className="flex items-center justify-between px-2 pt-2">
             <Link
               href="/"
-              onClick={handleLogoClick}
               className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl select-none transition-all cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800 ${isTactileBtn ? 'tsumiki-btn' : 'active:scale-95'}`}
             >
               <BrandMark size={36} />
@@ -878,61 +774,6 @@ export const Sidebar = () => {
         />
       )}
 
-      {eggAlertMessage !== null && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div
-            className="relative w-full max-w-xs rounded-2xl border p-6 shadow-2xl flex items-center justify-between gap-4"
-            style={{
-              backgroundColor: 'var(--bg-card)',
-              borderColor: 'var(--border-ui)',
-            }}
-          >
-            <div className="min-w-0 flex-1">
-              {eggAlertMessage !== 'Làm j v?' && eggAlertMessage !== '...' ? (
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider ui-dim mb-1">
-                    Mã đổi thưởng
-                  </div>
-                  <div
-                    onClick={() => {
-                      if (navigator.clipboard) {
-                        navigator.clipboard.writeText(eggAlertMessage);
-                        showToast('Đã sao chép mã đổi thưởng!', 'success');
-                      }
-                    }}
-                    className="text-xl font-black font-mono tracking-widest text-violet-400 select-all cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-2"
-                    title="Click để sao chép mã"
-                  >
-                    <span>{eggAlertMessage}</span>
-                    <Copy className="w-4 h-4 ui-dim shrink-0" />
-                  </div>
-                </div>
-              ) : (
-                <div className="text-base font-bold ui-title select-none">
-                  {eggAlertMessage}
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleCloseEggAlert}
-              aria-label="Đóng"
-              className="p-1.5 rounded-lg border ui-dim hover:opacity-100 transition-opacity cursor-pointer shrink-0"
-              style={{
-                backgroundColor: 'var(--bg-subtle)',
-                borderColor: 'var(--border-ui)',
-              }}
-            >
-              <X className="w-4 h-4 ui-title" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Easter Egg Fullscreen Overlay (Covers everything on homepage, reset on reload) */}
-      {isEggOverlayOpen && !currentUser?.easterEggCode && !currentUser?.easterEggCompleted && (currentUser?.easterEggPoints ?? 0) < 100 && (
-        <EasterEggOverlay onClose={() => setIsEggOverlayOpen(false)} />
-      )}
     </>
   );
 };
