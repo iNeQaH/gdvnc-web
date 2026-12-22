@@ -63,17 +63,50 @@ export async function DELETE(
       }
     }
 
-    // Xoá thành viên khỏi Clan
-    await prisma.clanMember.delete({
-      where: { id: targetMemberId },
+    // Kiểm tra số SP coin thành viên đã đóng góp để hoàn lại
+    const targetContrib = await prisma.clanSpContribution.findFirst({
+      where: { clanId: clan.id, userId: target.userId },
+    });
+    const refundedSp = targetContrib?.spPledged || 0;
+
+    // Xoá thành viên và phần đóng góp SP coin của họ khỏi Clan
+    await prisma.$transaction(async (tx) => {
+      await tx.clanMember.delete({
+        where: { id: targetMemberId },
+      });
+      await tx.clanSpContribution.deleteMany({
+        where: {
+          clanId: clan.id,
+          userId: target.userId,
+        },
+      });
     });
 
     await syncAndGetClanStatus(clan.id);
     clearLeaderboardCache();
 
+    if (refundedSp > 0) {
+      try {
+        await prisma.notification.create({
+          data: {
+            userId: target.userId,
+            title: isSelf ? 'Rời Clan & Hoàn SP Coin' : 'Rút SP Coin Khi Rời Clan',
+            message: `Bạn đã rời khỏi Clan "${clan.name}". Toàn bộ ${refundedSp} SP Coin bạn từng đóng góp đã được tự động hoàn trả về tài khoản của bạn.`,
+          },
+        });
+      } catch {}
+    }
+
     return NextResponse.json({
       success: true,
-      message: isSelf ? 'Đã rời khỏi Clan.' : 'Đã trục xuất thành viên.',
+      message: isSelf
+        ? (refundedSp > 0
+            ? `Đã rời khỏi Clan và tự động hoàn trả ${refundedSp} SP Coin về tài khoản.`
+            : 'Đã rời khỏi Clan.')
+        : (refundedSp > 0
+            ? `Đã trục xuất thành viên và tự động hoàn trả ${refundedSp} SP Coin cho họ.`
+            : 'Đã trục xuất thành viên.'),
+      refundedSp,
     });
   } catch (error) {
     return publicApiError(error, 'Lỗi khi rời hoặc trục xuất thành viên.');

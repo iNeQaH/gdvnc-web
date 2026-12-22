@@ -21,11 +21,17 @@ export function calculateSupportPrice(months: number) {
   if (discountPercent > 30) discountPercent = 30;
   
   const totalPrice = (basePrice * months) * (1 - discountPercent / 100);
+  const bonusSp = Math.floor(months / 3) * 2;
+  const baseSp = months;
+  const totalSp = baseSp + bonusSp;
 
   return {
     originalPrice: basePrice * months,
     discountPercent,
     totalPrice,
+    bonusSp,
+    baseSp,
+    totalSp,
   };
 }
 

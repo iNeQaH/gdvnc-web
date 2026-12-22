@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getVnWeekString, getVnPreviousWeekString } from './activityPoints';
+import { computeClanTotalSp } from './clan';
 import { playerDisplayName, clearLeaderboardCache } from './leaderboard';
 import { bustPublicCache, CACHE_TAGS } from './publicCache';
 
@@ -56,7 +57,8 @@ function getWeekStartUtcMs(weekStr: string): number | null {
 /**
  * Đánh giá duy trì Clan cuối mỗi tuần:
  * - Cộng dồn điểm hoạt động tuần vào totalActivityPoints nếu > 0 và reset inactiveWeeks = 0, mở băng nếu đang đóng băng.
- * - Nếu điểm hoạt động = 0 (và Clan được tạo trước khi tuần targetWeek bắt đầu): tăng inactiveWeeks + 1.
+ * - Nếu Clan có >= 1 SP Coin đóng góp: được miễn đóng băng và miễn huỷ (reset inactiveWeeks = 0, isSuspended = false).
+ * - Nếu điểm hoạt động = 0 và 0 SP (Clan tạo trước khi tuần targetWeek bắt đầu): tăng inactiveWeeks + 1.
  *   + Đạt 3 tuần liên tiếp: đóng băng Clan (isSuspended = true), thông báo tới toàn bộ thành viên.
  *   + Đạt 6 tuần liên tiếp: huỷ và xoá Clan khỏi danh sách (toàn bộ thành viên mất Clan), gửi thông báo.
  */
@@ -71,6 +73,18 @@ export async function evaluateClanWeeklyMaintenance(targetWeek: string) {
       isSuspended: true,
       inactiveWeeks: true,
       lastEvaluatedWeek: true,
+      contributions: {
+        where: { user: { isBanned: false } },
+        include: {
+          user: {
+            select: {
+              id: true,
+              supporterUntil: true,
+              spGrants: { select: { amount: true, expiresAt: true } },
+            },
+          },
+        },
+      },
       members: {
         where: { user: { isBanned: false } },
         select: {
@@ -89,6 +103,9 @@ export async function evaluateClanWeeklyMaintenance(targetWeek: string) {
   for (const clan of clans) {
     if (clan.lastEvaluatedWeek === targetWeek) continue;
 
+    const memberIdsSet = new Set(clan.members.map((m) => m.userId));
+    const totalSp = computeClanTotalSp(clan.contributions, memberIdsSet);
+
     const memberPts: number[] = [];
     for (const m of clan.members) {
       if (m.user && m.user.activityDate === targetWeek) {
@@ -103,6 +120,19 @@ export async function evaluateClanWeeklyMaintenance(targetWeek: string) {
         where: { id: clan.id },
         data: {
           totalActivityPoints: { increment: weekPoints },
+          inactiveWeeks: 0,
+          isSuspended: false,
+          gracePeriodUntil: null,
+          lastEvaluatedWeek: targetWeek,
+        },
+      });
+      continue;
+    }
+
+    if (totalSp >= 1) {
+      await prisma.clan.update({
+        where: { id: clan.id },
+        data: {
           inactiveWeeks: 0,
           isSuspended: false,
           gracePeriodUntil: null,

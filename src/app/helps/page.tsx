@@ -85,11 +85,12 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 > - **Số lượng thành viên:** Không giới hạn số lượng thành viên trong mỗi Clan.
 
 > **❓ Cấp bậc Tier của Clan tính như thế nào?**
-> Clan nâng cấp Tier dựa trên **tổng Điểm hoạt động tích lũy** của Clan:
-> - **Tier 1 (0 – 499 điểm):** Mặc định khi tạo, tùy chỉnh màu Tag đơn sắc.
-> - **Tier 2 (500 – 1,999 điểm):** Mở khóa màu Tag Gradient 2 màu & Theme Gradient trang Clan.
-> - **Tier 3 (2,000 – 4,999 điểm):** Mở khóa hiệu ứng viền phát sáng Glow Conic & giao diện Theme Clan đặc biệt.
-> - **Tier 4 (Từ 5,000 điểm trở lên):** Mở khóa khung thẻ Animated Mythic Glow & Huy hiệu Tier 4.
+> Clan nâng cấp Tier dựa trên **tổng điểm xét Tier** = **Điểm hoạt động tích lũy + (SP Coin đóng góp × 100)** (trong đó **1 SP Coin = 100 Điểm hoạt động**):
+> - **Tier 1 (0 – 499 điểm / 0 SP):** Mặc định khi tạo, tùy chỉnh màu Tag đơn sắc.
+> - **Tier 2 (500 – 1,999 điểm / 5 SP):** Mở khóa màu Tag Gradient 2 màu & Theme Gradient trang Clan.
+> - **Tier 3 (2,000 – 4,999 điểm / 20 SP):** Mở khóa hiệu ứng viền phát sáng Glow Conic & giao diện Theme Clan đặc biệt.
+> - **Tier 4 (Từ 5,000 điểm / 50 SP trở lên):** Mở khóa khung thẻ Animated Mythic Glow & Huy hiệu Tier 4.
+> *Lưu ý: Bạn có thể kết hợp tự do giữa Điểm hoạt động và SP Coin để đạt mốc Tier mong muốn.*
 
 > **❓ "Điểm hoạt động" (Weekly Activity Points) tính như thế nào?**
 > Chu kỳ tính theo **tuần** (reset lúc 07:00 sáng Thứ Hai giờ Việt Nam):
@@ -100,18 +101,20 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 > *Lưu ý: Chỉ tính điểm cày mới so với đầu tuần và tự động cập nhật khi bạn xem trang profile cá nhân.*
 
 > **❓ Quy tắc duy trì Clan (Đóng băng & Huỷ Clan):**
-> - Nếu Clan có **0 điểm hoạt động trong 3 tuần liên tiếp**, Clan sẽ bị **đóng băng** (không thể gửi đơn hoặc duyệt thêm thành viên mới). Nếu thành viên hiện tại cày có điểm hoạt động trở lại trước tuần thứ 6, Clan sẽ **tự động mở băng**.
-> - Nếu Clan tiếp tục có **0 điểm hoạt động đủ 6 tuần liên tiếp**, hệ thống sẽ **huỷ và xoá Clan khỏi danh sách**; toàn bộ thành viên trong Clan đó sẽ mất Clan.
+> - Clan có đóng góp tối thiểu **1 SP Coin** sẽ được **miễn đóng băng và miễn huỷ** (tự động mở băng nếu đang bị đóng băng).
+> - Nếu Clan không có SP Coin và có **0 điểm hoạt động trong 3 tuần liên tiếp**, Clan sẽ bị **đóng băng** (không thể gửi đơn hoặc duyệt thêm thành viên mới). Cày có điểm hoạt động hoặc đóng góp ≥1 SP trước tuần thứ 6 sẽ **tự động mở băng**.
+> - Nếu Clan tiếp tục có **0 điểm hoạt động và 0 SP đủ 6 tuần liên tiếp**, hệ thống sẽ **huỷ và xoá Clan khỏi danh sách**; toàn bộ thành viên trong Clan đó sẽ mất Clan.
 
 ---
 
-## 💎 5. GÓI SUPPORTER & ỦNG HỘ SERVER
+## 💎 5. GÓI SUPPORTER, SP COIN & ỦNG HỘ SERVER
 
 > **❓ Gói Supporter là gì? Làm sao để ủng hộ?**
 > Gói ủng hộ duy trì chi phí máy chủ và vận hành website. Bạn vào trang **Ủng Hộ (Support)**, chọn gói và quét mã QR chuyển khoản (hệ thống tự động kích hoạt sau 30 giây qua cổng SePay).
 
 > **❓ Đặc quyền dành riêng cho Supporter:**
 > - Nhận huy hiệu **Trái tim Supporter** trên toàn hệ thống.
+> - Nhận **SP Coin** (1 SP mỗi tháng Supporter + tặng thêm 2 SP mỗi 3 tháng) dùng để nâng cấp Tier Clan (**1 SP = 100 Điểm hoạt động**) và bảo vệ Clan khỏi đóng băng/huỷ.
 > - Mở khóa toàn bộ theme cao cấp (\`mint\`, \`peach\`, \`lavender\`, \`sakura\`...).
 > - Tự do tùy biến phong cách tên: Màu Gradient, Neon Glow, Font chữ riêng.
 > - Xuất hiện trong bảng vinh danh **Best Support / Hall of Fame** trên trang chủ.

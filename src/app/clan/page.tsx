@@ -6,6 +6,7 @@ import {
   Users,
   Search,
   Plus,
+  Coins,
   Flame,
   Crown,
   LayoutGrid,
@@ -24,7 +25,7 @@ import { useLanguage } from '@/components/LanguageContext';
 import { useTheme } from '@/components/ThemeProvider';
 import CreateClanModal from '@/components/clan/CreateClanModal';
 import ClanInfoModal from '@/components/clan/ClanInfoModal';
-import { getClanTier } from '@/lib/clanTypes';
+import { computeClanEffectivePoints, getClanTier } from '@/lib/clanTypes';
 
 function hexToRgba(hex: string, alpha: number): string {
   const m = String(hex || '').trim().match(/^#?([0-9a-fA-F]{3,8})$/);
@@ -162,9 +163,10 @@ function renderClanTierBadge(tierInfo: any, primaryColor: string, gradient?: str
   );
 }
 
-const SORT_OPTIONS: { value: 'activity' | 'members' | 'tier' | 'created'; label: string; icon: any }[] = [
+const SORT_OPTIONS: { value: 'activity' | 'tier' | 'sp' | 'members' | 'created'; label: string; icon: any }[] = [
   { value: 'activity', label: 'Điểm hoạt động tuần cao nhất', icon: Flame },
   { value: 'tier', label: 'Tier / Tổng điểm cao nhất', icon: Sparkles },
+  { value: 'sp', label: 'SP Coin cao nhất', icon: Coins },
   { value: 'members', label: 'Đông thành viên nhất', icon: Users },
   { value: 'created', label: 'Theo ngày tạo', icon: Clock },
 ];
@@ -181,7 +183,7 @@ export default function ClanListPage() {
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<'activity' | 'members' | 'tier' | 'created'>('activity');
+  const [sort, setSort] = useState<'activity' | 'tier' | 'sp' | 'members' | 'created'>('activity');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isSortOpen, setIsSortOpen] = useState(false);
@@ -255,7 +257,8 @@ export default function ClanListPage() {
   const userClan = currentUser?.clanMember?.clan || currentUser?.clan;
   const sortOptions = [
     { value: 'activity' as const, label: isEn ? 'Highest Weekly Activity' : 'Điểm hoạt động tuần cao nhất', icon: Flame },
-    { value: 'tier' as const, label: isEn ? 'Highest Tier / Total Activity' : 'Tier / Tổng điểm cao nhất', icon: Sparkles },
+    { value: 'tier' as const, label: isEn ? 'Highest Tier / Total Points' : 'Tier / Tổng điểm cao nhất', icon: Sparkles },
+    { value: 'sp' as const, label: isEn ? 'Highest SP Coin' : 'SP Coin cao nhất', icon: Coins },
     { value: 'members' as const, label: isEn ? 'Most Members' : 'Đông thành viên nhất', icon: Users },
     { value: 'created' as const, label: isEn ? 'By Creation Date' : 'Theo ngày tạo', icon: Clock },
   ];
@@ -421,8 +424,10 @@ export default function ClanListPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {clans.map((clan) => {
             const totalAct = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
+            const totalSp = clan.totalSp ?? clan.effectiveSp ?? 0;
+            const effectivePts = clan.effectiveTierPoints ?? computeClanEffectivePoints(totalAct, totalSp);
             const memberCount = clan.memberCount ?? clan._count?.members ?? clan.members?.length ?? 0;
-            const tierInfo = getClanTier(totalAct);
+            const tierInfo = getClanTier(effectivePts);
             const isTier2Plus = tierInfo.tier >= 2;
             const isTier3 = tierInfo.tier >= 3;
             const isTier4 = tierInfo.tier >= 4;
@@ -569,6 +574,11 @@ export default function ClanListPage() {
                     <div className="flex items-center gap-1.5" title={isEn ? "This week's clan activity points" : "Điểm hoạt động Clan tuần này"}>
                       <Flame className="w-3.5 h-3.5 text-amber-400" />
                       <span className="font-mono text-amber-400 font-bold">{clan.activityPoints ?? 0} {isEn ? 'Pts' : 'Điểm'}</span>
+                      {(clan.totalSp ?? 0) > 0 && (
+                        <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md" title={`+${(clan.totalSp || 0) * 100} điểm Tier quy đổi`}>
+                          <Coins className="w-2.5 h-2.5" />{clan.totalSp} SP
+                        </span>
+                      )}
                     </div>
 
                     {clan.leader && (
@@ -596,8 +606,10 @@ export default function ClanListPage() {
         <div className="ui-card rounded-2xl border divide-y overflow-hidden" style={{ borderColor: 'var(--border-ui)' }}>
           {clans.map((clan) => {
             const totalAct = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
+            const totalSp = clan.totalSp ?? clan.effectiveSp ?? 0;
+            const effectivePts = clan.effectiveTierPoints ?? computeClanEffectivePoints(totalAct, totalSp);
             const memberCount = clan.memberCount ?? clan._count?.members ?? clan.members?.length ?? 0;
-            const tierInfo = getClanTier(totalAct);
+            const tierInfo = getClanTier(effectivePts);
             const isTier2Plus = tierInfo.tier >= 2;
             const isTier3 = tierInfo.tier >= 3;
             const isTier4 = tierInfo.tier >= 4;
@@ -689,6 +701,11 @@ export default function ClanListPage() {
                   <div className="flex items-center gap-1.5 text-amber-400 font-mono font-bold" title={isEn ? "This week's clan activity points" : "Điểm hoạt động Clan tuần này"}>
                     <Flame className="w-3.5 h-3.5" />
                     <span>{clan.activityPoints ?? 0} {isEn ? 'Pts' : 'Điểm'}</span>
+                    {(clan.totalSp ?? 0) > 0 && (
+                      <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
+                        <Coins className="w-2.5 h-2.5" />{clan.totalSp} SP
+                      </span>
+                    )}
                   </div>
 
                   <div className="shrink-0">

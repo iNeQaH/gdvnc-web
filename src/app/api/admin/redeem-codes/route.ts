@@ -59,24 +59,30 @@ export async function POST(req: Request) {
 
     const code = rawCode.toUpperCase();
 
-    const rewardType = body?.rewardType === 'THEME' ? 'THEME' : 'SUPPORTER_DAYS';
+    const rewardType = body?.rewardType === 'THEME' ? 'THEME' : (body?.rewardType === 'SP_COIN' ? 'SP_COIN' : 'SUPPORTER_DAYS');
     const rewardTheme = rewardType === 'THEME' ? (String(body?.rewardTheme || 'glitch').trim()) : null;
     let days = 30;
     let months = 1;
-    const spAmount = 0;
+    let spAmount = 0;
 
-    if (body?.rewardType === 'SP_COIN') {
-      return NextResponse.json({ error: 'Tính năng SP Coin đã bị gỡ bỏ.' }, { status: 400 });
+    if (rewardType === 'SP_COIN') {
+      spAmount = parseInt(body?.spAmount, 10);
+      if (isNaN(spAmount) || spAmount < 1 || spAmount > 10000) {
+        return NextResponse.json({ error: 'Số lượng SP Coin phải từ 1 đến 10,000.' }, { status: 400 });
+      }
+      days = 30;
+      months = 0;
+    } else {
+      if (body?.days !== undefined && body?.days !== null && body?.days !== '') {
+        days = parseInt(body.days, 10);
+      } else if (body?.months !== undefined && body?.months !== null && body?.months !== '') {
+        days = parseInt(body.months, 10) * 30;
+      }
+      if (isNaN(days) || days < 1 || days > 36500) {
+        return NextResponse.json({ error: 'Số ngày Supporter phải từ 1 đến 36,500 ngày (tối đa 100 năm).' }, { status: 400 });
+      }
+      months = Math.max(1, Math.round(days / 30));
     }
-    if (body?.days !== undefined && body?.days !== null && body?.days !== '') {
-      days = parseInt(body.days, 10);
-    } else if (body?.months !== undefined && body?.months !== null && body?.months !== '') {
-      days = parseInt(body.months, 10) * 30;
-    }
-    if (isNaN(days) || days < 1 || days > 36500) {
-      return NextResponse.json({ error: 'Số ngày Supporter phải từ 1 đến 36,500 ngày (tối đa 100 năm).' }, { status: 400 });
-    }
-    months = Math.max(1, Math.round(days / 30));
 
     let maxUses: number | null = null;
     if (

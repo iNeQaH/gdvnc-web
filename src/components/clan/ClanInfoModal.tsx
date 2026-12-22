@@ -98,12 +98,12 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
 
             <div className="p-3.5 rounded-2xl border space-y-1.5 bg-slate-50 dark:bg-black/20 border-slate-200 dark:border-white/10">
               <span className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider block">
-                {isEn ? 'Weekly Activity' : 'Điểm hoạt động tuần'}
+                {isEn ? 'Activity & SP Coin' : 'Hoạt động & SP Coin'}
               </span>
               <p className="text-xs ui-dim leading-relaxed">
                 {isEn
-                  ? '+1 Star, +1 Moon, +10 Demon. Clan weekly score = sum of Top 5 members, accumulated into Total Activity.'
-                  : '+1 Star, +1 Moon, +10 Demon. Điểm tuần của Clan = tổng Top 5 thành viên, được cộng dồn vào Điểm tích lũy.'}
+                  ? '+1 Star, +1 Moon, +10 Demon (Top 5/week). Or pledge SP Coins: 1 SP = 100 Activity Points (50 SP = Tier 4).'
+                  : '+1 Star, +1 Moon, +10 Demon (Top 5/tuần). Hoặc đóng góp SP Coin: 1 SP = 100 Điểm hoạt động (50 SP = Tier 4).'}
               </p>
             </div>
           </div>
@@ -121,7 +121,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
             <div className="p-4 rounded-2xl border bg-amber-500/5 border-amber-500/30 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                  Tier 1 (0 - 499 Điểm)
+                  Tier 1 (0 - 499 Điểm / 0 SP)
                 </span>
                 <span className="text-xs font-bold text-amber-500 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
@@ -144,7 +144,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
             <div className="p-4 rounded-2xl border bg-sky-500/5 border-sky-500/30 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/30">
-                  Tier 2 (500 - 1,999 Điểm)
+                  Tier 2 (500 - 1,999 Điểm / 5 SP)
                 </span>
                 <span className="text-xs font-bold text-sky-400 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
@@ -167,7 +167,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
             <div className="p-4 rounded-2xl border bg-purple-500/5 border-purple-500/30 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                  Tier 3 (2,000 - 4,999 Điểm)
+                  Tier 3 (2,000 - 4,999 Điểm / 20 SP)
                 </span>
                 <span className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
@@ -190,7 +190,7 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
             <div className="p-4 rounded-2xl border bg-rose-500/5 border-rose-500/30 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                  Tier 4 (Từ 5,000 Điểm trở lên)
+                  Tier 4 (Từ 5,000 Điểm / 50 SP trở lên)
                 </span>
                 <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
@@ -221,8 +221,8 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
           <div className="p-4 rounded-2xl border bg-rose-500/5 border-rose-500/25 space-y-3">
             <p className="text-xs ui-dim leading-relaxed">
               {isEn
-                ? 'Clans must stay active by earning weekly Activity Points (by syncing Stars, Moons, or Demons on member profiles).'
-                : 'Clan cần duy trì hoạt động hàng tuần thông qua Điểm hoạt động của các thành viên (tự động cập nhật khi thành viên vào xem trang cá nhân của mình).'}
+                ? 'Clans stay active by earning weekly Activity Points (or by having at least 1 SP Coin pledged — which protects the Clan from freeze and deletion).'
+                : 'Clan duy trì hoạt động bằng Điểm hoạt động hàng tuần (hoặc đóng góp tối thiểu 1 SP Coin để được miễn đóng băng và huỷ Clan).'}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">

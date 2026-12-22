@@ -4,7 +4,10 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import {
   CLAN_DELETE_WEEKS,
+  SP_COIN_ACTIVITY_VALUE,
   computeClanCurrentWeekActivity,
+  computeClanEffectivePoints,
+  computeClanTotalSp,
   getClanTier,
   syncAndGetClanStatus,
 } from '@/lib/clan';
@@ -42,18 +45,36 @@ export async function GET(req: Request) {
             },
           },
         },
+        contributions: {
+          where: { user: { isBanned: false } },
+          include: {
+            user: {
+              select: {
+                id: true,
+                supporterUntil: true,
+                spGrants: {
+                  select: { amount: true, expiresAt: true },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
     const currentWeekVn = getVnWeekString();
 
-    // Tính toán Điểm hoạt động, Tier, và trạng thái đóng băng cho từng Clan
+    // Tính toán Điểm hoạt động, SP Coin, Tier, và trạng thái đóng băng cho từng Clan
     const clanList = clans.map((c) => {
+      const memberIds = new Set(c.members.map((m) => m.userId));
+      const totalSp = computeClanTotalSp(c.contributions, memberIds);
       const activityPoints = computeClanCurrentWeekActivity(c.members, currentWeekVn);
       const totalActivityPoints = (c.totalActivityPoints || 0) + activityPoints;
-      const tierInfo = getClanTier(totalActivityPoints);
-      const isFrozen = Boolean(c.isSuspended);
-      const inactiveWeeks = c.inactiveWeeks || 0;
+      const effectiveTierPoints = computeClanEffectivePoints(totalActivityPoints, totalSp);
+      const tierInfo = getClanTier(effectiveTierPoints);
+      const isProtectedBySp = totalSp >= 1;
+      const isFrozen = isProtectedBySp ? false : Boolean(c.isSuspended);
+      const inactiveWeeks = isProtectedBySp ? 0 : (c.inactiveWeeks || 0);
 
       return {
         id: c.id,
@@ -68,6 +89,11 @@ export async function GET(req: Request) {
         themeColor: c.themeColor,
         themeGradient: tierInfo.tier >= 2 ? c.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (c.clanTheme ?? null) : null,
+        totalSp,
+        effectiveSp: totalSp,
+        spActivityEquivalent: totalSp * SP_COIN_ACTIVITY_VALUE,
+        effectiveTierPoints,
+        isProtectedBySp,
         activityPoints,
         totalActivityPoints,
         tier: tierInfo.tier,
@@ -77,7 +103,7 @@ export async function GET(req: Request) {
         isSuspended: isFrozen,
         isFrozen,
         inactiveWeeks,
-        weeksUntilDeletion: Math.max(0, CLAN_DELETE_WEEKS - inactiveWeeks),
+        weeksUntilDeletion: isProtectedBySp ? null : Math.max(0, CLAN_DELETE_WEEKS - inactiveWeeks),
         gracePeriodUntil: null,
         leader: {
           id: c.leader.id,
@@ -102,12 +128,13 @@ export async function GET(req: Request) {
       if (sort === 'members') cmp = b.memberCount - a.memberCount;
       else if (sort === 'created' || sort === 'newest') cmp = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       else if (sort === 'oldest') cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      else if (sort === 'totalActivity' || sort === 'tier') cmp = (b.totalActivityPoints - a.totalActivityPoints) || (b.memberCount - a.memberCount);
+      else if (sort === 'sp') cmp = (b.totalSp - a.totalSp) || (b.memberCount - a.memberCount);
+      else if (sort === 'totalActivity' || sort === 'tier') cmp = (b.effectiveTierPoints - a.effectiveTierPoints) || (b.memberCount - a.memberCount);
       else {
-        // Mặc định: theo điểm hoạt động tuần, tổng điểm hoạt động, số thành viên, thời gian tạo
+        // Mặc định: theo điểm hoạt động tuần, tổng điểm xét Tier, số thành viên, thời gian tạo
         cmp =
           (b.activityPoints - a.activityPoints) ||
-          (b.totalActivityPoints - a.totalActivityPoints) ||
+          (b.effectiveTierPoints - a.effectiveTierPoints) ||
           (b.memberCount - a.memberCount) ||
           (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       }

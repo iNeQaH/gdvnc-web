@@ -39,6 +39,7 @@ import ColorPicker from '@/components/ColorPicker';
 import { BADGE_ICON_NAMES } from '@/lib/badgeIconCatalog';
 import { type DictKey } from '@/lib/dictionaries';
 import { isSuperAdminUser } from '@/lib/roles';
+import { calculateUserSp } from '@/lib/clanTypes';
 
 const allIconNames = BADGE_ICON_NAMES;
 
@@ -119,8 +120,11 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
   
   // Supporter state
   const [supporterTarget, setSupporterTarget] = useState<{ id: string; username: string } | null>(null);
+  const [manageTargetType, setManageTargetType] = useState<'supporter' | 'sp_coin'>('supporter');
   const [supporterOp, setSupporterOp] = useState<'add' | 'sub'>('add');
   const [supporterAmount, setSupporterAmount] = useState<number>(1);
+  const [spCoinOp, setSpCoinOp] = useState<'add' | 'sub'>('add');
+  const [spCoinAmount, setSpCoinAmount] = useState<number>(0);
   const [isSupporterModalOpen, setIsSupporterModalOpen] = useState(false);
   const [givingSupporter, setGivingSupporter] = useState(false);
 
@@ -185,9 +189,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
   const handleOpenManageRole = async (user: any) => {
     setManageRoleTarget(user);
     setSelectedRole(user.role === 'ADMIN' ? 'ADMIN' : (user.role === 'MODERATOR' ? 'MODERATOR' : 'USER'));
-    const remaining = user.supporterUntil && new Date(user.supporterUntil).getTime() > Date.now()
-      ? Math.max(0, Math.ceil((new Date(user.supporterUntil).getTime() - Date.now()) / (30 * 24 * 60 * 60 * 1000)))
-      : 0;
+    const remaining = calculateUserSp(user);
     setSupporterMonthsInput(remaining);
     setSupporterMode('keep');
     setSavingRoleChanges(false);
@@ -393,8 +395,11 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
       if (supporterAmount > 0) {
         payload.grantSupporterMonths = supporterOp === 'add' ? supporterAmount : -supporterAmount;
       }
+      if (spCoinAmount > 0) {
+        payload.grantSpCoin = spCoinOp === 'add' ? spCoinAmount : -spCoinAmount;
+      }
       if (Object.keys(payload).length === 0) {
-        showToast('Vui lòng chọn số tháng cần điều chỉnh.', 'error');
+        showToast('Vui lòng chọn số lượng cần điều chỉnh.', 'error');
         setGivingSupporter(false);
         return;
       }
@@ -405,13 +410,14 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast(data.error || 'Cấp Supporter thất bại', 'error');
+        showToast(data.error || 'Cấp Supporter & SP Coin thất bại', 'error');
         return;
       }
-      showToast(`Đã cập nhật Supporter cho ${supporterTarget.username}`, 'success');
+      showToast(`Đã cập nhật Supporter & SP Coin cho ${supporterTarget.username}`, 'success');
       setIsSupporterModalOpen(false);
       setSupporterTarget(null);
       setSupporterAmount(1);
+      setSpCoinAmount(0);
       fetchUsers(userQuery);
     } catch (err) {
       showToast('Lỗi hệ thống', 'error');
@@ -741,8 +747,11 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                                 e.preventDefault();
                                 e.stopPropagation();
                                 setSupporterTarget({ id: user.id, username: user.username });
+                                setManageTargetType('supporter');
                                 setSupporterOp('add');
                                 setSupporterAmount(1);
+                                setSpCoinOp('add');
+                                setSpCoinAmount(0);
                                 setIsSupporterModalOpen(true);
                               }}
                               className="p-1.5 rounded-lg text-pink-500 hover:bg-pink-500/10 border border-transparent hover:border-pink-500/20 transition-all cursor-pointer inline-flex items-center gap-1"
@@ -958,31 +967,65 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 Cấp / Điều chỉnh cho <strong className="text-pink-500">{supporterTarget.username}</strong>
               </p>
 
-              {/* Switch: Cộng (+) vs Trừ (-) */}
+              {/* Switch 1: Tháng Support vs SP Coin */}
               <div className="p-1 rounded-xl border flex gap-1 text-xs font-bold" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
                 <button
                   type="button"
-                  onClick={() => setSupporterOp('add')}
+                  onClick={() => setManageTargetType('supporter')}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    supporterOp === 'add'
+                    manageTargetType === 'supporter'
+                      ? 'bg-pink-500 text-white shadow-sm'
+                      : 'ui-dim hover:text-[var(--text-title)]'
+                  }`}
+                >
+                  <Heart className="w-3.5 h-3.5" />
+                  Tháng Support
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManageTargetType('sp_coin')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    manageTargetType === 'sp_coin'
+                      ? 'bg-amber-500 text-black shadow-sm font-black'
+                      : 'ui-dim hover:text-[var(--text-title)]'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  SP Coin
+                </button>
+              </div>
+
+              {/* Switch 2: Cộng (+) vs Trừ (-) */}
+              <div className="p-1 rounded-xl border flex gap-1 text-xs font-bold" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (manageTargetType === 'supporter') setSupporterOp('add');
+                    else setSpCoinOp('add');
+                  }}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    (manageTargetType === 'supporter' ? supporterOp === 'add' : spCoinOp === 'add')
                       ? 'bg-emerald-600 text-white shadow-sm'
                       : 'ui-dim hover:text-[var(--text-title)]'
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Cộng (+) tháng
+                  Cộng (+) {manageTargetType === 'supporter' ? 'tháng' : 'coin'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSupporterOp('sub')}
+                  onClick={() => {
+                    if (manageTargetType === 'supporter') setSupporterOp('sub');
+                    else setSpCoinOp('sub');
+                  }}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    supporterOp === 'sub'
+                    (manageTargetType === 'supporter' ? supporterOp === 'sub' : spCoinOp === 'sub')
                       ? 'bg-rose-600 text-white shadow-sm'
                       : 'ui-dim hover:text-[var(--text-title)]'
                   }`}
                 >
                   <Minus className="w-3.5 h-3.5" />
-                  Trừ (-) tháng
+                  Trừ (-) {manageTargetType === 'supporter' ? 'tháng' : 'coin'}
                 </button>
               </div>
 
@@ -991,8 +1034,14 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={supporterAmount <= 0}
-                    onClick={() => setSupporterAmount((prev) => Math.max(0, prev - 1))}
+                    disabled={manageTargetType === 'supporter' ? supporterAmount <= 0 : spCoinAmount <= 0}
+                    onClick={() => {
+                      if (manageTargetType === 'supporter') {
+                        setSupporterAmount((prev) => Math.max(0, prev - 1));
+                      } else {
+                        setSpCoinAmount((prev) => Math.max(0, prev - 1));
+                      }
+                    }}
                     className="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-base cursor-pointer hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                     style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
                     title="Giảm 1"
@@ -1004,24 +1053,39 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                     <input
                       type="number"
                       min={0}
-                      max={120}
-                      value={supporterAmount === 0 ? '' : supporterAmount}
+                      max={manageTargetType === 'supporter' ? 120 : 10000}
+                      value={
+                        manageTargetType === 'supporter'
+                          ? (supporterAmount === 0 ? '' : supporterAmount)
+                          : (spCoinAmount === 0 ? '' : spCoinAmount)
+                      }
                       onChange={(e) => {
                         const val = parseInt(e.target.value, 10);
-                        setSupporterAmount(isNaN(val) || val < 0 ? 0 : val);
+                        const sanitized = isNaN(val) || val < 0 ? 0 : val;
+                        if (manageTargetType === 'supporter') {
+                          setSupporterAmount(sanitized);
+                        } else {
+                          setSpCoinAmount(sanitized);
+                        }
                       }}
                       placeholder="0"
                       className="w-full text-center py-2 px-3 rounded-xl border text-sm font-black focus:outline-none focus:ring-2 focus:ring-pink-500/50"
                       style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold ui-dim pointer-events-none">
-                      tháng
+                      {manageTargetType === 'supporter' ? 'tháng' : 'SP'}
                     </span>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => setSupporterAmount((prev) => prev + 1)}
+                    onClick={() => {
+                      if (manageTargetType === 'supporter') {
+                        setSupporterAmount((prev) => prev + 1);
+                      } else {
+                        setSpCoinAmount((prev) => prev + 1);
+                      }
+                    }}
                     className="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-base cursor-pointer hover:bg-white/10 transition-all"
                     style={{ borderColor: 'var(--border-ui)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-title)' }}
                     title="Tăng 1"
@@ -1033,16 +1097,30 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 {/* Status Preview */}
                 <div className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border flex items-center justify-between" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
                   <span className="ui-dim">Trạng thái:</span>
-                  {supporterAmount === 0 ? (
-                    <span className="ui-title">Không thay đổi tháng</span>
-                  ) : supporterOp === 'add' ? (
-                    <span className="text-emerald-500 font-bold">
-                      Cộng +{supporterAmount} tháng Supporter
-                    </span>
+                  {manageTargetType === 'supporter' ? (
+                    supporterAmount === 0 ? (
+                      <span className="ui-title">Không thay đổi tháng</span>
+                    ) : supporterOp === 'add' ? (
+                      <span className="text-emerald-500 font-bold">
+                        Cộng +{supporterAmount} tháng Supporter
+                      </span>
+                    ) : (
+                      <span className="text-rose-500 font-bold">
+                        Trừ -{supporterAmount} tháng Supporter
+                      </span>
+                    )
                   ) : (
-                    <span className="text-rose-500 font-bold">
-                      Trừ -{supporterAmount} tháng Supporter
-                    </span>
+                    spCoinAmount === 0 ? (
+                      <span className="ui-title">Không thay đổi SP Coin</span>
+                    ) : spCoinOp === 'add' ? (
+                      <span className="text-amber-500 font-bold">
+                        Cộng +{spCoinAmount} SP Coin (Duy trì theo hạn Supporter)
+                      </span>
+                    ) : (
+                      <span className="text-rose-500 font-bold">
+                        Trừ -{spCoinAmount} SP Coin
+                      </span>
+                    )
                   )}
                 </div>
               </div>
@@ -1138,8 +1216,11 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                 const u = contextMenu.user;
                 setContextMenu((prev) => ({ ...prev, visible: false }));
                 setSupporterTarget({ id: u.id, username: u.username });
+                setManageTargetType('supporter');
                 setSupporterOp('add');
                 setSupporterAmount(1);
+                setSpCoinOp('add');
+                setSpCoinAmount(0);
                 setIsSupporterModalOpen(true);
               }}
               className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-pink-500 hover:bg-pink-500/10 transition-colors text-left cursor-pointer"
@@ -1446,9 +1527,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                     <button
                       type="button"
                       onClick={() => {
-                        const remaining = manageRoleTarget?.supporterUntil && new Date(manageRoleTarget.supporterUntil).getTime() > Date.now()
-                          ? Math.max(0, Math.ceil((new Date(manageRoleTarget.supporterUntil).getTime() - Date.now()) / (30 * 24 * 60 * 60 * 1000)))
-                          : 0;
+                        const remaining = calculateUserSp(manageRoleTarget);
                         setSupporterMonthsInput(remaining);
                         setSupporterMode('keep');
                       }}
@@ -1484,9 +1563,7 @@ export default function UsersTab({ currentUser }: { currentUser: any }) {
                         key={item.val}
                         type="button"
                         onClick={() => {
-                          const remaining = manageRoleTarget?.supporterUntil && new Date(manageRoleTarget.supporterUntil).getTime() > Date.now()
-                            ? Math.max(0, Math.ceil((new Date(manageRoleTarget.supporterUntil).getTime() - Date.now()) / (30 * 24 * 60 * 60 * 1000)))
-                            : 0;
+                          const remaining = calculateUserSp(manageRoleTarget);
                           const base = supporterMode === 'keep' ? remaining : supporterMonthsInput;
                           setSupporterMode('modify');
                           setSupporterMonthsInput(base + item.val);

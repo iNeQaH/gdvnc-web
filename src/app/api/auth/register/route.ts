@@ -137,6 +137,7 @@ export async function POST(req: Request) {
       classicPt: newUser.classicPt,
       platformerPt: newUser.platformerPt,
       creatorPoints: newUser.creatorPoints,
+      spPoints: newUser.spPoints,
       supporterUntil: newUser.supporterUntil,
     };
 

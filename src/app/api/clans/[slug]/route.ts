@@ -2,7 +2,7 @@ import { isBrowserSameOriginFetch } from '@/lib/origin';
 import { requireAuth, getSessionUser } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { CLAN_DELETE_WEEKS, getClanTier, syncAndGetClanStatus } from '@/lib/clan';
+import { CLAN_DELETE_WEEKS, calculateUserSp, getClanTier, syncAndGetClanStatus } from '@/lib/clan';
 import { isFullAdminRole, isSuperAdminUser } from '@/lib/roles';
 import { clipText, isHttpsUrl } from '@/lib/validate';
 import { publicApiError } from '@/lib/apiError';
@@ -90,6 +90,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             },
           },
           orderBy: { joinedAt: 'asc' },
+        },
+        contributions: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                supporterUntil: true,
+                spGrants: { select: { amount: true, expiresAt: true } },
+              },
+            },
+          },
         },
       },
     });
@@ -362,10 +373,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       return (b.gdLevelId || 0) - (a.gdLevelId || 0);
     }).slice(0, 50);
 
-    // 3. Phân chia danh sách thành viên theo quyền hạn
+    // 3. Phân chia danh sách thành viên theo quyền hạn & đóng góp SP Coin
+    const contribMap = new Map<string, number>();
+    for (const c of rawClan.contributions) {
+      const userMax = calculateUserSp(c.user);
+      const validPledge = Math.min(c.spPledged, userMax);
+      if (validPledge > 0) contribMap.set(c.userId, validPledge);
+    }
+
+    const mapMember = (m: any) => ({
+      ...m,
+      spPledged: contribMap.get(m.userId) || 0,
+    });
+
     const leaderRaw = rawClan.members.find((m) => m.role === 'LEADER');
     const leaderMember = leaderRaw
-      ? leaderRaw
+      ? mapMember(leaderRaw)
       : rawClan.leader
       ? {
           id: `leader-${rawClan.leader.id}`,
@@ -374,17 +397,24 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           role: 'LEADER',
           joinedAt: rawClan.createdAt,
           user: rawClan.leader,
+          spPledged: contribMap.get(rawClan.leader.id) || 0,
         }
       : null;
-    const modMembers = rawClan.members.filter((m) => m.role === 'MODERATOR');
-    const regularMembers = rawClan.members.filter((m) => m.role === 'MEMBER');
+    const modMembers = rawClan.members.filter((m) => m.role === 'MODERATOR').map(mapMember);
+    const nonModMembers = rawClan.members.filter((m) => m.role === 'MEMBER').map(mapMember);
+    const contributorMembers = nonModMembers.filter((m) => (m.spPledged || 0) > 0);
+    const regularMembers = nonModMembers.filter((m) => (m.spPledged || 0) <= 0);
 
     // 4. Kiểm tra trạng thái của người đang xem
     let myMembership = null;
     let myPendingRequest = null;
     let pendingRequests: any[] = [];
+    let myPledge = 0;
     if (sessionUser) {
       myMembership = rawClan.members.find((m) => m.userId === sessionUser.userId) || null;
+      const myContrib = rawClan.contributions.find((c) => c.userId === sessionUser.userId);
+      const myMax = myContrib ? calculateUserSp(myContrib.user) : 0;
+      myPledge = myContrib ? Math.min(myContrib.spPledged, myMax) : 0;
       if (!myMembership) {
         myPendingRequest = await prisma.clanJoinRequest.findUnique({
           where: {
@@ -419,7 +449,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       }
     }
 
-    const tierInfo = getClanTier(clan.totalActivityPoints);
+    const tierInfo = getClanTier(clan.effectiveTierPoints);
 
     // Clan analytics: 8-mode rankings, snapshots, chart history & clan comparison data
     const { compareClans, serverTotals, top1Values } = await computeAllClanRankings();
@@ -456,6 +486,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         themeGradient: tierInfo.tier >= 2 ? rawClan.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (rawClan.clanTheme ?? null) : null,
         defaultClanMode: rawClan.defaultClanMode || 'CLASSIC',
+        totalSp: clan.totalSp,
+        spActivityEquivalent: clan.spActivityEquivalent,
+        effectiveTierPoints: clan.effectiveTierPoints,
+        isProtectedBySp: clan.isProtectedBySp,
         activityPoints: clan.activityPoints,
         bankedActivityPoints: clan.bankedActivityPoints,
         totalActivityPoints: clan.totalActivityPoints,
@@ -465,7 +499,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         isSuspended: clan.isSuspended,
         isFrozen: clan.isSuspended,
         inactiveWeeks: clan.inactiveWeeks,
-        weeksUntilDeletion: clan.weeksUntilDeletion ?? Math.max(0, CLAN_DELETE_WEEKS - (clan.inactiveWeeks || 0)),
+        weeksUntilDeletion: clan.isProtectedBySp ? null : (clan.weeksUntilDeletion ?? Math.max(0, CLAN_DELETE_WEEKS - (clan.inactiveWeeks || 0))),
         gracePeriodUntil: null,
         leader: rawClan.leader,
         top5Beaten,
@@ -473,12 +507,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         membersGrouped: {
           leader: leaderMember,
           mods: modMembers,
-          contributors: [],
+          contributors: contributorMembers,
           members: regularMembers,
         },
         myMembership,
         myPendingRequest,
         pendingRequests,
+        myPledge,
         createdAt: rawClan.createdAt,
         analytics: {
           currentStats,
@@ -530,9 +565,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
 
     const body = await req.json();
 
-    // Tính điểm hoạt động để kiểm tra quyền dùng gradient (Tier 2+) và glow/theme (Tier 3+)
+    // Tính điểm xét Tier (Điểm hoạt động + SP * 100) để kiểm tra quyền dùng gradient (Tier 2+) và glow/theme (Tier 3+)
     const synced = await syncAndGetClanStatus(clan.id);
-    const tierInfo = getClanTier(synced?.totalActivityPoints || 0);
+    const tierInfo = getClanTier(synced?.effectiveTierPoints || 0);
 
     const updateData: any = {};
     if (body.description !== undefined) updateData.description = clipText(body.description, 1000)?.trim() || null;

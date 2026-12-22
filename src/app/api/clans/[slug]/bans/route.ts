@@ -170,6 +170,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       await tx.clanMember.deleteMany({
         where: { clanId: clan.id, userId: targetUser.id },
       });
+      await tx.clanSpContribution.deleteMany({
+        where: { clanId: clan.id, userId: targetUser.id },
+      });
       await tx.clanJoinRequest.deleteMany({
         where: { clanId: clan.id, userId: targetUser.id },
       });

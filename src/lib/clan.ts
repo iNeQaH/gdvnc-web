@@ -4,6 +4,9 @@ import {
   CLAN_DELETE_WEEKS,
   CLAN_FREEZE_WEEKS,
   CLAN_TIER_CONFIG,
+  SP_COIN_ACTIVITY_VALUE,
+  calculateUserSp,
+  computeClanEffectivePoints,
   getClanTier,
 } from '@/lib/clanTypes';
 import { bustPublicCache, CACHE_TAGS } from '@/lib/publicCache';
@@ -12,6 +15,9 @@ export {
   CLAN_DELETE_WEEKS,
   CLAN_FREEZE_WEEKS,
   CLAN_TIER_CONFIG,
+  SP_COIN_ACTIVITY_VALUE,
+  calculateUserSp,
+  computeClanEffectivePoints,
   getClanTier,
 };
 
@@ -33,17 +39,40 @@ export function computeClanCurrentWeekActivity(
 }
 
 /**
+ * Tính tổng SP Coin hợp lệ đang đóng góp trong Clan (clamp theo số SP tối đa hiện có của từng thành viên).
+ */
+export function computeClanTotalSp(
+  contributions: Array<{ userId: string; spPledged: number; user?: any }> = [],
+  memberUserIds?: Set<string>
+): number {
+  let totalSp = 0;
+  for (const contrib of contributions || []) {
+    if (memberUserIds && !memberUserIds.has(contrib.userId)) continue;
+    const userMax = calculateUserSp(contrib.user);
+    totalSp += Math.max(0, Math.min(contrib.spPledged, userMax));
+  }
+  return totalSp;
+}
+
+/**
  * Trả về cấp bậc Tier (1, 2, 3, 4) từ dữ liệu Clan.
  */
 export function getClanTierFromClan(clan: any): number {
   if (!clan) return 1;
   if (typeof clan.tier === 'number') return clan.tier;
+  const memberIds = Array.isArray(clan.members)
+    ? new Set<string>(clan.members.map((m: any) => m.userId))
+    : undefined;
   const currentWeekPoints = Array.isArray(clan.members)
     ? computeClanCurrentWeekActivity(clan.members)
     : 0;
   const totalActivity = (Number(clan.totalActivityPoints) || 0) + currentWeekPoints;
-  if (totalActivity > 0) {
-    return getClanTier(totalActivity).tier;
+  const totalSp = Array.isArray(clan.contributions)
+    ? computeClanTotalSp(clan.contributions, memberIds)
+    : (Number(clan.totalSp) || 0);
+  const effectivePoints = computeClanEffectivePoints(totalActivity, totalSp);
+  if (effectivePoints > 0) {
+    return getClanTier(effectivePoints).tier;
   }
   return clan.colorGradient ? 2 : 1;
 }
@@ -64,13 +93,25 @@ export function sanitizeUserClan(clan: any) {
 }
 
 /**
- * Đồng bộ trạng thái hoạt động, đóng băng (3 tuần 0 điểm) / tự động mở băng khi có điểm hoạt động trở lại,
- * tính Tier từ tổng điểm hoạt động tích lũy và làm sạch đặc quyền giao diện theo Tier.
+ * Đồng bộ trạng thái hoạt động, SP Coin đóng góp, đóng băng / tự động mở băng,
+ * tính Tier từ tổng điểm xét Tier (Điểm hoạt động tích lũy + SP Coin * 100) và làm sạch đặc quyền giao diện theo Tier.
  */
 export async function syncAndGetClanStatus(clanId: string) {
   const clan = await prisma.clan.findUnique({
     where: { id: clanId },
     include: {
+      contributions: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              supporterUntil: true,
+              spGrants: { select: { id: true, amount: true, expiresAt: true } },
+            },
+          },
+        },
+      },
       members: {
         where: { user: { isBanned: false } },
         select: {
@@ -88,16 +129,51 @@ export async function syncAndGetClanStatus(clanId: string) {
 
   if (!clan) return null;
 
+  const memberUserIds = new Set(clan.members.map((m) => m.userId));
+
+  // Đồng bộ và clamp SP Coin đóng góp theo thời hạn Supporter hiện tại
+  let totalSp = 0;
+  for (const contrib of clan.contributions) {
+    if (!memberUserIds.has(contrib.userId)) {
+      await prisma.clanSpContribution.deleteMany({
+        where: { clanId: clan.id, userId: contrib.userId },
+      });
+      continue;
+    }
+
+    const userMaxSp = calculateUserSp(contrib.user);
+    const validPledge = Math.min(contrib.spPledged, userMaxSp);
+
+    if (contrib.spPledged !== validPledge) {
+      if (validPledge <= 0) {
+        await prisma.clanSpContribution.deleteMany({
+          where: { clanId: clan.id, userId: contrib.userId },
+        });
+      } else {
+        await prisma.clanSpContribution.update({
+          where: { userId: contrib.userId },
+          data: { spPledged: validPledge },
+        });
+      }
+      contrib.spPledged = validPledge;
+    }
+
+    totalSp += Math.max(0, validPledge);
+  }
+
   const currentWeekVn = getVnWeekString();
   const currentWeekActivity = computeClanCurrentWeekActivity(clan.members, currentWeekVn);
   const bankedActivityPoints = clan.totalActivityPoints || 0;
   const totalActivityPoints = bankedActivityPoints + currentWeekActivity;
+  const spActivityEquivalent = totalSp * SP_COIN_ACTIVITY_VALUE;
+  const effectiveTierPoints = computeClanEffectivePoints(totalActivityPoints, totalSp);
+  const isProtectedBySp = totalSp >= 1;
 
   let isSuspended = Boolean(clan.isSuspended);
   let inactiveWeeks = clan.inactiveWeeks || 0;
 
-  // Nếu Clan đang bị đóng băng nhưng có điểm hoạt động > 0 trở lại -> tự động mở băng và reset bộ đếm tuần
-  if (isSuspended && currentWeekActivity > 0) {
+  // Nếu Clan đang bị đóng băng nhưng có điểm hoạt động > 0 hoặc có SP Coin đóng góp >= 1 -> tự động mở băng
+  if (isSuspended && (currentWeekActivity > 0 || isProtectedBySp)) {
     isSuspended = false;
     inactiveWeeks = 0;
     await prisma.clan.update({
@@ -108,9 +184,17 @@ export async function syncAndGetClanStatus(clanId: string) {
         gracePeriodUntil: null,
       },
     });
+  } else if (isProtectedBySp && inactiveWeeks > 0) {
+    inactiveWeeks = 0;
+    await prisma.clan.update({
+      where: { id: clan.id },
+      data: {
+        inactiveWeeks: 0,
+      },
+    });
   }
 
-  const tierInfo = getClanTier(totalActivityPoints);
+  const tierInfo = getClanTier(effectiveTierPoints);
 
   // Nếu dưới Tier 2: xóa sạch colorGradient và themeGradient để tag & theme trở về solid color
   if (tierInfo.tier < 2 && (clan.colorGradient || clan.themeGradient)) {
@@ -164,6 +248,10 @@ export async function syncAndGetClanStatus(clanId: string) {
     colorGradient: tierInfo.tier >= 2 ? clan.colorGradient : null,
     themeGradient: tierInfo.tier >= 2 ? clan.themeGradient : null,
     clanTheme: tierInfo.tier >= 3 ? (clan.clanTheme ?? null) : null,
+    totalSp,
+    spActivityEquivalent,
+    effectiveTierPoints,
+    isProtectedBySp,
     activityPoints: currentWeekActivity,
     bankedActivityPoints,
     totalActivityPoints,
@@ -174,7 +262,7 @@ export async function syncAndGetClanStatus(clanId: string) {
     isSuspended,
     isFrozen: isSuspended,
     inactiveWeeks,
-    weeksUntilDeletion: Math.max(0, CLAN_DELETE_WEEKS - inactiveWeeks),
+    weeksUntilDeletion: isProtectedBySp ? null : Math.max(0, CLAN_DELETE_WEEKS - inactiveWeeks),
     gracePeriodUntil: null,
     memberCount: clan.members.length,
   };

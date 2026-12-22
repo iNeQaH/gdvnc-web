@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import prisma from '@/lib/prisma';
 import { getSiteBaseUrl, toAbsoluteUrl } from '@/lib/profileEmbed';
-import { getClanTier } from '@/lib/clanTypes';
-import { computeClanCurrentWeekActivity } from '@/lib/clan';
+import { computeClanEffectivePoints, getClanTier } from '@/lib/clanTypes';
+import { computeClanCurrentWeekActivity, computeClanTotalSp } from '@/lib/clan';
 
 export function getClanEmbedThemeColor(clan?: {
   themeColor?: string | null;
@@ -73,6 +73,18 @@ export async function generateMetadata({
           },
         },
       },
+      contributions: {
+        select: {
+          userId: true,
+          spPledged: true,
+          user: {
+            select: {
+              supporterUntil: true,
+              spGrants: { select: { amount: true, expiresAt: true } },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -83,9 +95,11 @@ export async function generateMetadata({
     };
   }
 
-  // Calculate clan Tier from cumulative Activity Points
+  // Calculate clan Tier from cumulative Activity Points + SP * 100
+  const memberIds = new Set((clan.members || []).map((m) => m.userId));
   const weekActivity = computeClanCurrentWeekActivity(clan.members || []);
-  const tierInfo = getClanTier((clan.totalActivityPoints || 0) + weekActivity);
+  const totalSp = computeClanTotalSp(clan.contributions || [], memberIds);
+  const tierInfo = getClanTier(computeClanEffectivePoints((clan.totalActivityPoints || 0) + weekActivity, totalSp));
 
   // Title: "{clan.tag} {clan.name} - {clan.tier}"
   const rawTag = clan.tag?.trim() || '';
