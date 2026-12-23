@@ -1055,10 +1055,14 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
     currentUser?.role === 'ADMIN' && currentUser?.username?.toLowerCase() === 'ineqah';
   const canManageClan = isLeader || isClanMod || isOwnerWeb;
   const totalActivityPoints = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
-  const totalClanSp = clan.totalSp ?? 0;
-  const spActivityEquivalent = totalClanSp * SP_COIN_ACTIVITY_VALUE;
-  const effectiveTierPoints = clan.effectiveTierPoints ?? computeClanEffectivePoints(totalActivityPoints, totalClanSp);
-  const tierInfo = getClanTier(effectiveTierPoints);
+  const activityBasedTier = getClanTier(totalActivityPoints);
+  const apiTierNum = typeof clan.tier === 'number' ? clan.tier : activityBasedTier.tier;
+  const tierInfo = {
+    tier: apiTierNum,
+    name: clan.tierName || `Tier ${apiTierNum}`,
+    hasGradient: apiTierNum >= 2,
+    isSufficient: true,
+  };
 
   const videoEmbedUrl = getYouTubeEmbedUrl(clan.videoUrl);
 
@@ -1276,13 +1280,13 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
 
   let targetActivity = 500;
   let targetTierName = 'Tier 2';
-  if (effectiveTierPoints >= 5000) {
-    targetActivity = effectiveTierPoints;
+  if (totalActivityPoints >= 5000) {
+    targetActivity = totalActivityPoints;
     targetTierName = 'Tier 4';
-  } else if (effectiveTierPoints >= 2000) {
+  } else if (totalActivityPoints >= 2000) {
     targetActivity = 5000;
     targetTierName = 'Tier 4';
-  } else if (effectiveTierPoints >= 500) {
+  } else if (totalActivityPoints >= 500) {
     targetActivity = 2000;
     targetTierName = 'Tier 3';
   } else {
@@ -1291,9 +1295,9 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
   }
 
   const progressPercentage =
-    effectiveTierPoints >= 5000
+    totalActivityPoints >= 5000
       ? 100
-      : Math.min(100, Math.max(0, Math.round((effectiveTierPoints / targetActivity) * 100)));
+      : Math.min(100, Math.max(0, Math.round((totalActivityPoints / targetActivity) * 100)));
 
   // Theme tùy chỉnh toàn trang Clan
   const clanThemeStyle: React.CSSProperties & Record<string, string> = {};
@@ -1634,18 +1638,18 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
               borderColor: 'var(--border-subtle)',
             }}
           >
-            {/* Tier Progress (Activity Points + SP Coin * 100) (7 cols) */}
+            {/* Activity Tier Progress (Pure Activity Points — separate from SP Coin) (7 cols) */}
             <div className="md:col-span-7 space-y-2 min-w-0">
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Flame className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-                  <span className="font-bold text-xs ui-title">{isEn ? 'Tier Progress (Activity + SP)' : 'Tiến trình Tier (Hoạt động + SP)'}</span>
+                  <span className="font-bold text-xs ui-title">{isEn ? 'Activity Tier Progress' : 'Tiến trình Điểm hoạt động'}</span>
                   <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                    {effectiveTierPoints >= 5000 ? (isEn ? 'Max Level (Tier 4)' : 'Cấp tối đa (Tier 4)') : (isEn ? `Target ${targetTierName}` : `Mục tiêu ${targetTierName}`)}
+                    {totalActivityPoints >= 5000 ? (isEn ? 'Max Level (Tier 4)' : 'Cấp tối đa (Tier 4)') : (isEn ? `Target ${targetTierName}` : `Mục tiêu ${targetTierName}`)}
                   </span>
                 </div>
                 <div className="font-mono text-xs font-black text-amber-700 dark:text-amber-300">
-                  {effectiveTierPoints.toLocaleString()} / {targetActivity.toLocaleString()} {isEn ? 'Pts' : 'Điểm'}
+                  {totalActivityPoints.toLocaleString()} / {targetActivity.toLocaleString()} {isEn ? 'Pts' : 'Điểm'}
                 </div>
               </div>
 
@@ -1668,8 +1672,8 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
               <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] ui-dim">
                 <span className="font-medium">
                   {isEn
-                    ? `Activity: ${totalActivityPoints.toLocaleString()} • SP: ${totalClanSp} SP (= ${spActivityEquivalent.toLocaleString()} pts)`
-                    : `Điểm hoạt động: ${totalActivityPoints.toLocaleString()} • SP đóng góp: ${totalClanSp} SP (= ${spActivityEquivalent.toLocaleString()} điểm)`}
+                    ? `Total Activity: ${totalActivityPoints.toLocaleString()} pts (This week: ${clan.activityPoints ?? 0})`
+                    : `Điểm hoạt động tích lũy: ${totalActivityPoints.toLocaleString()} (Tuần này: ${clan.activityPoints ?? 0})`}
                 </span>
                 <span className="font-mono font-black text-amber-700 dark:text-amber-300">{progressPercentage}%</span>
               </div>
@@ -1709,7 +1713,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
           ) : clan.isProtectedBySp ? (
             <div className="px-6 py-2.5 bg-amber-500/10 border-t border-amber-500/20 flex items-center gap-2 text-xs font-semibold text-amber-500 dark:text-amber-300">
               <Coins className="w-3.5 h-3.5 shrink-0" />
-              <span>{isEn ? `Protected from freeze/deletion by ${totalClanSp} SP Coin (1 SP = 100 Activity Pts).` : `Được miễn đóng băng & huỷ nhờ ${totalClanSp} SP Coin đóng góp (1 SP = 100 Điểm hoạt động).`}</span>
+              <span>{isEn ? 'Protected from freeze/deletion by SP Coin.' : 'Được miễn đóng băng & huỷ nhờ có đóng góp SP Coin.'}</span>
             </div>
           ) : clan.gracePeriodUntil ? (
             <div className="px-6 py-3 bg-amber-500/15 border-t border-amber-500/20 flex items-center gap-2 text-xs font-semibold text-amber-300">
@@ -1978,8 +1982,8 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
 
               <div className="text-[11px] ui-dim px-3 py-2 rounded-xl border border-amber-500/20 bg-amber-500/5">
                 {isEn
-                  ? '1 SP Coin = 100 Activity Points (5 SP = Tier 2, 20 SP = Tier 3, 50 SP = Tier 4). Pledging ≥1 SP protects the Clan from freeze/deletion.'
-                  : '1 SP Coin = 100 Điểm hoạt động (5 SP = Tier 2, 20 SP = Tier 3, 50 SP = Tier 4). Đóng góp từ 1 SP giúp miễn đóng băng & huỷ Clan.'}
+                  ? '5 SP = Tier 2, 20 SP = Tier 3, 50 SP = Tier 4 (independent from Activity Points and does not affect Clan rankings). Pledging ≥1 SP protects the Clan from freeze/deletion.'
+                  : '5 SP = Tier 2, 20 SP = Tier 3, 50 SP = Tier 4 (tách biệt hoàn toàn với Điểm hoạt động, không làm thay đổi thứ hạng BXH Clan). Đóng góp từ 1 SP giúp miễn đóng băng & huỷ Clan.'}
               </div>
 
               {/* Stats Overview */}
@@ -2032,7 +2036,7 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                         {isEn ? 'Target SP pledged:' : 'Mức SP đóng góp:'}
                       </label>
                       <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/20 text-amber-500 dark:text-amber-400">
-                        {pledgeAmount} SP (= {(pledgeAmount * SP_COIN_ACTIVITY_VALUE).toLocaleString()} {isEn ? 'pts' : 'điểm'})
+                        {pledgeAmount} SP
                       </span>
                     </div>
 
@@ -2095,21 +2099,14 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                     </div>
 
                     {(() => {
-                      const deltaSp = pledgeAmount - (clan?.myPledge || 0);
-                      const projectedSp = Math.max(0, totalClanSp + deltaSp);
-                      const projectedTierPts = computeClanEffectivePoints(totalActivityPoints, projectedSp);
-                      const projectedTier = getClanTier(projectedTierPts);
+                      const personalTier = getClanTier(0, pledgeAmount);
                       return (
                         <div className="p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
-                          <span className="ui-dim">{isEn ? 'Projected Tier Pts:' : 'Điểm Tier dự kiến:'}</span>
+                          <span className="ui-dim">{isEn ? 'Minimum Tier unlocked by your SP:' : 'Tier tối thiểu từ mức SP của bạn:'}</span>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-black text-xs ui-title">
-                              {projectedTierPts.toLocaleString()}
-                              {deltaSp > 0 && <span className="text-emerald-500 ml-1">(+{deltaSp * SP_COIN_ACTIVITY_VALUE})</span>}
-                            </span>
                             <ClanTierBadge
-                              tier={projectedTier.tier}
-                              name={projectedTier.name}
+                              tier={personalTier.tier}
+                              name={personalTier.name}
                               cleanThemeColor={cleanThemeColor}
                               isDark={isDark}
                             />
@@ -2193,20 +2190,18 @@ export default function ClanProfilePage({ params }: { params: Promise<{ slug: st
                         </div>
 
                         {(() => {
-                          const projectedSp = Math.max(0, totalClanSp - withdrawAmount);
-                          const projectedTierPts = computeClanEffectivePoints(totalActivityPoints, projectedSp);
-                          const projectedTier = getClanTier(projectedTierPts);
+                          const remainingPersonalSp = Math.max(0, (clan?.myPledge || 0) - withdrawAmount);
+                          const personalTier = getClanTier(0, remainingPersonalSp);
                           return (
                             <div className="p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
-                              <span className="ui-dim">{isEn ? 'Projected Tier Pts:' : 'Điểm Tier dự kiến:'}</span>
+                              <span className="ui-dim">{isEn ? 'Remaining SP pledged by you:' : 'SP đóng góp còn lại của bạn:'}</span>
                               <div className="flex items-center gap-2">
                                 <span className="font-mono font-black text-xs ui-title">
-                                  {projectedTierPts.toLocaleString()}
-                                  <span className="text-red-500 ml-1">(-{withdrawAmount * SP_COIN_ACTIVITY_VALUE})</span>
+                                  {remainingPersonalSp} SP
                                 </span>
                                 <ClanTierBadge
-                                  tier={projectedTier.tier}
-                                  name={projectedTier.name}
+                                  tier={personalTier.tier}
+                                  name={personalTier.name}
                                   cleanThemeColor={cleanThemeColor}
                                   isDark={isDark}
                                 />

@@ -51,6 +51,7 @@ export interface NormalizedGdProfile {
   customToken?: string;
   demonBreakdown?: number[];
   iconSet?: GdPlayerIconSet;
+  rankConfirmed?: boolean;
 }
 
 export interface GdSongInfo {
@@ -685,6 +686,7 @@ export async function fetchGdProfile(username: string, bypassCache = false): Pro
               cp: Number(data['8'] || 0),
               rank: rawRank,
               hasGlobalRank,
+              rankConfirmed: true,
               youtube: data['20'] || undefined,
               twitter: data['44'] || undefined,
               twitch: data['45'] || undefined,
@@ -703,24 +705,8 @@ export async function fetchGdProfile(username: string, bypassCache = false): Pro
       } catch (infoErr) {
         console.warn(`[boomlings] getGJUserInfo20.php error for accountId ${accountId}:`, infoErr);
       }
-
-      // Nếu getGJUserInfo20 không phản hồi nhưng getGJUsers20 có dữ liệu: trả dữ liệu từ getGJUsers20!
-      if (fallbackStatsFromSearch) {
-        return {
-          username: fallbackStatsFromSearch['1'] || cleanUser,
-          playerId: Number(fallbackStatsFromSearch['2'] || 0),
-          accountId,
-          stars: Number(fallbackStatsFromSearch['3'] || 0),
-          moons: Number(fallbackStatsFromSearch['52'] || 0),
-          demons: Number(fallbackStatsFromSearch['4'] || 0),
-          diamonds: Number(fallbackStatsFromSearch['46'] || 0),
-          secretCoins: Number(fallbackStatsFromSearch['13'] || 0),
-          userCoins: Number(fallbackStatsFromSearch['17'] || 0),
-          cp: Number(fallbackStatsFromSearch['8'] || 0),
-          rank: 0,
-          hasGlobalRank: false,
-        };
-      }
+      // Không dùng fallbackStatsFromSearch (getGJUsers20.php không trả trường rank 30),
+      // tránh gán nhầm hasGlobalRank = false làm xoá stat & kích hoạt cooldown 72h.
     }
   } catch (err) {
     if (!ENABLE_GDBROWSER_FALLBACK) {
@@ -774,6 +760,7 @@ export async function fetchGdProfile(username: string, bypassCache = false): Pro
         cp: data.cp !== undefined ? Math.max(0, parseInt(data.cp, 10) || 0) : 0,
         rank: rawRank,
         hasGlobalRank,
+        rankConfirmed: true,
         youtube: data.youtube || undefined,
         twitter: data.twitter || undefined,
         twitch: data.twitch || undefined,

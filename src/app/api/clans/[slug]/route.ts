@@ -383,7 +383,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 
     const mapMember = (m: any) => ({
       ...m,
-      spPledged: contribMap.get(m.userId) || 0,
     });
 
     const leaderRaw = rawClan.members.find((m) => m.role === 'LEADER');
@@ -397,13 +396,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           role: 'LEADER',
           joinedAt: rawClan.createdAt,
           user: rawClan.leader,
-          spPledged: contribMap.get(rawClan.leader.id) || 0,
         }
       : null;
     const modMembers = rawClan.members.filter((m) => m.role === 'MODERATOR').map(mapMember);
-    const nonModMembers = rawClan.members.filter((m) => m.role === 'MEMBER').map(mapMember);
-    const contributorMembers = nonModMembers.filter((m) => (m.spPledged || 0) > 0);
-    const regularMembers = nonModMembers.filter((m) => (m.spPledged || 0) <= 0);
+    const regularMembers = rawClan.members.filter((m) => m.role === 'MEMBER').map(mapMember);
+    const contributorMembers: any[] = [];
 
     // 4. Kiểm tra trạng thái của người đang xem
     let myMembership = null;
@@ -449,7 +446,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       }
     }
 
-    const tierInfo = getClanTier(clan.effectiveTierPoints);
+    const tierInfo = getClanTier(clan.totalActivityPoints, clan.totalSp);
 
     // Clan analytics: 8-mode rankings, snapshots, chart history & clan comparison data
     const { compareClans, serverTotals, top1Values } = await computeAllClanRankings();
@@ -486,9 +483,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         themeGradient: tierInfo.tier >= 2 ? rawClan.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (rawClan.clanTheme ?? null) : null,
         defaultClanMode: rawClan.defaultClanMode || 'CLASSIC',
-        totalSp: clan.totalSp,
-        spActivityEquivalent: clan.spActivityEquivalent,
-        effectiveTierPoints: clan.effectiveTierPoints,
         isProtectedBySp: clan.isProtectedBySp,
         activityPoints: clan.activityPoints,
         bankedActivityPoints: clan.bankedActivityPoints,
@@ -567,7 +561,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
 
     // Tính điểm xét Tier (Điểm hoạt động + SP * 100) để kiểm tra quyền dùng gradient (Tier 2+) và glow/theme (Tier 3+)
     const synced = await syncAndGetClanStatus(clan.id);
-    const tierInfo = getClanTier(synced?.effectiveTierPoints || 0);
+    const tierInfo = getClanTier(synced?.totalActivityPoints || 0, synced?.totalSp || 0);
 
     const updateData: any = {};
     if (body.description !== undefined) updateData.description = clipText(body.description, 1000)?.trim() || null;

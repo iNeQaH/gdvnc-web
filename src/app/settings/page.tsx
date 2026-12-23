@@ -124,6 +124,8 @@ export default function SettingsPage() {
   };
 
   // States
+  const [newUsername, setNewUsername] = useState('');
+  const [changingUsername, setChangingUsername] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [hideAllBadges, setHideAllBadges] = useState(false);
   const [displayedBadgeIds, setDisplayedBadgeIds] = useState<string[]>([]);
@@ -1324,6 +1326,97 @@ export default function SettingsPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2 p-4 rounded-xl border space-y-2.5" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)' }}>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <label className="text-xs font-bold ui-title">
+                    {language === 'en' ? 'Change Username' : 'Đổi tên đăng nhập (Username)'}
+                  </label>
+                  <span className="text-[11px] font-mono ui-dim">
+                    @{currentUser?.username}
+                  </span>
+                </div>
+                {(() => {
+                  const changedAt = data?.usernameChangedAt || currentUser?.usernameChangedAt;
+                  const cooldownMs = 7 * 24 * 60 * 60 * 1000;
+                  const remainingMs = changedAt ? Math.max(0, new Date(changedAt).getTime() + cooldownMs - Date.now()) : 0;
+                  const inCooldown = remainingMs > 0;
+                  const remDays = Math.floor(remainingMs / (24 * 60 * 60 * 1000));
+                  const remHours = Math.ceil((remainingMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+                  return (
+                    <>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newUsername}
+                          onChange={(e) => setNewUsername(e.target.value)}
+                          placeholder={currentUser?.username || 'Username mới (3–24 ký tự)'}
+                          maxLength={24}
+                          disabled={inCooldown || changingUsername}
+                          className="flex-1 px-3 py-2 rounded-xl text-xs font-semibold border focus:ring-1 focus:ring-sky-500 outline-none disabled:opacity-50"
+                          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                        />
+                        <button
+                          type="button"
+                          disabled={inCooldown || changingUsername || !newUsername.trim()}
+                          onClick={async () => {
+                            setChangingUsername(true);
+                            try {
+                              const res = await fetch('/api/auth/change-username', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ username: newUsername.trim(), locale: language }),
+                              });
+                              const resData = await res.json();
+                              if (!res.ok || !resData.success) {
+                                showToast(resData.error || 'Không thể đổi tên đăng nhập.', 'error');
+                                return;
+                              }
+                              const nextUser = {
+                                ...currentUser,
+                                username: resData.username,
+                                usernameChangedAt: resData.usernameChangedAt,
+                              };
+                              setCurrentUser(nextUser);
+                              setData((prev: any) => ({
+                                ...prev,
+                                username: resData.username,
+                                usernameChangedAt: resData.usernameChangedAt,
+                              }));
+                              setNewUsername('');
+                              localStorage.setItem('gdvnc_user', JSON.stringify(nextUser));
+                              window.dispatchEvent(new Event('gdvnc_user_update'));
+                              showToast(
+                                language === 'en'
+                                  ? `Username changed to @${resData.username}!`
+                                  : `Đã đổi tên đăng nhập thành @${resData.username}!`,
+                                'success'
+                              );
+                            } catch {
+                              showToast('Lỗi kết nối máy chủ.', 'error');
+                            } finally {
+                              setChangingUsername(false);
+                            }
+                          }}
+                          className="px-4 py-2 rounded-xl text-xs font-bold text-[color:var(--accent-fg)] cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-50 shrink-0"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          {changingUsername ? (language === 'en' ? 'Saving...' : 'Đang đổi...') : (language === 'en' ? 'Update' : 'Đổi Username')}
+                        </button>
+                      </div>
+                      <p className="text-[11px] ui-dim">
+                        {inCooldown
+                          ? (language === 'en'
+                              ? `Cooldown active: you can change again in ${remDays}d ${remHours}h.`
+                              : `Đang trong thời gian chờ 7 ngày: có thể đổi lại sau ${remDays > 0 ? `${remDays} ngày ` : ''}${remHours} giờ.`)
+                          : (language === 'en'
+                              ? 'Can be changed once every 7 days. Changing this will update your /profile/<username> URL.'
+                              : '7 ngày đổi 1 lần (3–24 ký tự chữ không dấu & số). Đổi xong đường dẫn /profile/<username> sẽ đổi theo.')}
+                      </p>
+                    </>
+                  );
+                })()}
+              </div>
+
               <div className="sm:col-span-2">
                 <label className="text-xs font-bold ui-dim block mb-1.5">Tên hiển thị (Display Name)</label>
                 <div className="flex items-center gap-2">

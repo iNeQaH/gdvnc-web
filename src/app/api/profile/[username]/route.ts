@@ -41,6 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
     const userSelect = {
       id: true,
       username: true,
+      usernameChangedAt: true,
       displayName: true,
       role: true,
       bio: true,
@@ -775,6 +776,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
         featuredCreatedLevelIds: user.featuredCreatedLevelIds || [],
         discordOAuthUsername: user.discordOAuthUsername,
         discordVerified: Boolean(user.discordId || user.discordOAuthUsername),
+        usernameChangedAt: isSelf ? user.usernameChangedAt : undefined,
         totpEnabled: user.totpEnabled,
         nameColor: user.nameColor,
         nameGradient: user.nameGradient,

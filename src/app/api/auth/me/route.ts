@@ -15,6 +15,7 @@ export async function GET() {
     select: {
       id: true,
       username: true,
+      usernameChangedAt: true,
       displayName: true,
       role: true,
       country: true,

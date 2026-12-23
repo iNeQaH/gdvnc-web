@@ -175,7 +175,7 @@ export async function GET(req: Request) {
             const userMax = calculateUserSp(contrib.user);
             totalSp += Math.min(contrib.spPledged, userMax);
           }
-          const tierInfo = getClanTier(computeClanEffectivePoints(c.totalActivityPoints || 0, totalSp));
+          const tierInfo = getClanTier(c.totalActivityPoints || 0, totalSp);
           const totalClassicPt = c.members.reduce((sum, m) => sum + (m.user?.classicPt || 0), 0);
           const totalPlatformerPt = c.members.reduce((sum, m) => sum + (m.user?.platformerPt || 0), 0);
           const totalCreatorPoints = c.members.reduce((sum, m) => sum + (m.user?.creatorPoints || 0), 0);
@@ -250,7 +250,7 @@ export async function GET(req: Request) {
               classic: topClanClassic ? { clan: topClanClassic.clan, value: topClanClassic.classicPt } : null,
               platformer: topClanPlatformer ? { clan: topClanPlatformer.clan, value: topClanPlatformer.platformerPt } : null,
               creator: topClanCreator ? { clan: topClanCreator.clan, value: topClanCreator.creatorPoints } : null,
-              sp: topClanSp ? { clan: topClanSp.clan, value: topClanSp.totalSp } : null,
+              sp: null,
               members: topClanMembers ? { clan: topClanMembers.clan, value: topClanMembers.memberCount } : null,
             },
           },

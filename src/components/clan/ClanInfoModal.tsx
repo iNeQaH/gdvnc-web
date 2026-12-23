@@ -102,8 +102,8 @@ export default function ClanInfoModal({ isOpen, onClose }: ClanInfoModalProps) {
               </span>
               <p className="text-xs ui-dim leading-relaxed">
                 {isEn
-                  ? '+1 Star, +1 Moon, +10 Demon (Top 5/week). Or pledge SP Coins: 1 SP = 100 Activity Points (50 SP = Tier 4).'
-                  : '+1 Star, +1 Moon, +10 Demon (Top 5/tuần). Hoặc đóng góp SP Coin: 1 SP = 100 Điểm hoạt động (50 SP = Tier 4).'}
+                  ? '+1 Star, +1 Moon, +10 Demon (Top 5/week). Or pledge SP Coins (50 SP = Tier 4), separate from Activity Points & Clan rankings.'
+                  : '+1 Star, +1 Moon, +10 Demon (Top 5/tuần). Hoặc nâng cấp Tier bằng SP Coin (50 SP = Tier 4), tách biệt với Điểm hoạt động & BXH.'}
               </p>
             </div>
           </div>

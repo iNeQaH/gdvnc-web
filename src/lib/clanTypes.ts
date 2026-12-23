@@ -41,8 +41,7 @@ export function calculateUserSp(
 }
 
 /**
- * Quy đổi tổng điểm xét Tier của Clan: Điểm hoạt động tích lũy + (SP Coin đóng góp * 100).
- * 1 SP Coin = 100 Điểm hoạt động (5 SP = Tier 2, 20 SP = Tier 3, 50 SP = Tier 4).
+ * Tính tổng điểm quy đổi (chỉ dùng nội bộ nếu cần tham khảo).
  */
 export function computeClanEffectivePoints(totalActivityPoints: number, totalSp: number = 0): number {
   const act = Math.max(0, Number(totalActivityPoints) || 0);
@@ -50,13 +49,31 @@ export function computeClanEffectivePoints(totalActivityPoints: number, totalSp:
   return act + sp * SP_COIN_ACTIVITY_VALUE;
 }
 
+export function getClanTierByActivity(totalActivityPoints: number): number {
+  const pts = Math.max(0, Number(totalActivityPoints) || 0);
+  if (pts >= CLAN_TIER_CONFIG.TIER_4.minActivity) return 4;
+  if (pts >= CLAN_TIER_CONFIG.TIER_3.minActivity) return 3;
+  if (pts >= CLAN_TIER_CONFIG.TIER_2.minActivity) return 2;
+  return 1;
+}
+
+export function getClanTierBySp(totalSp: number): number {
+  const sp = Math.max(0, Number(totalSp) || 0);
+  if (sp >= CLAN_TIER_CONFIG.TIER_4.minSpEquivalent) return 4;
+  if (sp >= CLAN_TIER_CONFIG.TIER_3.minSpEquivalent) return 3;
+  if (sp >= CLAN_TIER_CONFIG.TIER_2.minSpEquivalent) return 2;
+  return 1;
+}
+
 /**
- * Xác định cấp bậc Tier của Clan theo tổng điểm xét Tier (Điểm hoạt động tích lũy + SP * 100).
- * Clan không bị giới hạn số lượng thành viên.
+ * Xác định cấp bậc Tier của Clan:
+ * Tier được nâng cấp độc lập bởi Điểm hoạt động tích lũy (0 / 500 / 2000 / 5000)
+ * HOẶC bởi SP Coin đóng góp (0 / 5 / 20 / 50 SP), lấy bậc cao hơn.
+ * SP Coin không cộng dồn vào điểm hoạt động và không ảnh hưởng bảng xếp hạng Clan.
  */
-export function getClanTier(effectivePoints: number) {
-  const pts = Math.max(0, Number(effectivePoints) || 0);
-  if (pts >= CLAN_TIER_CONFIG.TIER_4.minActivity) {
+export function getClanTier(totalActivityPoints: number, totalSp: number = 0) {
+  const tierNum = Math.max(getClanTierByActivity(totalActivityPoints), getClanTierBySp(totalSp));
+  if (tierNum >= 4) {
     return {
       tier: 4,
       name: CLAN_TIER_CONFIG.TIER_4.name,
@@ -64,7 +81,7 @@ export function getClanTier(effectivePoints: number) {
       isSufficient: true,
     };
   }
-  if (pts >= CLAN_TIER_CONFIG.TIER_3.minActivity) {
+  if (tierNum === 3) {
     return {
       tier: 3,
       name: CLAN_TIER_CONFIG.TIER_3.name,
@@ -72,7 +89,7 @@ export function getClanTier(effectivePoints: number) {
       isSufficient: true,
     };
   }
-  if (pts >= CLAN_TIER_CONFIG.TIER_2.minActivity) {
+  if (tierNum === 2) {
     return {
       tier: 2,
       name: CLAN_TIER_CONFIG.TIER_2.name,

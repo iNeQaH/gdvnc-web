@@ -64,14 +64,13 @@ export async function GET(req: Request) {
 
     const currentWeekVn = getVnWeekString();
 
-    // Tính toán Điểm hoạt động, SP Coin, Tier, và trạng thái đóng băng cho từng Clan
+    // Tính toán Điểm hoạt động, Tier, và trạng thái đóng băng cho từng Clan (ẩn số SP của Clan)
     const clanList = clans.map((c) => {
       const memberIds = new Set(c.members.map((m) => m.userId));
       const totalSp = computeClanTotalSp(c.contributions, memberIds);
       const activityPoints = computeClanCurrentWeekActivity(c.members, currentWeekVn);
       const totalActivityPoints = (c.totalActivityPoints || 0) + activityPoints;
-      const effectiveTierPoints = computeClanEffectivePoints(totalActivityPoints, totalSp);
-      const tierInfo = getClanTier(effectiveTierPoints);
+      const tierInfo = getClanTier(totalActivityPoints, totalSp);
       const isProtectedBySp = totalSp >= 1;
       const isFrozen = isProtectedBySp ? false : Boolean(c.isSuspended);
       const inactiveWeeks = isProtectedBySp ? 0 : (c.inactiveWeeks || 0);
@@ -89,10 +88,6 @@ export async function GET(req: Request) {
         themeColor: c.themeColor,
         themeGradient: tierInfo.tier >= 2 ? c.themeGradient : null,
         clanTheme: tierInfo.tier >= 3 ? (c.clanTheme ?? null) : null,
-        totalSp,
-        effectiveSp: totalSp,
-        spActivityEquivalent: totalSp * SP_COIN_ACTIVITY_VALUE,
-        effectiveTierPoints,
         isProtectedBySp,
         activityPoints,
         totalActivityPoints,
@@ -122,19 +117,18 @@ export async function GET(req: Request) {
       );
     }
 
-    // Sắp xếp
+    // Sắp xếp (SP Coin không tính chung với điểm hoạt động để tránh làm loạn BXH)
     filtered.sort((a, b) => {
       let cmp = 0;
       if (sort === 'members') cmp = b.memberCount - a.memberCount;
       else if (sort === 'created' || sort === 'newest') cmp = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       else if (sort === 'oldest') cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      else if (sort === 'sp') cmp = (b.totalSp - a.totalSp) || (b.memberCount - a.memberCount);
-      else if (sort === 'totalActivity' || sort === 'tier') cmp = (b.effectiveTierPoints - a.effectiveTierPoints) || (b.memberCount - a.memberCount);
+      else if (sort === 'totalActivity' || sort === 'tier') cmp = (b.totalActivityPoints - a.totalActivityPoints) || (b.memberCount - a.memberCount);
       else {
-        // Mặc định: theo điểm hoạt động tuần, tổng điểm xét Tier, số thành viên, thời gian tạo
+        // Mặc định: theo điểm hoạt động tuần, tổng điểm hoạt động tích lũy, số thành viên, thời gian tạo
         cmp =
           (b.activityPoints - a.activityPoints) ||
-          (b.effectiveTierPoints - a.effectiveTierPoints) ||
+          (b.totalActivityPoints - a.totalActivityPoints) ||
           (b.memberCount - a.memberCount) ||
           (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       }

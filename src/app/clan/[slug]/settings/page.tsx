@@ -268,7 +268,15 @@ export default function ClanSettingsPage({
   }
 
   // Tier 2/3 copy mentions both Activity Points and SP equivalent
-  const tierInfo = getClanTier(clan.effectiveTierPoints ?? ((clan.totalActivityPoints ?? clan.activityPoints ?? 0) + (clan.totalSp ?? 0) * 100));
+  const totalActivity = clan.totalActivityPoints ?? clan.activityPoints ?? 0;
+  const baseTierInfo = getClanTier(totalActivity);
+  const tierNum = typeof clan.tier === 'number' ? clan.tier : baseTierInfo.tier;
+  const tierInfo = {
+    tier: tierNum,
+    name: clan.tierName || `Tier ${tierNum}`,
+    hasGradient: tierNum >= 2,
+    isSufficient: true,
+  };
   const isTier2Plus = tierInfo.tier >= 2;
   const isTier3 = tierInfo.tier >= 3;
   const isTier4 = tierInfo.tier >= 4;
@@ -629,7 +637,7 @@ export default function ClanSettingsPage({
                     : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                 }`}
               >
-                {tierInfo.name} ({(clan.effectiveTierPoints ?? clan.totalActivityPoints ?? clan.activityPoints ?? 0).toLocaleString()} Điểm{(clan.totalSp ?? 0) > 0 ? ` • ${clan.totalSp} SP` : ''})
+                {tierInfo.name} ({(clan.totalActivityPoints ?? clan.activityPoints ?? 0).toLocaleString()} Điểm)
               </span>
             </div>
             <p className="text-xs ui-dim mt-0.5">
@@ -1044,7 +1052,7 @@ export default function ClanSettingsPage({
                   </span>
                   <div>
                     <h3 className="font-bold text-sm text-white drop-shadow-sm">{clan.name}</h3>
-                    <p className="text-[11px] text-white/80 font-mono">{tierInfo.name} • {(clan.effectiveTierPoints ?? clan.totalActivityPoints ?? clan.activityPoints ?? 0).toLocaleString()} Điểm{(clan.totalSp ?? 0) > 0 ? ` • ${clan.totalSp} SP` : ''}</p>
+                    <p className="text-[11px] text-white/80 font-mono">{tierInfo.name} • {(clan.totalActivityPoints ?? clan.activityPoints ?? 0).toLocaleString()} Điểm</p>
                   </div>
                 </div>
 
@@ -1197,8 +1205,8 @@ export default function ClanSettingsPage({
                   </div>
                   <p className="text-[11px] leading-relaxed">
                     {isEn
-                      ? `Your clan currently has ${(clan.effectiveTierPoints ?? clan.totalActivityPoints ?? 0).toLocaleString()}/2,000 Tier Points (${(clan.totalActivityPoints ?? 0).toLocaleString()} Activity + ${clan.totalSp ?? 0} SP × 100). Earn more Activity Points or pledge SP Coin to unlock clan glow effects!`
-                      : `Clan của bạn hiện có ${(clan.effectiveTierPoints ?? clan.totalActivityPoints ?? 0).toLocaleString()}/2,000 điểm xét Tier (${(clan.totalActivityPoints ?? 0).toLocaleString()} hoạt động + ${clan.totalSp ?? 0} SP × 100). Cần thêm điểm hoạt động hoặc đóng góp SP Coin để lên Cấp 3 và mở khoá Glow!`}
+                      ? `Your clan currently has ${(clan.totalActivityPoints ?? 0).toLocaleString()}/2,000 Activity Points. Earn more Activity Points or pledge 20 SP Coin to reach Tier 3 and unlock clan glow effects!`
+                      : `Clan của bạn hiện có ${(clan.totalActivityPoints ?? 0).toLocaleString()}/2,000 điểm hoạt động. Cần thêm điểm hoạt động hoặc đóng góp 20 SP Coin để lên Cấp 3 và mở khoá Glow!`}
                   </p>
                 </div>
               )}

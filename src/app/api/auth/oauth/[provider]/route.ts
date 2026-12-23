@@ -20,8 +20,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   }
 
   const { searchParams } = new URL(req.url);
-  const mode = searchParams.get('mode') === 'link' ? 'link' : 'login';
-  const fallbackTarget = mode === 'link' ? '/settings' : '/login';
+  const rawMode = searchParams.get('mode');
+  const mode = rawMode === 'link' ? 'link' : rawMode === 'register' ? 'register' : 'login';
+  const fallbackTarget = mode === 'link' ? '/settings' : mode === 'register' ? '/register' : '/login';
 
   if (mode === 'link') {
     const session = await getSessionUser();
@@ -74,6 +75,26 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ provi
   const { provider } = await params;
   if (!isValidOAuthProvider(provider)) {
     return NextResponse.json({ error: 'Provider không hợp lệ.' }, { status: 400 });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: auth.userId },
+    select: { passwordHash: true, discordId: true, googleId: true },
+  });
+  if (!user) {
+    return NextResponse.json({ error: 'Không tìm thấy tài khoản.' }, { status: 404 });
+  }
+
+  const remainingAuthMethods =
+    (user.passwordHash ? 1 : 0) +
+    (provider !== 'discord' && user.discordId ? 1 : 0) +
+    (provider !== 'google' && user.googleId ? 1 : 0);
+
+  if (remainingAuthMethods === 0) {
+    return NextResponse.json(
+      { error: 'Bạn không thể hủy liên kết phương thức đăng nhập duy nhất. Hãy đặt mật khẩu hoặc liên kết tài khoản khác trước.' },
+      { status: 400 }
+    );
   }
 
   if (provider === 'discord') {

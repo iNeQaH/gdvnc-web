@@ -342,7 +342,7 @@ export async function GET() {
           }
           memberPoints.sort((a, b) => b - a);
           const totalActivityPoints = memberPoints.slice(0, 5).reduce((sum, v) => sum + v, 0);
-          const tierInfo = getClanTier(computeClanEffectivePoints((c.totalActivityPoints || 0) + totalActivityPoints, totalSp));
+          const tierInfo = getClanTier((c.totalActivityPoints || 0) + totalActivityPoints, totalSp);
 
           return {
             id: c.id,
@@ -351,16 +351,13 @@ export async function GET() {
             slug: c.slug,
             color: c.color,
             colorGradient: tierInfo.tier >= 2 ? c.colorGradient : null,
-            totalSp,
             totalActivityPoints,
           };
         });
 
         const clansByActivity = [...rankedClans].sort((a, b) => b.totalActivityPoints - a.totalActivityPoints);
         const topActivityClan = clansByActivity[0] || null;
-
-        const clansBySp = [...rankedClans].sort((a, b) => b.totalSp - a.totalSp);
-        const topSpClan = clansBySp[0] || null;
+        const topSpClan = null;
 
         const mappedRecentSupporters = recentSupporters.map((s: any) => ({
           ...s,

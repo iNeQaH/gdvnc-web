@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getSessionUser, setAuthCookie, signToken } from '@/lib/auth';
 import {
   consumeOAuthStateCookie,
+  createPendingOAuthCookie,
   getOAuthCredentials,
   getSiteOrigin,
   isValidOAuthProvider,
@@ -17,7 +18,7 @@ async function fetchOAuthIdentity(
   redirectUri: string,
   clientId: string,
   clientSecret: string
-): Promise<{ externalId: string; label: string } | null> {
+): Promise<{ externalId: string; label: string; email?: string | null; verifiedEmail?: boolean } | null> {
   if (provider === 'discord') {
     const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
       method: 'POST',
@@ -69,9 +70,12 @@ async function fetchOAuthIdentity(
   if (!userRes.ok) return null;
   const profile = await userRes.json();
   if (!profile?.id) return null;
+  const email = typeof profile.email === 'string' && profile.email.trim() ? profile.email.toLowerCase().trim() : null;
   return {
     externalId: String(profile.id),
     label: String(profile.email || profile.name || profile.id),
+    email,
+    verifiedEmail: Boolean(profile.verified_email),
   };
 }
 
@@ -90,7 +94,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
 
   const stateInfo = await consumeOAuthStateCookie(provider, state);
   const mode = stateInfo?.mode ?? 'login';
-  const fallbackPath = mode === 'link' ? '/settings' : '/login';
+  const fallbackPath = mode === 'link' ? '/settings' : mode === 'register' ? '/register' : '/login';
 
   if (oauthErr || !code || !stateInfo) {
     return NextResponse.redirect(`${origin}${fallbackPath}?oauth_error=cancelled_or_invalid&provider=${provider}`);
@@ -136,7 +140,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
     return NextResponse.redirect(`${origin}/settings?oauth_linked=${provider}`);
   }
 
-  // Login mode: STRICTLY link-only, NEVER register new account
+  // Login / Register mode: nếu chưa có tài khoản thì chuyển sang trang đặt username để hoàn tất đăng ký
   const user = await prisma.user.findFirst({
     where:
       provider === 'discord'
@@ -154,7 +158,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   });
 
   if (!user) {
-    return NextResponse.redirect(`${origin}/login?oauth_error=not_linked&provider=${provider}`);
+    if (provider === 'google' && identity.email) {
+      const existingEmailOwner = await prisma.user.findFirst({
+        where: { email: { equals: identity.email, mode: 'insensitive' } },
+        select: { id: true },
+      });
+      if (existingEmailOwner) {
+        return NextResponse.redirect(`${origin}${fallbackPath}?oauth_error=email_in_use&provider=google`);
+      }
+    }
+
+    await createPendingOAuthCookie({
+      provider,
+      externalId: identity.externalId,
+      label: identity.label,
+      email: identity.email || null,
+    });
+    return NextResponse.redirect(`${origin}/register?oauth_setup=1`);
   }
 
   if (user.isHardBanned) {

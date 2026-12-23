@@ -36,6 +36,7 @@ enum AnnouncementAudience {
 model User {
   id            String    @id @default(uuid())
   username      String    @unique
+  usernameChangedAt DateTime?
   email         String?   @unique
   passwordHash  String?
   role          Role      @default(USER)

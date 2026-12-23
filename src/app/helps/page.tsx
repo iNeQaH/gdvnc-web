@@ -85,12 +85,11 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 > - **Số lượng thành viên:** Không giới hạn số lượng thành viên trong mỗi Clan.
 
 > **❓ Cấp bậc Tier của Clan tính như thế nào?**
-> Clan nâng cấp Tier dựa trên **tổng điểm xét Tier** = **Điểm hoạt động tích lũy + (SP Coin đóng góp × 100)** (trong đó **1 SP Coin = 100 Điểm hoạt động**):
+> Clan nâng cấp Tier dựa trên **Điểm hoạt động tích lũy** HOẶC **SP Coin đóng góp** (tách biệt hoàn toàn, không cộng dồn SP vào điểm hoạt động và không ảnh hưởng bảng xếp hạng Clan):
 > - **Tier 1 (0 – 499 điểm / 0 SP):** Mặc định khi tạo, tùy chỉnh màu Tag đơn sắc.
 > - **Tier 2 (500 – 1,999 điểm / 5 SP):** Mở khóa màu Tag Gradient 2 màu & Theme Gradient trang Clan.
 > - **Tier 3 (2,000 – 4,999 điểm / 20 SP):** Mở khóa hiệu ứng viền phát sáng Glow Conic & giao diện Theme Clan đặc biệt.
 > - **Tier 4 (Từ 5,000 điểm / 50 SP trở lên):** Mở khóa khung thẻ Animated Mythic Glow & Huy hiệu Tier 4.
-> *Lưu ý: Bạn có thể kết hợp tự do giữa Điểm hoạt động và SP Coin để đạt mốc Tier mong muốn.*
 
 > **❓ "Điểm hoạt động" (Weekly Activity Points) tính như thế nào?**
 > Chu kỳ tính theo **tuần** (reset lúc 07:00 sáng Thứ Hai giờ Việt Nam):
@@ -114,7 +113,7 @@ const DEFAULT_FAQ_TEMPLATE = `# 🎮 CẨM NANG HỎI - ĐÁP (GDVN FAQ)
 
 > **❓ Đặc quyền dành riêng cho Supporter:**
 > - Nhận huy hiệu **Trái tim Supporter** trên toàn hệ thống.
-> - Nhận **SP Coin** (1 SP mỗi tháng Supporter + tặng thêm 2 SP mỗi 3 tháng) dùng để nâng cấp Tier Clan (**1 SP = 100 Điểm hoạt động**) và bảo vệ Clan khỏi đóng băng/huỷ.
+> - Nhận **SP Coin** (1 SP mỗi tháng Supporter + tặng thêm 2 SP mỗi 3 tháng) dùng để nâng cấp Tier Clan (5 SP = Tier 2, 20 SP = Tier 3, 50 SP = Tier 4; tách biệt với điểm hoạt động) và bảo vệ Clan khỏi đóng băng/huỷ.
 > - Mở khóa toàn bộ theme cao cấp (\`mint\`, \`peach\`, \`lavender\`, \`sakura\`...).
 > - Tự do tùy biến phong cách tên: Màu Gradient, Neon Glow, Font chữ riêng.
 > - Xuất hiện trong bảng vinh danh **Best Support / Hall of Fame** trên trang chủ.

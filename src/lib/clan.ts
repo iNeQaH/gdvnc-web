@@ -70,9 +70,8 @@ export function getClanTierFromClan(clan: any): number {
   const totalSp = Array.isArray(clan.contributions)
     ? computeClanTotalSp(clan.contributions, memberIds)
     : (Number(clan.totalSp) || 0);
-  const effectivePoints = computeClanEffectivePoints(totalActivity, totalSp);
-  if (effectivePoints > 0) {
-    return getClanTier(effectivePoints).tier;
+  if (totalActivity > 0 || totalSp > 0) {
+    return getClanTier(totalActivity, totalSp).tier;
   }
   return clan.colorGradient ? 2 : 1;
 }
@@ -194,7 +193,7 @@ export async function syncAndGetClanStatus(clanId: string) {
     });
   }
 
-  const tierInfo = getClanTier(effectiveTierPoints);
+  const tierInfo = getClanTier(totalActivityPoints, totalSp);
 
   // Nếu dưới Tier 2: xóa sạch colorGradient và themeGradient để tag & theme trở về solid color
   if (tierInfo.tier < 2 && (clan.colorGradient || clan.themeGradient)) {

@@ -3,9 +3,17 @@ import { cookies } from 'next/headers';
 import { jwtSecretBytes } from '@/lib/secrets';
 
 export type OAuthProvider = 'discord' | 'google';
-export type OAuthMode = 'login' | 'link';
+export type OAuthMode = 'login' | 'register' | 'link';
 
 const STATE_COOKIE = 'gdvnc_oauth_state';
+const PENDING_COOKIE = 'gdvnc_oauth_pending';
+
+export interface PendingOAuthPayload {
+  provider: OAuthProvider;
+  externalId: string;
+  label: string;
+  email?: string | null;
+}
 
 export function isValidOAuthProvider(p: string): p is OAuthProvider {
   return p === 'discord' || p === 'google';
@@ -87,8 +95,65 @@ export async function consumeOAuthStateCookie(
     ) {
       return null;
     }
-    return { mode: parsed.mode === 'link' ? 'link' : 'login' };
+    const mode: OAuthMode = parsed.mode === 'link' ? 'link' : parsed.mode === 'register' ? 'register' : 'login';
+    return { mode };
   } catch {
     return null;
   }
+}
+
+export async function createPendingOAuthCookie(payload: PendingOAuthPayload): Promise<void> {
+  const exp = Date.now() + 15 * 60 * 1000;
+  const raw = Buffer.from(JSON.stringify({ ...payload, exp })).toString('base64url');
+  const sig = signStatePayload(raw);
+  const value = `${raw}.${sig}`;
+
+  const store = await cookies();
+  store.set(PENDING_COOKIE, value, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 900,
+  });
+}
+
+export async function readPendingOAuthCookie(): Promise<PendingOAuthPayload | null> {
+  const store = await cookies();
+  const rawCookie = store.get(PENDING_COOKIE)?.value;
+  if (!rawCookie) return null;
+
+  const [raw, sig] = rawCookie.split('.');
+  if (!raw || !sig) return null;
+  const expected = signStatePayload(raw);
+  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+    if (
+      !isValidOAuthProvider(parsed.provider) ||
+      typeof parsed.externalId !== 'string' ||
+      !parsed.externalId ||
+      typeof parsed.label !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp < Date.now()
+    ) {
+      return null;
+    }
+    return {
+      provider: parsed.provider,
+      externalId: parsed.externalId,
+      label: parsed.label,
+      email: typeof parsed.email === 'string' && parsed.email ? parsed.email : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingOAuthCookie(): Promise<void> {
+  const store = await cookies();
+  store.delete(PENDING_COOKIE);
 }

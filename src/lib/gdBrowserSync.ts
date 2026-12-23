@@ -95,6 +95,11 @@ export async function syncUserGdBrowserStats(
     const data = await fetchGdProfile(targetUser.gdUsername);
     if (!data) return null;
 
+    // Chỉ chấp nhận kết luận unranked khi phản hồi đến từ nguồn xác nhận rank (getGJUserInfo20 / GDBrowser)
+    if (!data.hasGlobalRank && data.rankConfirmed === false) {
+      return null;
+    }
+
     const rawRank = data.rank;
     const hasGlobalRank = data.hasGlobalRank;
 

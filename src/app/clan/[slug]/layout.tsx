@@ -99,7 +99,7 @@ export async function generateMetadata({
   const memberIds = new Set((clan.members || []).map((m) => m.userId));
   const weekActivity = computeClanCurrentWeekActivity(clan.members || []);
   const totalSp = computeClanTotalSp(clan.contributions || [], memberIds);
-  const tierInfo = getClanTier(computeClanEffectivePoints((clan.totalActivityPoints || 0) + weekActivity, totalSp));
+  const tierInfo = getClanTier((clan.totalActivityPoints || 0) + weekActivity, totalSp);
 
   // Title: "{clan.tag} {clan.name} - {clan.tier}"
   const rawTag = clan.tag?.trim() || '';
