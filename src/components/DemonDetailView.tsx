@@ -270,6 +270,14 @@ export default function DemonDetailView({
                     >
                       {level.placement != null ? `#${level.placement}` : 'Unranked'}
                     </span>
+                    {level.classicRank != null && !level.isChallenge && (
+                      <span
+                        className="px-2.5 py-1 rounded-lg text-xs font-black border"
+                        style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-ui)', color: 'var(--text-title)' }}
+                      >
+                        Classic: #{level.classicRank}
+                      </span>
+                    )}
                     {level.isVN && (
                       <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-red-600 text-white">
                         VN {level.vnPlacement != null ? `#${level.vnPlacement}` : '—'}

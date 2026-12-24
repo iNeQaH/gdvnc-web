@@ -381,8 +381,8 @@ export default function LevelsListPage({
           levels.map((lvl, idx) => {
             const listRank = (currentPage - 1) * pageSize + idx + 1;
             const placement: string | null = searching
-              ? (classicRanking && lvl.placement
-                  ? '#' + lvl.placement
+              ? (classicRanking && lvl.classicRank
+                  ? '#' + lvl.classicRank
                   : vnRanking && lvl.vnPlacement
                     ? '#' + lvl.vnPlacement
                     : lvl.placement
@@ -391,7 +391,7 @@ export default function LevelsListPage({
                         ? '#' + lvl.vnPlacement
                         : null)
               : classicRanking
-                ? (lvl.placement ? '#' + lvl.placement : null)
+                ? (lvl.classicRank ? '#' + lvl.classicRank : null)
                 : vnRanking
                   ? (lvl.vnPlacement ? '#' + lvl.vnPlacement : null)
                   : isChallengeList
